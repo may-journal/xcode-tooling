@@ -15,8 +15,8 @@ import (
 	"testing"
 )
 
-// gherkinDoc names the two frames of screenshotDoc in numbered Gherkin steps, then a removed
-// requirement and a frame with two quoted results.
+// gherkinDoc names the two frames of screenshotDoc in numbered Gherkin steps. A removed requirement,
+// a frame with two quoted results and a frame whose own steps quote nothing follow.
 const gherkinDoc = `# 0001 Shots
 
 ## Requirements
@@ -35,6 +35,12 @@ const gherkinDoc = `# 0001 Shots
       1. WHEN I look at the Mosaic
          1. THEN the store shows it under "Share a day."
          2. THEN each slider is named "once"
+5. Share sheet is shown
+   1. GIVEN Guest has photos
+      1. WHEN I look at the Share sheet
+         1. THEN the sheet opens
+      2. WHEN I tap "Copy" and then see the word
+         1. THEN it reads "Copied"
 `
 
 // twoFrames is what screenshots-frames.sh prints for the first two frames of either doc.
@@ -152,9 +158,17 @@ func Test0010_2(t *testing.T) {
 
 func Test0010_3(t *testing.T) {
 	t.Parallel()
-	app := appCheckout(t, map[string]string{"doc.md": "# 0001 Shots\n\n1. Saves\n   1. GIVEN Guest has photos\n"})
-	out, code := readsFrames(t, app)
-	sees(t, out, code, 1, "doc.md names no frames")
+	t.Run("0010.3.1 a doc with no frame fails by name", func(t *testing.T) {
+		app := appCheckout(t, map[string]string{"doc.md": "# 0001 Shots\n\n1. Saves\n   1. GIVEN Guest has photos\n"})
+		out, code := readsFrames(t, app)
+		sees(t, out, code, 1, "doc.md names no frames")
+	})
+	t.Run("0010.3.2 a requirement with two frames fails by number", func(t *testing.T) {
+		second := "      2. WHEN I look at the Editor at night\n         1. THEN the store shows it under \"Night.\"\n"
+		app := appCheckout(t, map[string]string{"doc.md": gherkinDoc + second})
+		out, code := readsFrames(t, app)
+		sees(t, out, code, 1, "requirement 5 names two frames")
+	})
 }
 
 func Test0010_4(t *testing.T) {

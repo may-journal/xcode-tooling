@@ -15,24 +15,28 @@ frames composed
 ## Requirements
 
 1. Reads a Gherkin doc
-   1. GIVEN Owner has a requirement doc in numbered Gherkin steps
+   1. GIVEN Owner has a numbered Gherkin doc
       1. WHEN a capture runs `screenshots-frames.sh`
          1. THEN each frame takes its number from its requirement
          2. THEN a removed requirement is no frame
          3. THEN a second quoted result is no headline
+         4. THEN a quote in another step is no headline
 2. Reads the dash form
-   1. GIVEN Owner has a requirement doc in the older dash form
+   1. GIVEN Owner has a doc in the older dash form
       1. WHEN a capture runs `screenshots-frames.sh`
          1. THEN it names the same frames
-3. Stops at a doc with no frames
-   1. GIVEN Owner has a requirement doc that names no frame
-      1. WHEN a capture runs `screenshots-frames.sh`
+3. Stops at a doc it can't shoot
+   1. GIVEN Owner has a requirement doc
+   2. GIVEN a capture runs `screenshots-frames.sh` over it
+      1. WHEN the doc names no frame
          1. THEN it fails naming the doc
+      2. WHEN one requirement names two frames
+         1. THEN it fails naming that requirement
 4. Fades the background
    1. GIVEN Owner has a brand with a glow color
       1. WHEN the compose tool runs
-         1. THEN the top of the image is the background color
-         2. THEN the bottom of the image is the glow color
+         1. THEN the image's top is the background color
+         2. THEN its bottom is the glow color
 5. Reads a color set
    1. GIVEN Owner has colors that name a color set in an asset catalog
       1. WHEN the compose tool runs

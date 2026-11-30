@@ -31,40 +31,45 @@ struct Tint: Decodable {
 
   init(from decoder: Decoder) throws {
     let value = try decoder.singleValueContainer()
-    let parts: [CGFloat]
-    if let numbers = try? value.decode([CGFloat].self) {
-      parts = numbers
+    if let parts = try? value.decode([CGFloat].self), parts.count == 3 {
+      color = CGColor(srgbRed: parts[0], green: parts[1], blue: parts[2], alpha: 1)
     } else if let hex = try? value.decode(String.self) {
       guard hex.count == 7, hex.hasPrefix("#"), let number = UInt32(hex.dropFirst(), radix: 16) else {
         fail("\(hex) is no color; write it as #RRGGBB")
       }
-      parts = [16, 8, 0].map { CGFloat((number >> $0) & 0xFF) / 255 }
+      let parts = [16, 8, 0].map { CGFloat((number >> $0) & 0xFF) / 255 }
+      color = CGColor(srgbRed: parts[0], green: parts[1], blue: parts[2], alpha: 1)
     } else {
       let named = try value.decode([String: String].self)
-      parts = Tint.parts(ofSet: named["colorset"] ?? "", appearance: named["appearance"] ?? "light")
+      color = Tint.read(set: named["colorset"] ?? "", appearance: named["appearance"] ?? "light")
     }
-    guard parts.count == 3 else { fail("a color needs red, green and blue") }
-    color = CGColor(srgbRed: parts[0], green: parts[1], blue: parts[2], alpha: 1)
   }
 
-  /// Red, green and blue of one appearance of a `.colorset` in the app's asset catalog.
-  static func parts(ofSet path: String, appearance: String) -> [CGFloat] {
+  /// One appearance of a `.colorset` in the app's asset catalog, as an sRGB color.
+  static func read(set path: String, appearance: String) -> CGColor {
     let file = URL(filePath: path).appending(path: "Contents.json")
     guard let data = try? Data(contentsOf: file),
       let set = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
       let colors = set["colors"] as? [[String: Any]]
     else { fail("no color set at \(path)") }
     let look = { (entry: [String: Any]) in (entry["appearances"] as? [[String: String]])?.first?["value"] }
-    let entry = colors.first { (look($0) ?? "light") == appearance }
-    let channels = (entry?["color"] as? [String: Any])?["components"] as? [String: String]
+    let entry = colors.first { (look($0) ?? "light") == appearance }?["color"] as? [String: Any]
+    let channels = entry?["components"] as? [String: String]
     // Xcode writes a channel as 0xC4, as 196 or as 0.769.
     let parts = ["red", "green", "blue"].compactMap { name -> CGFloat? in
       guard let text = channels?[name] else { return nil }
       if text.hasPrefix("0x") { return UInt8(text.dropFirst(2), radix: 16).map { CGFloat($0) / 255 } }
       return Int(text).map { CGFloat($0) / 255 } ?? Double(text).map { CGFloat($0) }
     }
-    guard parts.count == 3 else { fail("\(path) has no \(appearance) color") }
-    return parts
+    let spaces = [
+      "srgb": CGColorSpace.sRGB, "extended-srgb": CGColorSpace.extendedSRGB, "display-p3": CGColorSpace.displayP3
+    ]
+    guard parts.count == 3, let space = spaces[entry?["color-space"] as? String ?? "srgb"],
+      let from = CGColorSpace(name: space), let target = CGColorSpace(name: CGColorSpace.sRGB),
+      let color = CGColor(colorSpace: from, components: parts + [1])?
+        .converted(to: target, intent: .defaultIntent, options: nil)
+    else { fail("\(path) has no \(appearance) color in sRGB or Display P3") }
+    return color
   }
 }
 
@@ -100,11 +105,8 @@ struct Layout {
   let width, height, margin, top, fontSize: CGFloat
 
   init(_ size: Size) {
-    width = CGFloat(size.width)
-    height = CGFloat(size.height)
-    margin = width * 0.07
-    top = height * 0.21
-    fontSize = min(width * 0.085, height * 0.05)
+    (width, height) = (CGFloat(size.width), CGFloat(size.height))
+    (margin, top, fontSize) = (width * 0.07, height * 0.21, min(width * 0.085, height * 0.05))
   }
 }
 
@@ -214,15 +216,13 @@ func words(_ text: String, font: CTFont, ink: CGColor) -> CFAttributedString {
 /// Draws the brand's icon and name in a row at the top, and returns how far down the row ends.
 func drawLockup(_ look: Look, in context: CGContext, layout: Layout) -> CGFloat {
   guard let brand = look.brand, look.icon != nil || brand.name != nil else { return layout.margin / 2 }
-  let side = layout.fontSize * 0.8
-  let top = layout.margin * 0.45
+  let (side, top) = (layout.fontSize * 0.8, layout.margin * 0.45)
   var left = layout.margin
   if let icon = look.icon {
     context.saveGState()
     context.setShadow(
       offset: CGSize(width: 0, height: -side * 0.04), blur: side * 0.12,
       color: CGColor(gray: 0, alpha: 0.28))
-    context.interpolationQuality = .high
     context.draw(icon, in: CGRect(x: left, y: layout.height - top - side, width: side, height: side))
     context.restoreGState()
     left += side * 1.3
@@ -245,15 +245,16 @@ func headline(_ text: String, look: Look, size: CGFloat, box: CGRect) -> CTFrame
     let setter = CTFramesetterCreateWithAttributedString(words(text, font: font, ink: look.ink))
     let needed = CTFramesetterSuggestFrameSizeWithConstraints(
       setter, CFRange(), nil, CGSize(width: box.width, height: .greatestFiniteMagnitude), nil)
-    if look.brand == nil || needed.height <= box.height || fontSize < size / 3 {
+    if look.brand == nil || needed.height <= box.height {
       return CTFramesetterCreateFrame(setter, CFRange(), CGPath(rect: box, transform: nil), nil)
     }
+    guard fontSize > size / 3 else { fail("the headline \"\(text)\" is too long to fit") }
     fontSize *= 0.96
   }
 }
 
 /// Draws the screen below the headline with rounded corners, over a shadow on a branded frame.
-func drawScreen(_ shot: CGImage, in context: CGContext, layout: Layout, shadowed: Bool) {
+func drawScreen(_ shot: CGImage, in context: CGContext, layout: Layout, shadowOn ground: CGColor?) {
   let margin = layout.margin
   let room = CGSize(width: layout.width - margin * 2, height: layout.height - layout.top - margin / 2)
   let scale = min(room.width / CGFloat(shot.width), room.height / CGFloat(shot.height))
@@ -263,8 +264,10 @@ func drawScreen(_ shot: CGImage, in context: CGContext, layout: Layout, shadowed
     width: drawn.width, height: drawn.height)
   let radius = drawn.width * 0.06
   let edge = CGPath(roundedRect: place, cornerWidth: radius, cornerHeight: radius, transform: nil)
-  if shadowed {
+  if let ground {
     context.saveGState()
+    // The screen covers this shape but for its soft edge, which takes the background's color.
+    context.setFillColor(ground)
     context.setShadow(
       offset: CGSize(width: 0, height: -margin * 0.12), blur: margin * 0.5,
       color: CGColor(gray: 0, alpha: 0.3))
@@ -274,7 +277,6 @@ func drawScreen(_ shot: CGImage, in context: CGContext, layout: Layout, shadowed
   }
   context.addPath(edge)
   context.clip()
-  context.interpolationQuality = .high
   context.draw(shot, in: place)
 }
 
@@ -287,6 +289,7 @@ func compose(_ shot: CGImage, headline text: String, size: Size, look: Look) -> 
       data: nil, width: size.width, height: size.height, bitsPerComponent: 8, bytesPerRow: 0,
       space: colors, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)
   else { fail("no canvas") }
+  context.interpolationQuality = .high
   context.setFillColor(look.background)
   context.fill(CGRect(x: 0, y: 0, width: layout.width, height: layout.height))
   if let glow = look.brand?.glow?.color,
@@ -299,7 +302,7 @@ func compose(_ shot: CGImage, headline text: String, size: Size, look: Look) -> 
     x: layout.margin, y: layout.height - layout.top, width: layout.width - layout.margin * 2,
     height: layout.top - headTop)
   CTFrameDraw(headline(text, look: look, size: layout.fontSize, box: box), context)
-  drawScreen(shot, in: context, layout: layout, shadowed: look.brand != nil)
+  drawScreen(shot, in: context, layout: layout, shadowOn: look.brand.map { _ in look.background })
   guard let image = context.makeImage() else { fail("no image") }
   return image
 }
@@ -361,10 +364,8 @@ let frames = try String(contentsOfFile: arguments[2], encoding: .utf8)
   .split(separator: "\n").map { $0.split(separator: "\t").map(String.init) }
 let captures = URL(filePath: arguments[3])
 let output = URL(filePath: arguments[4])
-// The icon is drawn once, and every frame of every size shares it.
 let look = Look(
-  background: config.background.color, brand: config.brand,
-  icon: config.brand?.icon.map(icon(at:)))
+  background: config.background.color, brand: config.brand, icon: config.brand?.icon.map(icon(at:)))
 let files = FileManager.default
 // A folder or frame the app dropped goes too, so a release can't carry it.
 let kept = Set(config.sizes.map(\.folder))

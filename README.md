@@ -65,7 +65,7 @@ A config with no `brand` keeps the plain frame: a white headline on the backgrou
 
 A color is `[red, green, blue]` from 0 to 1, a string such as `"#0A9CC4"`, or a color set from the app's asset catalog. `{"colorset": "src/Assets.xcassets/AccentColor.colorset", "appearance": "dark"}` reads that set's dark color, and its light one with no `appearance`. So an app names its own palette and copies no value.
 
-Icon Composer's `ictool`, inside Xcode, draws a `.icon`; `SCREENSHOTS_ICTOOL` names another copy. A branded frame shrinks a long headline until every line shows, and sets a shadow under the screen. An app with its own capture, such as a Mac one, runs `screenshots-frames.sh <doc>` and the compose tool from the same release. A headline holds no comma, which the requirements check reads as a second result.
+Icon Composer's `ictool`, inside Xcode, draws a `.icon`; `SCREENSHOTS_ICTOOL` names another copy. A branded frame shrinks a long headline until every line shows, or fails when it can't, and sets a shadow under the screen. An app with its own capture, such as a Mac one, runs `screenshots-frames.sh <doc>` and the compose tool from the same release. A headline holds no comma, which the requirements check reads as a second result.
 
 ## How the sizes run
 
