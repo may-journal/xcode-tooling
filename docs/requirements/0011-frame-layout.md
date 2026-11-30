@@ -15,16 +15,16 @@ sizes composed with a brand
 ## Requirements
 
 1. Reads a token color
-   1. GIVEN Owner has colors that name tokens of a stylesheet
+   1. GIVEN Owner has colors that name tokens
       1. WHEN the frame is composed
          1. THEN the background is the token's light value
          2. THEN the glow is the token's dark value
 2. Names a missing token
-   1. GIVEN Owner has a color that names a token the stylesheet lacks
+   1. GIVEN Owner has a color whose token is missing
       1. WHEN the frame is composed
          1. THEN it fails naming the token
 3. Sets the icon on a tile
-   1. GIVEN Owner has a brand whose icon sits on a tile color
+   1. GIVEN Owner has an icon on a tile color
       1. WHEN the frame is composed
          1. THEN the icon shows
          2. THEN the tile color shows around it
@@ -43,7 +43,8 @@ sizes composed with a brand
 6. Stops at a headline too long
    1. GIVEN Owner has a headline that two lines can't hold
       1. WHEN the frame is composed
-         1. THEN it fails saying so
+         1. THEN it fails naming the headline
+         2. THEN it names the size
 7. Draws only the words it is given
    1. GIVEN Owner has a brand with a name
    2. GIVEN a headline that needs two lines
@@ -51,3 +52,10 @@ sizes composed with a brand
          1. THEN it draws the name as written
          2. THEN it draws the headline as written
          3. THEN it draws no other word
+8. Sets type from a step
+   1. GIVEN Owner has a brand whose headline names a type step
+   2. GIVEN the frame is composed from it
+      1. WHEN the tokens hold that step
+         1. THEN the headline is set in the step's font file
+      2. WHEN the tokens lack that step
+         1. THEN the tool fails naming the step

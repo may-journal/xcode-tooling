@@ -34,11 +34,11 @@ capture runs that start
          1. THEN the third size starts while the slow one runs
 5. Composes the same bytes
    1. GIVEN Owner has images already composed from the same captures
-      1. WHEN `screenshots-compose.sh` runs again
+      1. WHEN the compose tool runs again
          1. THEN each image stays byte for byte
 6. Names a missing capture
    1. GIVEN Owner has a size missing one capture
-      1. WHEN `screenshots-compose.sh` runs
+      1. WHEN the compose tool runs
          1. THEN it fails
          2. THEN it names that capture
 7. Fails a device that can't be cloned

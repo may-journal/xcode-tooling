@@ -38,9 +38,9 @@ struct Source: Decodable {
       guard let data = FileManager.default.contents(atPath: path) else { fail("no file at \(path)") }
       return data
     }
-    guard let url, url.hasPrefix("https://"), let remote = URL(string: url), let sha256 else {
-      fail("a file needs a path, or an https url with its sha256")
-    }
+    guard let url, url.hasPrefix("https://"), let remote = URL(string: url),
+      let sha256 = sha256?.lowercased(), sha256.count == 64, sha256.allSatisfy(\.isHexDigit)
+    else { fail("a file needs a path, or an https url with its sha256 as 64 hex digits") }
     let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
     let folder = caches.appending(path: "org.may-journal.screenshots/files")
     let kept = folder.appending(path: sha256)
@@ -77,9 +77,11 @@ struct Tokens {
     let comment = "/\\*[^*]*\\*+([^/*][^*]*\\*+)*/"
     let rulesOnly = text.replacingOccurrences(of: comment, with: "", options: .regularExpression)
     for chunk in rulesOnly.components(separatedBy: "}") {
-      // A rule inside a media query keeps the query in its selector, so it is told apart.
       guard let brace = chunk.range(of: "{", options: .backwards) else { continue }
-      let selector = chunk[..<brace.lowerBound].trimmingCharacters(in: .whitespacesAndNewlines)
+      // A statement such as @charset ends in a semicolon ahead of the first selector.
+      let selectors = chunk[..<brace.lowerBound].components(separatedBy: ";").last ?? ""
+      // A rule inside a media query still holds the query's brace, so it is left out.
+      guard !selectors.contains("{"), !selectors.contains("@") else { continue }
       var declarations: [String: String] = [:]
       for line in chunk[brace.upperBound...].components(separatedBy: ";") {
         guard let colon = line.firstIndex(of: ":") else { continue }
@@ -87,14 +89,18 @@ struct Tokens {
         let after = line[line.index(after: colon)...]
         declarations[name] = after.trimmingCharacters(in: .whitespacesAndNewlines)
       }
-      rules[selector, default: [:]].merge(declarations) { _, new in new }
+      // Each selector of a list holds the rule, and either quote names a theme.
+      for selector in selectors.components(separatedBy: ",") {
+        let name = selector.trimmingCharacters(in: .whitespacesAndNewlines)
+        rules[name.replacingOccurrences(of: "\"", with: "'"), default: [:]]
+          .merge(declarations) { _, new in new }
+      }
     }
   }
 
   /// A custom property's value in one appearance, or the value it holds in both.
   func value(_ name: String, appearance: String) -> String? {
-    let themed = rules.first { $0.key.hasSuffix("[data-theme='\(appearance)']") }?.value
-    return themed?["--\(name)"] ?? rules[":root"]?["--\(name)"]
+    rules["[data-theme='\(appearance)']"]?["--\(name)"] ?? rules[":root"]?["--\(name)"]
   }
 
   /// The declarations of one step of the type scale, such as `display`.
@@ -178,6 +184,8 @@ struct Brand: Decodable {
   var tile, bezel: Tint?
   /// The app icon above the headline, a PNG, an SVG or an Icon Composer `.icon`, and the app's name.
   var icon, name: String?
+  /// The system font's design, "monospaced", "serif" or "rounded", where no font file sets a weight.
+  var design: String?
   /// The type steps, from the tokens, that set the headline and the name.
   var headline, heading: String?
   /// The font file for each weight a step names, such as "700"; the system font sets the rest.

@@ -257,26 +257,17 @@ func sameWords(first, second image.Image) bool {
 	return true
 }
 
-// typeTokens is a tokens stylesheet with one type step, as the brand's headline names it.
-const typeTokens = "/* Generated. */\n.type-display { font-size: 64px; font-weight: 700; letter-spacing: -.02em; }\n"
-
 func Test0010_8(t *testing.T) {
 	t.Parallel()
-	config := func(brand string) string {
-		return strings.Replace(brandConfig(`"#102030"`, brand), `"brand"`, `"tokens": "tokens.css", "brand"`, 1)
-	}
-	t.Run("0010.8.1 a step the tokens hold sets the headline in its font file", func(t *testing.T) {
-		font := `{"700": {"path": "/System/Library/Fonts/Supplemental/Courier New Bold.ttf"}}`
-		plain := composesDay(t, appCheckout(t, map[string]string{"tokens.css": typeTokens}), config(`{"headline": "display"}`))
-		styled := composesDay(t, appCheckout(t, map[string]string{"tokens.css": typeTokens}),
-			config(fmt.Sprintf(`{"headline": "display", "fonts": %s}`, font)))
+	t.Run("0010.8.1 a design the system font has sets the headline", func(t *testing.T) {
+		plain := composesDay(t, t.TempDir(), brandConfig(`"#102030"`, `{}`))
+		styled := composesDay(t, t.TempDir(), brandConfig(`"#102030"`, `{"design": "monospaced"}`))
 		if sameWords(plain, styled) {
-			t.Error("the headline looks the same in the font file as in the system font")
+			t.Error("the headline looks the same in the monospaced design as in the plain one")
 		}
 	})
-	t.Run("0010.8.2 a step they lack fails by name", func(t *testing.T) {
-		root := appCheckout(t, map[string]string{"tokens.css": typeTokens})
-		out, code := composesWith(t, root, config(`{"headline": "poster"}`))
-		sees(t, out, code, 1, "the tokens hold no type step poster")
+	t.Run("0010.8.2 a design it lacks fails naming the designs", func(t *testing.T) {
+		out, code := composesWith(t, t.TempDir(), brandConfig(`"#102030"`, `{"design": "comic"}`))
+		sees(t, out, code, 1, "brand.design is comic", "monospaced, rounded, serif")
 	})
 }

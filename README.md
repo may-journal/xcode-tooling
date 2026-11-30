@@ -12,6 +12,7 @@ Shared Xcode Cloud scripts and fastlane lanes for the may-journal Swift apps, re
 | `ci_scripts/screenshots-frames.sh` | By `screenshots.sh` | Reads each frame's number, name and headline from the app's requirement doc |
 | `ci_scripts/screenshots-compose.sh` | By `screenshots.sh` | Sets each headline above its screen at the exact store size, in the app's brand |
 | `ci_scripts/screenshots-compose/` | By `screenshots-compose.sh` | The compose tool's Swift files, which that script joins and runs |
+| `ci_scripts/screenshots-compose.swift` | By an app's own capture | The old name, which runs `screenshots-compose.sh` with the same arguments |
 | `ci_scripts/screenshots-agent.sh` | On a Mac, from the app's main checkout | Installs a launchd agent that polls `main`; `SCREENSHOTS_REMOVE=1` takes it away |
 | `ci_scripts/screenshots-watch.sh` | By that agent | Captures once per commit that changes the app, and refreshes one pull request when images change |
 | `ci_scripts/screenshots-release.sh` | By `capture_for_release` | Captures from the release commit, and fails rather than let a release carry stale images |
@@ -65,6 +66,7 @@ A config with no `brand` keeps the plain frame: a white headline on the backgrou
 | `icon`, `name` | The app icon, a PNG, an SVG or an Icon Composer `.icon`, and the app's name beside it |
 | `headline`, `heading` | The type steps, from the tokens, that set the headline and the name |
 | `fonts` | The font file for each weight a step names: a `path`, or an https `url` with its `sha256` |
+| `design` | The system font's design, `monospaced`, `serif` or `rounded`, for a weight with no font file |
 
 A color is `[red, green, blue]` from 0 to 1, `"#0A9CC4"`, a color set or a token. `{"colorset": "src/Assets.xcassets/AccentColor.colorset", "appearance": "dark"}` reads an asset catalog. `{"token": "paper", "appearance": "dark"}` reads `--paper` from the tokens, under `[data-theme='dark']`. A type step is a `.type-<step>` rule there, with its size, weight and tracking.
 

@@ -13,8 +13,12 @@ struct TypeStep {
 
   /// Reads a `.type-<step>` rule of the tokens, such as `font-size: 64px; letter-spacing: -.02em`.
   init(named name: String, in tokens: Tokens?) {
-    guard let rule = tokens?.step(name), let pixels = rule["font-size"], let size = Double(pixels.dropLast(2))
-    else { fail("the tokens hold no type step \(name)") }
+    guard let rule = tokens?.step(name), let pixels = rule["font-size"] else {
+      fail("the tokens hold no type step \(name)")
+    }
+    guard pixels.hasSuffix("px"), let size = Double(pixels.dropLast(2)) else {
+      fail("the type step \(name) sizes its type as \(pixels), not in px")
+    }
     self.size = CGFloat(size)
     weight = rule["font-weight"] ?? weight
     if let space = rule["letter-spacing"], space.hasSuffix("em"), let share = Double(space.dropLast(2)) {
@@ -34,7 +38,10 @@ struct Look {
   var icon: CGImage?
   var name: String?
   var headline = TypeStep(size: 1)
-  var heading = TypeStep(size: 0.42)
+  var heading = TypeStep(size: 1)
+  /// The name's type size beside the headline's: the steps' own, when the brand names both.
+  var nameScale: CGFloat = 0.42
+  private var design: NSFontDescriptor.SystemDesign?
   private var faces: [String: CTFontDescriptor] = [:]
 
   init(_ brand: Brand, background: CGColor, tokens: Tokens?) {
@@ -45,6 +52,14 @@ struct Look {
     (icon, name) = (brand.icon.map(drawnIcon(at:)), brand.name)
     if let step = brand.headline { headline = TypeStep(named: step, in: tokens) }
     if let step = brand.heading { heading = TypeStep(named: step, in: tokens) }
+    if brand.headline != nil, brand.heading != nil { nameScale = heading.size / headline.size }
+    let designs = ["monospaced": NSFontDescriptor.SystemDesign.monospaced, "serif": .serif, "rounded": .rounded]
+    if let named = brand.design {
+      guard let known = designs[named] else {
+        fail("brand.design is \(named), not one of \(designs.keys.sorted().joined(separator: ", "))")
+      }
+      design = known
+    }
     for (weight, file) in brand.fonts ?? [:] {
       let found = CTFontManagerCreateFontDescriptorsFromData(file.read() as CFData) as? [CTFontDescriptor]
       guard let face = found?.first else { fail("the font for weight \(weight) is no font file") }
@@ -55,7 +70,9 @@ struct Look {
   /// A step's font at a size: the brand's file for its weight, or the system font.
   func font(_ step: TypeStep, size: CGFloat) -> CTFont {
     if let face = faces[step.weight] { return CTFontCreateWithFontDescriptor(face, size, nil) }
-    return NSFont.systemFont(ofSize: size, weight: (Int(step.weight) ?? 700) < 600 ? .regular : .bold)
+    let plain = NSFont.systemFont(ofSize: size, weight: (Int(step.weight) ?? 700) < 600 ? .regular : .bold)
+    guard let design else { return plain }
+    return plain.fontDescriptor.withDesign(design).flatMap { NSFont(descriptor: $0, size: size) } ?? plain
   }
 
   /// One line of words in a step, ready to measure and draw, exactly as the config or doc gives them.
@@ -123,12 +140,14 @@ struct Layout {
     let floor = fontSize / 3
     while true {
       let split = headlines.map { broken($0, look: look) }
-      if split.allSatisfy({ $0 != nil }) {
+      guard let long = split.firstIndex(of: nil) else {
         lines = split.compactMap { $0?.count }.max() ?? 1
         return
       }
       fontSize *= 0.97
-      guard fontSize > floor else { fail("a headline is too long to fit on two lines") }
+      guard fontSize > floor else {
+        fail("the headline \"\(headlines[long])\" is too long to fit on two lines of \(size.folder)")
+      }
     }
   }
 
@@ -140,9 +159,9 @@ struct Layout {
         look.line(words, step: look.headline, size: fontSize, color: look.ink), nil, nil, nil)
     }
     if wide(text) <= room { return [text] }
-    let words = text.split(separator: " ")
-    let pairs = (1..<max(words.count, 1)).map { cut in
-      [words[..<cut].joined(separator: " "), words[cut...].joined(separator: " ")]
+    // Each pair is the headline cut at one of its own spaces, so no letter of it changes.
+    let pairs = text.indices.filter { text[$0] == " " }.map { cut in
+      [String(text[..<cut]), String(text[text.index(after: cut)...])]
     }
     let best = pairs.min { max(wide($0[0]), wide($0[1])) < max(wide($1[0]), wide($1[1])) }
     guard let best, max(wide(best[0]), wide(best[1])) <= room else { return nil }
@@ -189,7 +208,7 @@ func drawLockup(_ look: Look, frame: String, in context: CGContext, layout: Layo
     left += side * 1.3
   }
   guard let name = look.name else { return }
-  let size = layout.fontSize * look.heading.size / look.headline.size
+  let size = layout.fontSize * look.nameScale
   let font = look.font(look.heading, size: size)
   // The heading's capitals sit level with the middle of the icon.
   context.textPosition = CGPoint(x: left, y: top + side / 2 - CTFontGetCapHeight(font) / 2)

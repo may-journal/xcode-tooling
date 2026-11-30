@@ -11,7 +11,7 @@ C4Component
     Container_Boundary(scripts, "2 Cloud scripts (ci_scripts)") {
         Component(clone, "3 Post clone", "sh", "ci_scripts/ci_post_clone.sh")
         Component(notes, "4 Tester notes", "sh", "ci_scripts/ci_post_xcodebuild.sh")
-        Component(shots, "9 Screenshots", "sh, Swift", "ci_scripts/screenshots.sh ci_scripts/screenshots-frames.sh ci_scripts/screenshots-compose.sh ci_scripts/screenshots-compose/main.swift ci_scripts/screenshots-compose/Config.swift ci_scripts/screenshots-compose/Brand.swift ci_scripts/screenshots-agent.sh ci_scripts/screenshots-watch.sh ci_scripts/screenshots-release.sh")
+        Component(shots, "9 Screenshots", "sh, Swift", "ci_scripts/screenshots.sh ci_scripts/screenshots-frames.sh ci_scripts/screenshots-compose.sh ci_scripts/screenshots-compose.swift ci_scripts/screenshots-compose/main.swift ci_scripts/screenshots-compose/Config.swift ci_scripts/screenshots-compose/Brand.swift ci_scripts/screenshots-agent.sh ci_scripts/screenshots-watch.sh ci_scripts/screenshots-release.sh")
     }
 
     Container_Boundary(lanes, "5 Shared lanes (fastlane)") {
