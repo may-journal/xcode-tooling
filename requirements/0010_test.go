@@ -51,13 +51,8 @@ func readsFrames(t *testing.T, app string) (string, int) {
 	t.Helper()
 	script, err := filepath.Abs(filepath.Join("..", "ci_scripts", "screenshots-frames.sh"))
 	mustDo(t, err)
-	cmd := exec.Command("sh", script, "doc.md")
-	cmd.Dir = app
-	out, runErr := cmd.CombinedOutput()
-	if _, isExit := runErr.(*exec.ExitError); runErr != nil && !isExit {
-		t.Fatalf("starting screenshots-frames.sh: %v", runErr)
-	}
-	return strings.TrimSpace(string(out)), cmd.ProcessState.ExitCode()
+	out, code := runTool(t, app, nil, "sh", script, "doc.md")
+	return strings.TrimSpace(out), code
 }
 
 // composeTool is the compose tool built once for these tests, since each run of the script
@@ -98,14 +93,7 @@ func composesFrames(t *testing.T, root, config string, env []string, frames ...s
 	}
 	mustDo(t, os.WriteFile(filepath.Join(root, "config.json"), []byte(config), 0o644))
 	mustDo(t, os.WriteFile(filepath.Join(root, "frames.tsv"), []byte(strings.Join(frames, "\n")+"\n"), 0o644))
-	cmd := exec.Command(tool, "config.json", "frames.tsv", "raw", "out")
-	cmd.Dir = root
-	cmd.Env = append(os.Environ(), env...)
-	out, runErr := cmd.CombinedOutput()
-	if _, isExit := runErr.(*exec.ExitError); runErr != nil && !isExit {
-		t.Fatalf("starting the compose tool: %v", runErr)
-	}
-	return string(out), cmd.ProcessState.ExitCode()
+	return runTool(t, root, env, tool, "config.json", "frames.tsv", "raw", "out")
 }
 
 // readsFrame decodes one composed frame of the phone size.
@@ -225,6 +213,7 @@ func Test0010_6(t *testing.T) {
 	root := t.TempDir()
 	writesRedIcon(t, filepath.Join(root, "icon.png"))
 	picture := composesDay(t, root, brandConfig(`"#102030"`, `{"icon": "icon.png", "name": "Shots"}`))
+	// The margin is 7 of the 100 pixels across, so the icon's middle is 10 across and 10 down.
 	isNear(t, picture, 10, 10, color.RGBA{R: 255})
 }
 

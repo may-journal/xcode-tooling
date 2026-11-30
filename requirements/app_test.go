@@ -29,15 +29,23 @@ func runScript(t *testing.T, app, name string, env ...string) (string, int) {
 	t.Helper()
 	script, err := filepath.Abs(filepath.Join("..", "ci_scripts", name))
 	mustDo(t, err)
-	cmd := exec.Command("sh", script)
-	cmd.Dir = app
+	out, code := runTool(t, app, env, "sh", script)
+	return strings.TrimSpace(out), code
+}
+
+// runTool runs command with args from dir, with env added to the test's own, and returns its
+// output and exit code.
+func runTool(t *testing.T, dir string, env []string, command string, args ...string) (string, int) {
+	t.Helper()
+	cmd := exec.Command(command, args...)
+	cmd.Dir = dir
 	cmd.Env = append(os.Environ(), env...)
 	out, err := cmd.CombinedOutput()
 	var exit *exec.ExitError
 	if err != nil && !errors.As(err, &exit) {
-		t.Fatalf("starting %s: %v", name, err)
+		t.Fatalf("starting %s: %v", command, err)
 	}
-	return strings.TrimSpace(string(out)), cmd.ProcessState.ExitCode()
+	return string(out), cmd.ProcessState.ExitCode()
 }
 
 // gitIn runs git in dir, a test fixture repo, as a throwaway author.

@@ -22,7 +22,7 @@ frames composed
          3. THEN a second quoted result is no headline
          4. THEN a quote in another step is no headline
 2. Reads the dash form
-   1. GIVEN Owner has a doc in the older dash form
+   1. GIVEN Owner has a doc in the dash form
       1. WHEN a capture runs `screenshots-frames.sh`
          1. THEN it names the same frames
 3. Stops at a doc it can't shoot
@@ -45,7 +45,7 @@ frames composed
 6. Draws the icon
    1. GIVEN Owner has a brand whose icon is a PNG image
       1. WHEN the compose tool runs
-         1. THEN the icon shows above the headline
+         1. THEN the icon shows one margin from the top
 7. Draws an Icon Composer icon
    1. GIVEN Owner has a brand whose icon is a `.icon` document
       1. WHEN the compose tool runs
