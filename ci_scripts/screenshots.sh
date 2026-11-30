@@ -49,19 +49,6 @@ holds_lock() {
 	return 0
 }
 
-# Writes one line per frame: its acceptance number, file name and headline, from the doc.
-frames() {
-	awk '
-		/^- [0-9]+\.[0-9]+$/ { split($2, id, "."); number = id[2]; name = "" }
-		/When I look at the / { name = $0; sub(/.*When I look at the /, "", name); name = tolower(name); gsub(/ /, "-", name) }
-		/Then .*"/ && name != "" { split($0, words, "\""); printf "%d\t%02d-%s\t%s\n", number, number, name, words[2] }
-	' "$(value .requirement)" >"$raw/frames.tsv"
-	[ -s "$raw/frames.tsv" ] || {
-		echo "screenshots: $(value .requirement) names no frames" >&2
-		return 1
-	}
-}
-
 # The newest runtime that can run a device type, since a new runtime can leave one out.
 runtime_for() {
 	xcrun simctl list -j runtimes | jq -r --arg type "$1" \
@@ -237,7 +224,7 @@ capture() {
 	set -e
 	rm -rf "$raw"
 	mkdir -p "$raw"
-	frames
+	sh "$tools/screenshots-frames.sh" "$(value .requirement)" >"$raw/frames.tsv"
 	sh "$tools/ci_post_clone.sh"
 	jq -r '.sizes[] | [.folder, .device, .window // "-"] | @tsv' "$config" >"$raw/sizes.tsv"
 	# The first boots run beside the build, so a fresh build pays for them.
