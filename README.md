@@ -10,7 +10,8 @@ Shared Xcode Cloud scripts and fastlane lanes for the may-journal Swift apps, re
 | `ci_scripts/ci_post_xcodebuild.sh` | After each xcodebuild action | After an archive, writes the merge's changelog entry to `TestFlight/WhatToTest.en-US.txt` |
 | `ci_scripts/screenshots.sh` | On a Mac, by `screenshots` lane | Captures each store frame at each size, and deletes every simulator it made |
 | `ci_scripts/screenshots-frames.sh` | By `screenshots.sh` | Reads each frame's number, name and headline from the app's requirement doc |
-| `ci_scripts/screenshots-compose.swift` | By `screenshots.sh` | Sets each headline above its screen at the exact store size, in the app's brand |
+| `ci_scripts/screenshots-compose.sh` | By `screenshots.sh` | Sets each headline above its screen at the exact store size, in the app's brand |
+| `ci_scripts/screenshots-compose/` | By `screenshots-compose.sh` | The compose tool's Swift files, which that script joins and runs |
 | `ci_scripts/screenshots-agent.sh` | On a Mac, from the app's main checkout | Installs a launchd agent that polls `main`; `SCREENSHOTS_REMOVE=1` takes it away |
 | `ci_scripts/screenshots-watch.sh` | By that agent | Captures once per commit that changes the app, and refreshes one pull request when images change |
 | `ci_scripts/screenshots-release.sh` | By `capture_for_release` | Captures from the release commit, and fails rather than let a release carry stale images |
@@ -42,7 +43,8 @@ An app runs `ci_scripts/xcode-tooling.sh screenshots.sh` or `fastlane ios screen
 | `label` | The launchd label, also the name of the lock and the logs |
 | `project`, `scheme`, `bundle`, `test` | What to build and which test suite to run |
 | `grant` | Privacy services to allow, so no system prompt covers a frame |
-| `requirement`, `output`, `background` | The scenes doc, the image folder, and the color behind each headline |
+| `requirement`, `output`, `background` | The scenes doc, whose headlines hold no comma, the image folder, and the color behind each headline |
+| `tokens` | A design tokens stylesheet, by path or https URL, that colors and type steps can name |
 | `brand` | The app's look on each frame; [the brand](#the-brand) lists its parts |
 | `jobs` | How many sizes run at once, a whole number from one, one by default |
 | `watch` | Paths that count as an app change, beside the requirement doc |
@@ -53,19 +55,20 @@ A capture exits 75 while any simulator is booted, since one agent drives a simul
 
 ## The brand
 
-A config with no `brand` keeps the plain frame: a white headline on the background color. A `brand` holds any of these parts:
+A config with no `brand` keeps the plain frame: a white headline on the background color. The tool draws the name and each headline exactly as written, and adds no word or mark. A `brand` holds any of these parts:
 
 | Key | Holds |
 | --- | --- |
 | `glow` | The color the background fades to at the bottom |
-| `ink` | The color of the words, white unless set |
-| `design` | The system font's design: `monospaced`, `serif` or `rounded` |
-| `icon` | The app icon above the headline: a PNG, or an Icon Composer `.icon` |
-| `name` | The app's name beside the icon |
+| `ink`, `quiet` | The color of the headline, white unless set, and of the name |
+| `tile`, `bezel` | The tile behind the icon, and the device bezel around the screen |
+| `icon`, `name` | The app icon, a PNG, an SVG or an Icon Composer `.icon`, and the app's name beside it |
+| `headline`, `heading` | The type steps, from the tokens, that set the headline and the name |
+| `fonts` | The font file for each weight a step names: a `path`, or an https `url` with its `sha256` |
 
-A color is `[red, green, blue]` from 0 to 1, a string such as `"#0A9CC4"`, or a color set from the app's asset catalog. `{"colorset": "src/Assets.xcassets/AccentColor.colorset", "appearance": "dark"}` reads that set's dark color, and its light one with no `appearance`. So an app names its own palette and copies no value.
+A color is `[red, green, blue]` from 0 to 1, `"#0A9CC4"`, a color set or a token. `{"colorset": "src/Assets.xcassets/AccentColor.colorset", "appearance": "dark"}` reads an asset catalog. `{"token": "paper", "appearance": "dark"}` reads `--paper` from the tokens, under `[data-theme='dark']`. A type step is a `.type-<step>` rule there, with its size, weight and tracking.
 
-Icon Composer's `ictool`, inside Xcode, draws a `.icon`; `SCREENSHOTS_ICTOOL` names another copy. A branded frame shrinks a long headline until every line shows, or fails when it can't, and sets a shadow under the screen. An app with its own capture, such as a Mac one, runs `screenshots-frames.sh <doc>` and the compose tool from the same release. A headline holds no comma, which the requirements check reads as a second result.
+Every frame of one size shares one layout, with the same margin on all four sides. The headline takes two even lines at most, and each device starts at the same height. Icon Composer's `ictool`, inside Xcode, draws a `.icon`; `SCREENSHOTS_ICTOOL` names another copy. An app with its own capture, such as a Mac one, runs `screenshots-frames.sh <doc>` and `screenshots-compose.sh` from the same release.
 
 ## How the sizes run
 

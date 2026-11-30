@@ -238,7 +238,7 @@ capture() {
 	}
 	wait "$templates"
 	shoot_sizes
-	xcrun swift "$tools/screenshots-compose.swift" "$config" "$raw/frames.tsv" "$raw" "$(value .output)"
+	sh "$tools/screenshots-compose.sh" "$config" "$raw/frames.tsv" "$raw" "$(value .output)"
 }
 
 holds_lock

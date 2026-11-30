@@ -65,14 +65,14 @@ func composes(t *testing.T, root string, frames ...string) (string, int) {
 	if _, err := exec.LookPath("xcrun"); err != nil {
 		t.Skip("the compose tool draws with CoreGraphics, which only a Mac has")
 	}
-	tool, err := filepath.Abs(filepath.Join("..", "ci_scripts", "screenshots-compose.swift"))
+	tool, err := filepath.Abs(filepath.Join("..", "ci_scripts", "screenshots-compose.sh"))
 	mustDo(t, err)
 	config := `{"background": [0.1, 0.2, 0.3], "sizes": [{"folder": "phone", "width": 100, "height": 200}]}`
 	configPath := filepath.Join(root, "config.json")
 	mustDo(t, os.WriteFile(configPath, []byte(config), 0o644))
 	framesPath := filepath.Join(root, "frames.tsv")
 	mustDo(t, os.WriteFile(framesPath, []byte(strings.Join(frames, "\n")+"\n"), 0o644))
-	cmd := exec.Command("xcrun", "swift", tool, configPath, framesPath, filepath.Join(root, "raw"), filepath.Join(root, "out"))
+	cmd := exec.Command("sh", tool, configPath, framesPath, filepath.Join(root, "raw"), filepath.Join(root, "out"))
 	out, runErr := cmd.CombinedOutput()
 	if _, isExit := runErr.(*exec.ExitError); runErr != nil && !isExit {
 		t.Fatalf("starting the compose tool: %v", runErr)

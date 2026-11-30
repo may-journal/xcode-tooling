@@ -22,7 +22,7 @@ frames composed
          3. THEN a second quoted result is no headline
          4. THEN a quote in another step is no headline
 2. Reads the dash form
-   1. GIVEN Owner has a doc in the older dash form
+   1. GIVEN Owner has a doc in the dash form
       1. WHEN a capture runs `screenshots-frames.sh`
          1. THEN it names the same frames
 3. Stops at a doc it can't shoot
@@ -52,9 +52,9 @@ frames composed
          1. THEN the icon tool draws that document
          2. THEN the drawn icon shows above the headline
 8. Sets the brand's type
-   1. GIVEN Owner has a brand that names a design
+   1. GIVEN Owner has a brand whose headline names a type step
    2. GIVEN the compose tool runs over it
-      1. WHEN the system font has that design
-         1. THEN the headline is set in it
-      2. WHEN the font lacks that design
-         1. THEN the tool fails naming the designs it has
+      1. WHEN the tokens hold that step
+         1. THEN the headline is set in the step's font file
+      2. WHEN the tokens lack that step
+         1. THEN the tool fails naming the step

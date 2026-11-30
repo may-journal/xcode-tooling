@@ -63,7 +63,7 @@ func readsFrames(t *testing.T, app string) (string, int) {
 // composeTool is the compose tool built once for these tests, since each run of the script
 // would compile it again.
 var composeTool = sync.OnceValues(func() (string, error) {
-	source, err := filepath.Abs(filepath.Join("..", "ci_scripts", "screenshots-compose.swift"))
+	sources, err := filepath.Glob(filepath.Join("..", "ci_scripts", "screenshots-compose", "*.swift"))
 	if err != nil {
 		return "", err
 	}
@@ -72,7 +72,8 @@ var composeTool = sync.OnceValues(func() (string, error) {
 		return "", err
 	}
 	built := filepath.Join(folder, "compose")
-	if out, err := exec.Command("xcrun", "swiftc", "-o", built, source).CombinedOutput(); err != nil {
+	build := exec.Command("xcrun", append([]string{"swiftc", "-o", built}, sources...)...)
+	if out, err := build.CombinedOutput(); err != nil {
 		return "", fmt.Errorf("building the compose tool: %w\n%s", err, out)
 	}
 	return built, nil
@@ -81,14 +82,22 @@ var composeTool = sync.OnceValues(func() (string, error) {
 // composesWith runs the built compose tool from root over a config and one frame, with env added.
 func composesWith(t *testing.T, root, config string, env ...string) (string, int) {
 	t.Helper()
+	return composesFrames(t, root, config, env, "1\t01-day\tSay what you saw.")
+}
+
+// composesFrames is composesWith over these frames, each with a capture of its own.
+func composesFrames(t *testing.T, root, config string, env []string, frames ...string) (string, int) {
+	t.Helper()
 	if _, err := exec.LookPath("xcrun"); err != nil {
 		t.Skip("the compose tool draws with CoreGraphics, which only a Mac has")
 	}
 	tool, err := composeTool()
 	mustDo(t, err)
-	writesCapture(t, root, 1)
+	for number := range frames {
+		writesCapture(t, root, number+1)
+	}
 	mustDo(t, os.WriteFile(filepath.Join(root, "config.json"), []byte(config), 0o644))
-	mustDo(t, os.WriteFile(filepath.Join(root, "frames.tsv"), []byte("1\t01-day\tSay what you saw.\n"), 0o644))
+	mustDo(t, os.WriteFile(filepath.Join(root, "frames.tsv"), []byte(strings.Join(frames, "\n")+"\n"), 0o644))
 	cmd := exec.Command(tool, "config.json", "frames.tsv", "raw", "out")
 	cmd.Dir = root
 	cmd.Env = append(os.Environ(), env...)
@@ -99,21 +108,27 @@ func composesWith(t *testing.T, root, config string, env ...string) (string, int
 	return string(out), cmd.ProcessState.ExitCode()
 }
 
+// readsFrame decodes one composed frame of the phone size.
+func readsFrame(t *testing.T, root, name string) image.Image {
+	t.Helper()
+	file, err := os.ReadFile(filepath.Join(root, "out", "phone", name+".png"))
+	mustDo(t, err)
+	picture, err := png.Decode(bytes.NewReader(file))
+	mustDo(t, err)
+	return picture
+}
+
 // brandConfig is a compose config with one 100 by 200 size named phone, and this brand.
 func brandConfig(background, brand string) string {
 	return fmt.Sprintf(`{"background": %s, "brand": %s, "sizes": [{"folder": "phone", "width": 100, "height": 200}]}`, background, brand)
 }
 
-// composesDay composes frame one over a config from a new root, and returns the image.
+// composesDay composes frame one over a config from root, and returns the image.
 func composesDay(t *testing.T, root, config string, env ...string) image.Image {
 	t.Helper()
 	out, code := composesWith(t, root, config, env...)
 	sees(t, out, code, 0)
-	file, err := os.ReadFile(filepath.Join(root, "out", "phone", "01-day.png"))
-	mustDo(t, err)
-	picture, err := png.Decode(bytes.NewReader(file))
-	mustDo(t, err)
-	return picture
+	return readsFrame(t, root, "01-day")
 }
 
 // isNear fails the test unless the pixel at x, y is within a few shades of want.
@@ -131,8 +146,21 @@ func writesRedIcon(t *testing.T, path string) {
 	t.Helper()
 	icon := image.NewRGBA(image.Rect(0, 0, 32, 32))
 	draw.Draw(icon, icon.Bounds(), image.NewUniform(color.RGBA{R: 255, A: 255}), image.Point{}, draw.Src)
+	writesPNG(t, path, icon)
+}
+
+// writesDotIcon saves icon.png in root: a red dot in the middle of a clear square.
+func writesDotIcon(t *testing.T, root string) {
+	t.Helper()
+	icon := image.NewRGBA(image.Rect(0, 0, 32, 32))
+	draw.Draw(icon, image.Rect(12, 12, 20, 20), image.NewUniform(color.RGBA{R: 255, A: 255}), image.Point{}, draw.Src)
+	writesPNG(t, filepath.Join(root, "icon.png"), icon)
+}
+
+func writesPNG(t *testing.T, path string, picture image.Image) {
+	t.Helper()
 	var file bytes.Buffer
-	mustDo(t, png.Encode(&file, icon))
+	mustDo(t, png.Encode(&file, picture))
 	mustDo(t, os.WriteFile(path, file.Bytes(), 0o644))
 }
 
@@ -197,7 +225,7 @@ func Test0010_6(t *testing.T) {
 	root := t.TempDir()
 	writesRedIcon(t, filepath.Join(root, "icon.png"))
 	picture := composesDay(t, root, brandConfig(`"#102030"`, `{"icon": "icon.png", "name": "Shots"}`))
-	isNear(t, picture, 10, 6, color.RGBA{R: 255})
+	isNear(t, picture, 10, 10, color.RGBA{R: 255})
 }
 
 func Test0010_7(t *testing.T) {
@@ -209,7 +237,7 @@ func Test0010_7(t *testing.T) {
 	mustDo(t, os.WriteFile(tool, []byte("#!/bin/sh\necho \"$1\" >\"$(dirname \"$0\")/asked\"\ncp \"$(dirname \"$0\")/drawn.png\" \"$4\"\n"), 0o755))
 	mustDo(t, os.Mkdir(filepath.Join(root, "App.icon"), 0o755))
 	picture := composesDay(t, root, brandConfig(`"#102030"`, `{"icon": "App.icon"}`), "SCREENSHOTS_ICTOOL="+tool)
-	isNear(t, picture, 10, 6, color.RGBA{R: 255})
+	isNear(t, picture, 10, 10, color.RGBA{R: 255})
 	asked, err := os.ReadFile(filepath.Join(root, "asked"))
 	mustDo(t, err)
 	if string(asked) != "App.icon\n" {
@@ -217,7 +245,7 @@ func Test0010_7(t *testing.T) {
 	}
 }
 
-// sameWords reports whether two frames match pixel for pixel above the screen.
+// sameWords reports whether two frames match pixel for pixel above the device.
 func sameWords(first, second image.Image) bool {
 	for y := 0; y < 40; y++ {
 		for x := 0; x < 100; x++ {
@@ -229,17 +257,26 @@ func sameWords(first, second image.Image) bool {
 	return true
 }
 
+// typeTokens is a tokens stylesheet with one type step, as the brand's headline names it.
+const typeTokens = "/* Generated. */\n.type-display { font-size: 64px; font-weight: 700; letter-spacing: -.02em; }\n"
+
 func Test0010_8(t *testing.T) {
 	t.Parallel()
-	t.Run("0010.8.1 a design the system font has sets the headline", func(t *testing.T) {
-		plain := composesDay(t, t.TempDir(), brandConfig(`"#102030"`, `{}`))
-		styled := composesDay(t, t.TempDir(), brandConfig(`"#102030"`, `{"design": "monospaced"}`))
+	config := func(brand string) string {
+		return strings.Replace(brandConfig(`"#102030"`, brand), `"brand"`, `"tokens": "tokens.css", "brand"`, 1)
+	}
+	t.Run("0010.8.1 a step the tokens hold sets the headline in its font file", func(t *testing.T) {
+		font := `{"700": {"path": "/System/Library/Fonts/Supplemental/Courier New Bold.ttf"}}`
+		plain := composesDay(t, appCheckout(t, map[string]string{"tokens.css": typeTokens}), config(`{"headline": "display"}`))
+		styled := composesDay(t, appCheckout(t, map[string]string{"tokens.css": typeTokens}),
+			config(fmt.Sprintf(`{"headline": "display", "fonts": %s}`, font)))
 		if sameWords(plain, styled) {
-			t.Error("the headline looks the same in the monospaced design as in the plain one")
+			t.Error("the headline looks the same in the font file as in the system font")
 		}
 	})
-	t.Run("0010.8.2 a design it lacks fails naming the designs", func(t *testing.T) {
-		out, code := composesWith(t, t.TempDir(), brandConfig(`"#102030"`, `{"design": "comic"}`))
-		sees(t, out, code, 1, "brand.design is comic", "monospaced, rounded, serif")
+	t.Run("0010.8.2 a step they lack fails by name", func(t *testing.T) {
+		root := appCheckout(t, map[string]string{"tokens.css": typeTokens})
+		out, code := composesWith(t, root, config(`{"headline": "poster"}`))
+		sees(t, out, code, 1, "the tokens hold no type step poster")
 	})
 }
