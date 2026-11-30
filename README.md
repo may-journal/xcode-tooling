@@ -9,7 +9,8 @@ Shared Xcode Cloud scripts and fastlane lanes for the may-journal Swift apps, re
 | `ci_scripts/ci_post_clone.sh` | After Xcode Cloud clones the app | Runs the app's `ci_scripts/app_post_clone.sh`, then generates the project with XcodeGen 2.46.0, checked by its SHA-256 |
 | `ci_scripts/ci_post_xcodebuild.sh` | After each xcodebuild action | After an archive, writes the merge's changelog entry to `TestFlight/WhatToTest.en-US.txt` |
 | `ci_scripts/screenshots.sh` | On a Mac, by `screenshots` lane | Captures each store frame at each size, and deletes every simulator it made |
-| `ci_scripts/screenshots-compose.swift` | By `screenshots.sh` | Sets each headline above its screen at the exact store size |
+| `ci_scripts/screenshots-frames.sh` | By `screenshots.sh` | Reads each frame's number, name and headline from the app's requirement doc |
+| `ci_scripts/screenshots-compose.swift` | By `screenshots.sh` | Sets each headline above its screen at the exact store size, in the app's brand |
 | `ci_scripts/screenshots-agent.sh` | On a Mac, from the app's main checkout | Installs a launchd agent that polls `main`; `SCREENSHOTS_REMOVE=1` takes it away |
 | `ci_scripts/screenshots-watch.sh` | By that agent | Captures once per commit that changes the app, and refreshes one pull request when images change |
 | `ci_scripts/screenshots-release.sh` | By `capture_for_release` | Captures from the release commit, and fails rather than let a release carry stale images |
@@ -32,7 +33,7 @@ Org tooling seeds these files in each app. Both the shim and the lane file clone
 
 ## App Store screenshots
 
-An app runs `ci_scripts/xcode-tooling.sh screenshots.sh` or `fastlane ios screenshots`. Its own requirement doc holds the scenes: one acceptance per frame, whose When reads `When I look at the <name>` and whose Then quotes the headline. A test per acceptance reaches the frame, leaves a `.wants` file named for the acceptance number in `SCREENSHOT_SHUTTER`, and waits for `.taken`. `SCREENSHOT_WINDOW`, such as `669x951`, asks for a window smaller than the simulator.
+An app runs `ci_scripts/xcode-tooling.sh screenshots.sh` or `fastlane ios screenshots`. Its requirement doc holds the scenes: one numbered requirement per frame, whose step reads `WHEN I look at the <name>` and whose first quoted `THEN` is the headline. A test per acceptance reaches the frame, leaves a `.wants` file named for the acceptance number in `SCREENSHOT_SHUTTER`, and waits for `.taken`. `SCREENSHOT_WINDOW`, such as `669x951`, asks for a window smaller than the simulator.
 
 `fastlane/screenshots.json` names the rest:
 
@@ -42,12 +43,29 @@ An app runs `ci_scripts/xcode-tooling.sh screenshots.sh` or `fastlane ios screen
 | `project`, `scheme`, `bundle`, `test` | What to build and which test suite to run |
 | `grant` | Privacy services to allow, so no system prompt covers a frame |
 | `requirement`, `output`, `background` | The scenes doc, the image folder, and the color behind each headline |
+| `brand` | The app's look on each frame; [the brand](#the-brand) lists its parts |
 | `jobs` | How many sizes run at once, a whole number from one, one by default |
 | `watch` | Paths that count as an app change, beside the requirement doc |
 | `repo`, `branch`, `runsIssue`, `agent`, `trailer` | Where a watched capture publishes and notes each result |
 | `sizes` | Each `folder`, simulator `device`, final `width` and `height`, and optional `window`, `capture`, `screen` and `datedStatusBar` |
 
 A capture exits 75 while any simulator is booted, since one agent drives a simulator at a time. Sizes pick the newest runtime that supports their device. A size can shoot a window on a larger simulator: `capture` is that simulator's pixels, and `screen` is the corner the window fills. Two runs always differ by a few pixels, so a change under 0.02% of an image keeps the old file.
+
+## The brand
+
+A config with no `brand` keeps the plain frame: a white headline on the background color. A `brand` holds any of these parts:
+
+| Key | Holds |
+| --- | --- |
+| `glow` | The color the background fades to at the bottom |
+| `ink` | The color of the words, white unless set |
+| `design` | The system font's design: `monospaced`, `serif` or `rounded` |
+| `icon` | The app icon above the headline: a PNG, or an Icon Composer `.icon` |
+| `name` | The app's name beside the icon |
+
+A color is `[red, green, blue]` from 0 to 1, a string such as `"#0A9CC4"`, or a color set from the app's asset catalog. `{"colorset": "src/Assets.xcassets/AccentColor.colorset", "appearance": "dark"}` reads that set's dark color, and its light one with no `appearance`. So an app names its own palette and copies no value.
+
+Icon Composer's `ictool`, inside Xcode, draws a `.icon`; `SCREENSHOTS_ICTOOL` names another copy. A branded frame shrinks a long headline until every line shows, or fails when it can't, and sets a shadow under the screen. An app with its own capture, such as a Mac one, runs `screenshots-frames.sh <doc>` and the compose tool from the same release. A headline holds no comma, which the requirements check reads as a second result.
 
 ## How the sizes run
 
