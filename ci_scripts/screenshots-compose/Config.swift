@@ -24,6 +24,8 @@ struct Size: Decodable {
   /// The capture's pixels, and the top-left corner the screen fills, when they aren't the size's.
   var capture: Pixels?
   var screen: Pixels?
+  /// "fill" sets the lockup and a one-line headline in one slim row, with the device filling the rest.
+  var layout: String?
 }
 
 /// A file the config names by path, or by an https URL with the SHA-256 its bytes must have.

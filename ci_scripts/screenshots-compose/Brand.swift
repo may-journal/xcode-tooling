@@ -119,26 +119,38 @@ func drawnIcon(at path: String) -> CGImage {
 /// Where the parts of a branded frame go, the same for every frame of one size.
 struct Layout {
   let width, height: CGFloat
+  /// Whether the lockup and headline share one slim row, so the device fills the rest of the frame.
+  let fill: Bool
   /// The one spacing unit: the margin on every side is two, and the gaps are one and one and a half.
+  /// A fill layout's margin and gap below its row are one unit, and its unit is smaller.
   let unit: CGFloat
-  var margin: CGFloat { unit * 2 }
+  var margin: CGFloat { fill ? unit : unit * 2 }
   /// The headline's type size, and the lines its tallest headline takes.
   var fontSize: CGFloat
   var lines = 1
   var lineHeight: CGFloat { fontSize * 1.1 }
   /// The side of the icon, which sets the height of the row above the headline.
-  let iconSide: CGFloat
-  var headlineTop: CGFloat { margin + iconSide + unit }
-  var deviceTop: CGFloat { headlineTop + CGFloat(lines) * lineHeight + unit * 1.5 }
+  var iconSide: CGFloat { fontSize * 0.8 }
+  var headlineTop: CGFloat { fill ? margin : margin + iconSide + unit }
+  var deviceTop: CGFloat { headlineTop + CGFloat(lines) * lineHeight + unit * (fill ? 1 : 1.5) }
+  /// The screen's shape, which a fill layout's row lines up with.
+  let shape: CGSize
+  /// The width of the lockup and the gap after it, ahead of a fill layout's headline.
+  private var lockupWidth: CGFloat = 0
 
-  /// Sizes the type so each headline of the set fits in two lines, and counts the lines.
+  /// Sizes the type so each headline of the set fits its lines, and counts them.
+  /// That is two lines, or one beside a fill layout's lockup.
   init(_ size: Size, headlines: [String], look: Look) {
     (width, height) = (CGFloat(size.width), CGFloat(size.height))
-    unit = min(width, height) * 0.035
-    fontSize = min(width * 0.085, height * 0.05)
-    iconSide = fontSize * 0.8
+    fill = size.layout == "fill"
+    if let layout = size.layout, !fill { fail("\(size.folder) has the layout \(layout), not fill") }
+    unit = min(width, height) * (fill ? 0.025 : 0.035)
+    fontSize = min(width * 0.085, height * 0.05) * (fill ? 0.9 : 1)
+    let shown = size.screen ?? Pixels(width: size.width, height: size.height)
+    shape = CGSize(width: shown.width, height: shown.height)
     let floor = fontSize / 3
     while true {
+      lockupWidth = fill ? Layout.lockupWidth(look, fontSize: fontSize) + unit : 0
       let split = headlines.map { broken($0, look: look) }
       guard let long = split.firstIndex(of: nil) else {
         lines = split.compactMap { $0?.count }.max() ?? 1
@@ -146,19 +158,35 @@ struct Layout {
       }
       fontSize *= 0.97
       guard fontSize > floor else {
-        fail("the headline \"\(headlines[long])\" is too long to fit on two lines of \(size.folder)")
+        let room = fill ? "one line beside the lockup" : "two lines"
+        fail("the headline \"\(headlines[long])\" is too long to fit on \(room) of \(size.folder)")
       }
     }
   }
 
+  /// The width the icon and the name take at a headline type size.
+  static func lockupWidth(_ look: Look, fontSize: CGFloat) -> CGFloat {
+    let icon = look.icon == nil ? 0 : fontSize * 0.8 * 1.3
+    guard let name = look.name else { return icon }
+    let line = look.line(name, step: look.heading, size: fontSize * look.nameScale, color: look.quiet)
+    return icon + CTLineGetTypographicBounds(line, nil, nil, nil)
+  }
+
+  /// Where the lockup starts: the margin, or a fill layout's device edge, so the row lines up with it.
+  var rowLeft: CGFloat { fill ? device(bezel: true).outer.minX : margin }
+  /// Where the headline starts: the margin, or past a fill layout's lockup.
+  var headlineLeft: CGFloat { rowLeft + lockupWidth }
+
   /// A headline as one line, or as the two lines nearest in width, or nothing when neither fits.
+  /// A fill layout's headline takes one line, between its lockup and the device's right edge.
   func broken(_ text: String, look: Look) -> [String]? {
-    let room = width - margin * 2
+    let room = width - rowLeft * 2 - lockupWidth
     let wide = { (words: String) in
       CTLineGetTypographicBounds(
         look.line(words, step: look.headline, size: fontSize, color: look.ink), nil, nil, nil)
     }
     if wide(text) <= room { return [text] }
+    guard !fill else { return nil }
     // Each pair is the headline cut at one of its own spaces, so no letter of it changes.
     let pairs = text.indices.filter { text[$0] == " " }.map { cut in
       [String(text[..<cut]), String(text[text.index(after: cut)...])]
@@ -166,6 +194,20 @@ struct Layout {
     let best = pairs.min { max(wide($0[0]), wide($0[1])) < max(wide($1[0]), wide($1[1])) }
     guard let best, max(wide(best[0]), wide(best[1])) <= room else { return nil }
     return best
+  }
+
+  /// The device's outline, as tall as the room under the headline and centered, and its bezel's width.
+  func device(bezel: Bool) -> (outer: CGRect, edge: CGFloat) {
+    let room = CGSize(width: width - margin * 2, height: height - deviceTop - margin)
+    let fit = { (room: CGSize) in min(room.width / shape.width, room.height / shape.height) }
+    // The bezel is as thick beside the device as a site phone's: 8 of its 280 points.
+    let edge = bezel ? min(shape.width, shape.height) * fit(room) * 8 / 280 : 0
+    let scale = fit(CGSize(width: room.width - edge * 2, height: room.height - edge * 2))
+    let screen = CGSize(width: shape.width * scale, height: shape.height * scale)
+    let outer = CGRect(
+      x: (width - screen.width) / 2 - edge, y: height - deviceTop - screen.height - edge * 2,
+      width: screen.width + edge * 2, height: screen.height + edge * 2)
+    return (outer, edge)
   }
 }
 
@@ -192,8 +234,10 @@ let drawnWords = DrawnWords()
 /// Draws the icon on its tile, then the app's name as the config writes it.
 func drawLockup(_ look: Look, frame: String, in context: CGContext, layout: Layout) {
   let side = layout.iconSide
-  let top = layout.height - layout.margin - side
-  var left = layout.margin
+  // A fill layout's icon sits in the middle of its row, beside the headline.
+  let lift = layout.fill ? (layout.lineHeight - side) / 2 : 0
+  let top = layout.height - layout.margin - lift - side
+  var left = layout.rowLeft
   if let icon = look.icon {
     let place = CGRect(x: left, y: top, width: side, height: side)
     context.saveGState()
@@ -218,19 +262,8 @@ func drawLockup(_ look: Look, frame: String, in context: CGContext, layout: Layo
 
 /// Draws the screen in its device, as tall as the room under the headline, centered.
 func drawDevice(_ shot: CGImage, look: Look, in context: CGContext, layout: Layout) {
-  let room = CGSize(
-    width: layout.width - layout.margin * 2, height: layout.height - layout.deviceTop - layout.margin)
   let shape = CGSize(width: shot.width, height: shot.height)
-  let fit = { (room: CGSize) in min(room.width / shape.width, room.height / shape.height) }
-  // The bezel is as thick beside the device as a site phone's: 8 of its 280 points.
-  let loose = fit(room)
-  let edge = look.bezel == nil ? 0 : min(shape.width, shape.height) * loose * 8 / 280
-  let scale = fit(CGSize(width: room.width - edge * 2, height: room.height - edge * 2))
-  let screen = CGSize(width: shape.width * scale, height: shape.height * scale)
-  let outer = CGRect(
-    x: (layout.width - screen.width) / 2 - edge,
-    y: layout.height - layout.deviceTop - screen.height - edge * 2,
-    width: screen.width + edge * 2, height: screen.height + edge * 2)
+  let (outer, edge) = layout.device(bezel: look.bezel != nil)
   // A phone's corners are as round as a site phone's, and a wider device's are tighter.
   let short = min(outer.width, outer.height)
   let corner = short * (look.bezel == nil ? 0.06 : shape.height > shape.width * 1.8 ? 44 / 280 : 0.05)
@@ -275,7 +308,7 @@ func composeBranded(_ shot: CGImage, frame: [String], size: Size, look: Look, la
   for (row, words) in (layout.broken(frame[2], look: look) ?? [frame[2]]).enumerated() {
     let top = layout.headlineTop + CGFloat(row) * layout.lineHeight
     context.textPosition = CGPoint(
-      x: layout.margin, y: layout.height - top - (layout.lineHeight - rise - fall) / 2 - rise)
+      x: layout.headlineLeft, y: layout.height - top - (layout.lineHeight - rise - fall) / 2 - rise)
     drawnWords.note(words, on: frame[1])
     CTLineDraw(look.line(words, step: look.headline, size: layout.fontSize, color: look.ink), context)
   }

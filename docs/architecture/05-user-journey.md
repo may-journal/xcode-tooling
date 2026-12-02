@@ -35,7 +35,7 @@ flowchart TB
     clone[(2 Post clone generates the project<br/>Req 0001)]:::system
     mismatch[(3 A download failing its checksum stops the run<br/>Req 0001)]:::system
     notes[4 TestFlight notes hold the merge's entry<br/>Req 0002]:::screen
-    shots(5 Capture App Store screenshots on each app change and release<br/>Req 0003, 0004, 0005, 0006, 0007, 0008, 0010, 0011):::action
+    shots(5 Capture App Store screenshots on each app change and release<br/>Req 0003, 0004, 0005, 0006, 0007, 0008):::action
 
     owner --> clone
     clone --> mismatch
@@ -44,6 +44,8 @@ flowchart TB
     install(6 Install the screenshot agent on a Mac<br/>Req 0009):::action
     owner --> install
     install --> shots
+    frames[7 Store frames in the app's brand<br/>Req 0010, 0011, 0012]:::screen
+    shots --> frames
 
     classDef persona fill:#eef2ff,stroke:#6366f1,color:#312e81,stroke-width:2px
     classDef screen fill:#f8fafc,stroke:#64748b,color:#1e293b,stroke-width:2px
@@ -61,3 +63,4 @@ Numbers match the callout table. Components: [03-components.md](03-components.md
 | 4   | After the archive, the What to Test notes. | Screen | Written per [0002](../requirements/0002-tester-notes.md). |
 | 5   | The `screenshots` lane captures each frame the app's doc names. | Action | One tool for every app, per [0003](../requirements/0003-screenshots.md). |
 | 6   | `screenshots-agent.sh` loads a launchd job that polls `main` for app changes. | Action | One command per Mac, per [0009](../requirements/0009-screenshot-agent.md). |
+| 7   | Each frame puts the screen in a bezel under the headline, stacked or in a fill row. | Screen | One look per app, per [0011](../requirements/0011-frame-layout.md) and [0012](../requirements/0012-fill-layout.md). |

@@ -70,7 +70,7 @@ A config with no `brand` keeps the plain frame: a white headline on the backgrou
 
 A color is `[red, green, blue]` from 0 to 1, `"#0A9CC4"`, a color set or a token. `{"colorset": "src/Assets.xcassets/AccentColor.colorset", "appearance": "dark"}` reads an asset catalog. `{"token": "paper", "appearance": "dark"}` reads `--paper` from the tokens, under `[data-theme='dark']`. A type step is a `.type-<step>` rule there, with its size, weight and tracking.
 
-Every frame of one size shares one layout, with the same margin on all four sides. The headline takes two even lines at most, and each device starts at the same height. Icon Composer's `ictool`, inside Xcode, draws a `.icon`; `SCREENSHOTS_ICTOOL` names another copy. An app with its own capture, such as a Mac one, runs `screenshots-frames.sh <doc>` and `screenshots-compose.sh` from the same release.
+Every frame of one size shares one layout and margin, and each device starts at the same height. The headline takes two even lines at most, or one beside the lockup when a size sets `"layout": "fill"`. Icon Composer's `ictool`, inside Xcode, draws a `.icon`; `SCREENSHOTS_ICTOOL` names another copy. An app with its own capture, such as a Mac one, runs `screenshots-frames.sh <doc>` and `screenshots-compose.sh` from the same release.
 
 ## How the sizes run
 
