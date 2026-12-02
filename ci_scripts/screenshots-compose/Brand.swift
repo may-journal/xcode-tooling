@@ -130,7 +130,10 @@ struct Layout {
   var lines = 1
   var lineHeight: CGFloat { fontSize * 1.1 }
   /// The side of the icon, which sets the height of the row above the headline.
-  var iconSide: CGFloat { fontSize * 0.8 }
+  /// A stacked layout keeps it at the starting type size; a fill layout's follows its headline.
+  var iconSide: CGFloat
+  /// Whether the device has a bezel, which a fill layout's row lines up with.
+  let bezel: Bool
   var headlineTop: CGFloat { fill ? margin : margin + iconSide + unit }
   var deviceTop: CGFloat { headlineTop + CGFloat(lines) * lineHeight + unit * (fill ? 1 : 1.5) }
   /// The screen's shape, which a fill layout's row lines up with.
@@ -143,14 +146,18 @@ struct Layout {
   init(_ size: Size, headlines: [String], look: Look) {
     (width, height) = (CGFloat(size.width), CGFloat(size.height))
     fill = size.layout == "fill"
-    if let layout = size.layout, !fill { fail("\(size.folder) has the layout \(layout), not fill") }
+    bezel = look.bezel != nil
     unit = min(width, height) * (fill ? 0.025 : 0.035)
     fontSize = min(width * 0.085, height * 0.05) * (fill ? 0.9 : 1)
     let shown = size.screen ?? Pixels(width: size.width, height: size.height)
     shape = CGSize(width: shown.width, height: shown.height)
+    iconSide = fontSize * 0.8
     let floor = fontSize / 3
     while true {
-      lockupWidth = fill ? Layout.lockupWidth(look, fontSize: fontSize) + unit : 0
+      if fill { iconSide = fontSize * 0.8 }
+      let lockup = fill ? Layout.lockupWidth(look, fontSize: fontSize) : 0
+      // An empty lockup leaves no gap ahead of the headline.
+      lockupWidth = lockup > 0 ? lockup + unit : 0
       let split = headlines.map { broken($0, look: look) }
       guard let long = split.firstIndex(of: nil) else {
         lines = split.compactMap { $0?.count }.max() ?? 1
@@ -173,7 +180,7 @@ struct Layout {
   }
 
   /// Where the lockup starts: the margin, or a fill layout's device edge, so the row lines up with it.
-  var rowLeft: CGFloat { fill ? device(bezel: true).outer.minX : margin }
+  var rowLeft: CGFloat { fill ? device().outer.minX : margin }
   /// Where the headline starts: the margin, or past a fill layout's lockup.
   var headlineLeft: CGFloat { rowLeft + lockupWidth }
 
@@ -197,7 +204,7 @@ struct Layout {
   }
 
   /// The device's outline, as tall as the room under the headline and centered, and its bezel's width.
-  func device(bezel: Bool) -> (outer: CGRect, edge: CGFloat) {
+  func device() -> (outer: CGRect, edge: CGFloat) {
     let room = CGSize(width: width - margin * 2, height: height - deviceTop - margin)
     let fit = { (room: CGSize) in min(room.width / shape.width, room.height / shape.height) }
     // The bezel is as thick beside the device as a site phone's: 8 of its 280 points.
@@ -263,7 +270,7 @@ func drawLockup(_ look: Look, frame: String, in context: CGContext, layout: Layo
 /// Draws the screen in its device, as tall as the room under the headline, centered.
 func drawDevice(_ shot: CGImage, look: Look, in context: CGContext, layout: Layout) {
   let shape = CGSize(width: shot.width, height: shot.height)
-  let (outer, edge) = layout.device(bezel: look.bezel != nil)
+  let (outer, edge) = layout.device()
   // A phone's corners are as round as a site phone's, and a wider device's are tighter.
   let short = min(outer.width, outer.height)
   let corner = short * (look.bezel == nil ? 0.06 : shape.height > shape.width * 1.8 ? 44 / 280 : 0.05)

@@ -20,5 +20,6 @@ fill frames composed
    3. GIVEN a bezel
       1. WHEN the wide frame is composed
          1. THEN the name sits on the headline's row
-         2. THEN the bezel ends one margin above the bottom
-         3. THEN the bezel spans most of the width
+         2. THEN the row starts at the bezel's left edge
+         3. THEN the bezel ends one margin above the bottom
+         4. THEN the bezel spans most of the width

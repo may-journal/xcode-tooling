@@ -185,6 +185,10 @@ var jobs: [Job] = []
 /// Each size's layout on a branded run, which every frame of the size shares.
 var layouts: [String: Layout] = [:]
 for size in config.sizes {
+  if let layout = size.layout {
+    guard layout == "fill" else { fail("\(size.folder) has the layout \(layout), not fill") }
+    guard look != nil else { fail("\(size.folder) has the fill layout, which needs a brand") }
+  }
   let folder = output.appending(path: size.folder)
   try files.createDirectory(at: folder, withIntermediateDirectories: true)
   let names = Set(frames.map { "\($0[1]).png" })

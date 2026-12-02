@@ -60,7 +60,7 @@ Numbers on nodes and letters on arrows match the callout table.
 | 6   | `fastlane/Fastfile` holds the shared lanes and their App Store Connect helpers. | The app's lane file imports it at the tag the app names. |
 | 7   | The XcodeGen release zip on GitHub. | Checked by its SHA-256 before it runs. |
 | 8   | The App Store Connect REST API. | Builds, groups and cloud runs live there. |
-| 9   | `ci_scripts/screenshots.sh` and its frames, compose, agent, watch and release scripts capture store images. | One tool for every app, per [0003](../requirements/0003-screenshots.md) and [0010](../requirements/0010-branded-frames.md) [0011](../requirements/0011-frame-layout.md) and [0012](../requirements/0012-fill-layout.md). |
+| 9   | `ci_scripts/screenshots.sh` and its frames, compose, agent, watch and release scripts capture store images. | One tool for every app, per [0003](../requirements/0003-screenshots.md) and [0010](../requirements/0010-branded-frames.md), [0011](../requirements/0011-frame-layout.md) and [0012](../requirements/0012-fill-layout.md). |
 | A   | Downloads XcodeGen unless that version is installed. | A fresh cloud machine has none. |
 | B   | Runs a lane through the app's lane file. | The app's Appfile and Gymfile name it. |
 | C   | Reads and starts runs with the team's key. | No lane uploads. |

@@ -52,12 +52,34 @@ func Test0012_1(t *testing.T) {
 	picture := composesDay(t, tokenApp(t), fillConfig)
 	top, bottom := rowsOf(picture, bezelBlack, 600)
 	sharesRow(t, picture, top)
+	linesUp(t, picture, top)
 	// The fill margin is a fortieth of the short side, so 15 rows stay under the device.
 	if gap := 599 - bottom; gap < 12 || gap > 18 {
 		t.Errorf("the bezel ends %d rows above the bottom, want one margin", gap)
 	}
 	if wide := spanOf(picture, (top+bottom)/2, bezelBlack); wide < 640 {
 		t.Errorf("the bezel spans %d of 800 pixels across, want most of the width", wide)
+	}
+}
+
+// firstColumn is the first column holding a pixel of this color above row end, or -1.
+func firstColumn(picture image.Image, want color.RGBA, end int) int {
+	for x := picture.Bounds().Min.X; x < picture.Bounds().Max.X; x++ {
+		for y := 0; y < end; y++ {
+			if isColor(picture, x, y, want) {
+				return x
+			}
+		}
+	}
+	return -1
+}
+
+// linesUp fails the test unless the row above row end starts at the device's left edge.
+func linesUp(t *testing.T, picture image.Image, end int) {
+	t.Helper()
+	row, device := firstColumn(picture, color.RGBA{R: 255}, end), firstColumn(picture, bezelBlack, 600)
+	if row-device > 4 || device-row > 4 {
+		t.Errorf("the row starts at column %d and the device at %d, want them lined up", row, device)
 	}
 }
 
