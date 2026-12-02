@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.6.0](https://github.com/may-journal/xcode-tooling/compare/v1.5.0...v1.6.0) (2026-12-02)
+
+
+### Features
+
+* **screenshots:** fill layout for wide store frames ([#74](https://github.com/may-journal/xcode-tooling/issues/74)) ([a483615](https://github.com/may-journal/xcode-tooling/commit/a4836153938bd67cceff3a301bd8a04bf2cbd0e2))
+
 ## [1.5.0](https://github.com/may-journal/xcode-tooling/compare/v1.4.0...v1.5.0) (2026-12-01)
 
 
