@@ -44,7 +44,7 @@ flowchart TB
     install(6 Install the screenshot agent on a Mac<br/>Req 0009):::action
     owner --> install
     install --> shots
-    frames[7 Store frames in the app's brand<br/>Req 0010, 0011, 0012]:::screen
+    frames[7 Store frames in the app's brand<br/>Req 0010, 0011, 0012, 0013]:::screen
     shots --> frames
 
     classDef persona fill:#eef2ff,stroke:#6366f1,color:#312e81,stroke-width:2px
@@ -63,4 +63,4 @@ Numbers match the callout table. Components: [03-components.md](03-components.md
 | 4   | After the archive, the What to Test notes. | Screen | Written per [0002](../requirements/0002-tester-notes.md). |
 | 5   | The `screenshots` lane captures each frame the app's doc names. | Action | One tool for every app, per [0003](../requirements/0003-screenshots.md). |
 | 6   | `screenshots-agent.sh` loads a launchd job that polls `main` for app changes. | Action | One command per Mac, per [0009](../requirements/0009-screenshot-agent.md). |
-| 7   | Each frame puts the screen in a bezel under the headline, stacked or in a fill row. | Screen | One look per app, per [0011](../requirements/0011-frame-layout.md) and [0012](../requirements/0012-fill-layout.md). |
+| 7   | Each frame puts the screen in a bezel under the headline, stacked, in a fill row or bled off the bottom. | Screen | One look per app, per [0011](../requirements/0011-frame-layout.md), [0012](../requirements/0012-fill-layout.md) and [0013](../requirements/0013-bleed-template.md). |
