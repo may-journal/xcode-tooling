@@ -75,11 +75,17 @@ func within(t *testing.T, what string, got, low, high int) {
 func Test0013_2(t *testing.T) {
 	t.Parallel()
 	root := tokenApp(t)
-	bleedSet(t, root, `, "rhythm": [{"background": {"token": "tile"}}, {}]`, nil,
+	bleedSet(t, root, `, "name": "APP", "rhythm": [{"background": {"token": "tile"}, "ink": "#FF0000"}, {}]`, nil,
 		"1\t01-day\tSay it.", "2\t02-editor\tKeep it.", "3\t03-draft\tDraft it.")
 	tile, paper := color.RGBA{R: 0x0F, G: 0x8D, B: 0xB0}, color.RGBA{R: 0xFD, G: 0xFC, B: 0xF9}
 	for name, want := range map[string]color.RGBA{"01-day": tile, "02-editor": paper, "03-draft": tile} {
 		isNear(t, readsFrame(t, root, name), 2, 2, want)
+	}
+	// The brand has no quiet color, so the first frame's name takes that turn's red ink, not the brand's green.
+	first := readsFrame(t, root, "01-day")
+	top, _ := rowsOf(first, bezelBlack, 700)
+	if row, _ := rowsOf(first, inkGreen, top); row >= 0 {
+		t.Errorf("the first frame shows the brand's green ink at row %d, want its turn's ink only", row)
 	}
 }
 

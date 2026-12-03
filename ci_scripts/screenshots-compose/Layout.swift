@@ -78,7 +78,7 @@ struct Layout {
         fail("the headline \"\(frames[long][2])\" needs type too small to read at 120 px wide on \(size.folder)")
       }
       guard fontSize > floor else {
-        let room = fill ? "one line beside the lockup" : "two lines"
+        let room = fill ? "one line beside the lockup" : bleed ? "three lines" : "two lines"
         fail("the headline \"\(frames[long][2])\" is too long to fit on \(room) of \(size.folder)")
       }
     }

@@ -69,10 +69,12 @@ struct Look {
       caret: brand.caret?.color(tokens))
     guard brand.rhythm?.isEmpty != true else { fail("brand.rhythm lists no colors") }
     shades = (brand.rhythm ?? [Palette()]).map { turn in
-      Shade(
-        background: turn.background?.color(tokens) ?? base.background, ink: turn.ink?.color(tokens) ?? base.ink,
-        quiet: turn.quiet?.color(tokens) ?? base.quiet, keyword: turn.keyword?.color(tokens) ?? base.keyword,
-        caret: turn.caret?.color(tokens) ?? base.caret)
+      let ink = turn.ink?.color(tokens) ?? base.ink
+      // A brand with no quiet color draws its name in the ink, so a turn with its own ink does too.
+      let quiet = turn.quiet?.color(tokens) ?? (brand.quiet == nil ? ink : base.quiet)
+      return Shade(
+        background: turn.background?.color(tokens) ?? base.background, ink: ink, quiet: quiet,
+        keyword: turn.keyword?.color(tokens) ?? base.keyword, caret: turn.caret?.color(tokens) ?? base.caret)
     }
     if let step = brand.headline { headline = TypeStep(named: step, in: tokens) }
     if let step = brand.heading { heading = TypeStep(named: step, in: tokens) }

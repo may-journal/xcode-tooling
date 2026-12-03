@@ -79,7 +79,7 @@ Every frame of one size shares one layout and margin, and each device starts at 
 
 ## The bleed layout
 
-A `"bleed"` layout sets the headline at the top left, in up to three lines. Its device is 84% as wide as the frame and runs off the bottom edge. Only its first frame shows the lockup.
+A `"bleed"` layout sets the headline at the top left, in up to three lines that end one gap above the device. Its device is 84% as wide as the frame and runs off the bottom edge. Only its first frame shows the lockup.
 
 A search result shows a frame 120 px wide, and there the capitals must stay at least 2.5% of its height. A set whose type would fall under that fails by name.
 
