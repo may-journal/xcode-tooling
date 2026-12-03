@@ -29,6 +29,12 @@ struct TypeStep {
   init(size: CGFloat) { self.size = size }
 }
 
+/// One frame's colors: the brand's, or its turn of the rhythm's.
+struct Shade {
+  var background, ink, quiet: CGColor
+  var keyword, caret: CGColor?
+}
+
 /// The look every frame shares, with each color, font file and the icon read once.
 struct Look {
   let background: CGColor
@@ -41,6 +47,13 @@ struct Look {
   var heading = TypeStep(size: 1)
   /// The name's type size beside the headline's: the steps' own, when the brand names both.
   var nameScale: CGFloat = 0.42
+  /// The colors of each frame in turn, which repeat.
+  var shades: [Shade] = []
+  /// The words each frame shows in its keyword color, by frame name, and the first bleed frame's heading.
+  var keywords: [String: String] = [:]
+  var slugline: String?
+  /// The layout of every size that names none.
+  var layout: String?
   private var design: NSFontDescriptor.SystemDesign?
   private var faces: [String: CTFontDescriptor] = [:]
 
@@ -50,6 +63,19 @@ struct Look {
     ink = brand.ink?.color(tokens) ?? ink
     quiet = brand.quiet?.color(tokens) ?? ink
     (icon, name) = (brand.icon.map(drawnIcon(at:)), brand.name)
+    (keywords, slugline, layout) = (brand.keywords ?? [:], brand.slugline, brand.layout)
+    let base = Shade(
+      background: background, ink: ink, quiet: quiet, keyword: brand.keyword?.color(tokens),
+      caret: brand.caret?.color(tokens))
+    guard brand.rhythm?.isEmpty != true else { fail("brand.rhythm lists no colors") }
+    shades = (brand.rhythm ?? [Palette()]).map { turn in
+      let ink = turn.ink?.color(tokens) ?? base.ink
+      // A brand with no quiet color draws its name in the ink, so a turn with its own ink does too.
+      let quiet = turn.quiet?.color(tokens) ?? (brand.quiet == nil ? ink : base.quiet)
+      return Shade(
+        background: turn.background?.color(tokens) ?? base.background, ink: ink, quiet: quiet,
+        keyword: turn.keyword?.color(tokens) ?? base.keyword, caret: turn.caret?.color(tokens) ?? base.caret)
+    }
     if let step = brand.headline { headline = TypeStep(named: step, in: tokens) }
     if let step = brand.heading { heading = TypeStep(named: step, in: tokens) }
     if brand.headline != nil, brand.heading != nil { nameScale = heading.size / headline.size }
@@ -76,13 +102,36 @@ struct Look {
   }
 
   /// One line of words in a step, ready to measure and draw, exactly as the config or doc gives them.
-  func line(_ text: String, step: TypeStep, size: CGFloat, color: CGColor) -> CTLine {
-    let look =
-      [
-        kCTFontAttributeName: font(step, size: size), kCTForegroundColorAttributeName: color,
-        kCTKernAttributeName: step.tracking * size
-      ] as CFDictionary
-    return CTLineCreateWithAttributedString(CFAttributedStringCreate(nil, text as CFString, look))
+  /// The part of it that `marked` covers takes the color `mark`.
+  func line(
+    _ text: String, step: TypeStep, size: CGFloat, color: CGColor, marked: NSRange? = nil, mark: CGColor? = nil
+  ) -> CTLine {
+    let look: [NSAttributedString.Key: Any] = [
+      kCTFontAttributeName as NSAttributedString.Key: font(step, size: size),
+      kCTForegroundColorAttributeName as NSAttributedString.Key: color,
+      kCTKernAttributeName as NSAttributedString.Key: step.tracking * size
+    ]
+    let words = NSMutableAttributedString(string: text, attributes: look)
+    if let marked, let mark, marked.length > 0 {
+      words.addAttribute(kCTForegroundColorAttributeName as NSAttributedString.Key, value: mark, range: marked)
+    }
+    return CTLineCreateWithAttributedString(words)
+  }
+
+  /// The colors of a frame by its place in the set.
+  func shade(_ index: Int) -> Shade { shades[index % shades.count] }
+
+  /// Whether any frame ends its headline on a caret, which the last line makes room for.
+  var caret: Bool { shades.contains { $0.caret != nil } }
+
+  /// Where a frame's keyword sits in its headline; a keyword the headline lacks fails by name.
+  func keyword(of frame: String, in headline: String) -> NSRange? {
+    guard let words = keywords[frame] else { return nil }
+    let found = (headline as NSString).range(of: words)
+    guard found.location != NSNotFound else {
+      fail("the keyword \"\(words)\" of \(frame) is not in its headline \"\(headline)\"")
+    }
+    return found
   }
 }
 
@@ -116,108 +165,6 @@ func drawnIcon(at path: String) -> CGImage {
   return image
 }
 
-/// Where the parts of a branded frame go, the same for every frame of one size.
-struct Layout {
-  let width, height: CGFloat
-  /// Whether the lockup and headline share one slim row, so the device fills the rest of the frame.
-  let fill: Bool
-  /// The one spacing unit: the margin on every side is two, and the gaps are one and one and a half.
-  /// A fill layout's margin and gap below its row are one unit, and its unit is smaller.
-  let unit: CGFloat
-  var margin: CGFloat { fill ? unit : unit * 2 }
-  /// The headline's type size, and the lines its tallest headline takes.
-  var fontSize: CGFloat
-  var lines = 1
-  var lineHeight: CGFloat { fontSize * 1.1 }
-  /// The side of the icon, which sets the height of the row above the headline.
-  /// A stacked layout keeps it at the starting type size; a fill layout's follows its headline.
-  var iconSide: CGFloat
-  /// Whether the device has a bezel, which a fill layout's row lines up with.
-  let bezel: Bool
-  var headlineTop: CGFloat { fill ? margin : margin + iconSide + unit }
-  var deviceTop: CGFloat { headlineTop + CGFloat(lines) * lineHeight + unit * (fill ? 1 : 1.5) }
-  /// The screen's shape, which a fill layout's row lines up with.
-  let shape: CGSize
-  /// The width of the lockup and the gap after it, ahead of a fill layout's headline.
-  private var lockupWidth: CGFloat = 0
-
-  /// Sizes the type so each headline of the set fits its lines, and counts them.
-  /// That is two lines, or one beside a fill layout's lockup.
-  init(_ size: Size, headlines: [String], look: Look) {
-    (width, height) = (CGFloat(size.width), CGFloat(size.height))
-    fill = size.layout == "fill"
-    bezel = look.bezel != nil
-    unit = min(width, height) * (fill ? 0.025 : 0.035)
-    fontSize = min(width * 0.085, height * 0.05) * (fill ? 0.9 : 1)
-    let shown = size.screen ?? Pixels(width: size.width, height: size.height)
-    shape = CGSize(width: shown.width, height: shown.height)
-    iconSide = fontSize * 0.8
-    let floor = fontSize / 3
-    while true {
-      if fill { iconSide = fontSize * 0.8 }
-      let lockup = fill ? Layout.lockupWidth(look, fontSize: fontSize) : 0
-      // An empty lockup leaves no gap ahead of the headline.
-      lockupWidth = lockup > 0 ? lockup + unit : 0
-      let split = headlines.map { broken($0, look: look) }
-      guard let long = split.firstIndex(of: nil) else {
-        lines = split.compactMap { $0?.count }.max() ?? 1
-        return
-      }
-      fontSize *= 0.97
-      guard fontSize > floor else {
-        let room = fill ? "one line beside the lockup" : "two lines"
-        fail("the headline \"\(headlines[long])\" is too long to fit on \(room) of \(size.folder)")
-      }
-    }
-  }
-
-  /// The width the icon and the name take at a headline type size.
-  static func lockupWidth(_ look: Look, fontSize: CGFloat) -> CGFloat {
-    let icon = look.icon == nil ? 0 : fontSize * 0.8 * 1.3
-    guard let name = look.name else { return icon }
-    let line = look.line(name, step: look.heading, size: fontSize * look.nameScale, color: look.quiet)
-    return icon + CTLineGetTypographicBounds(line, nil, nil, nil)
-  }
-
-  /// Where the lockup starts: the margin, or a fill layout's device edge, so the row lines up with it.
-  var rowLeft: CGFloat { fill ? device().outer.minX : margin }
-  /// Where the headline starts: the margin, or past a fill layout's lockup.
-  var headlineLeft: CGFloat { rowLeft + lockupWidth }
-
-  /// A headline as one line, or as the two lines nearest in width, or nothing when neither fits.
-  /// A fill layout's headline takes one line, between its lockup and the device's right edge.
-  func broken(_ text: String, look: Look) -> [String]? {
-    let room = width - rowLeft * 2 - lockupWidth
-    let wide = { (words: String) in
-      CTLineGetTypographicBounds(
-        look.line(words, step: look.headline, size: fontSize, color: look.ink), nil, nil, nil)
-    }
-    if wide(text) <= room { return [text] }
-    guard !fill else { return nil }
-    // Each pair is the headline cut at one of its own spaces, so no letter of it changes.
-    let pairs = text.indices.filter { text[$0] == " " }.map { cut in
-      [String(text[..<cut]), String(text[text.index(after: cut)...])]
-    }
-    let best = pairs.min { max(wide($0[0]), wide($0[1])) < max(wide($1[0]), wide($1[1])) }
-    guard let best, max(wide(best[0]), wide(best[1])) <= room else { return nil }
-    return best
-  }
-
-  /// The device's outline, as tall as the room under the headline and centered, and its bezel's width.
-  func device() -> (outer: CGRect, edge: CGFloat) {
-    let room = CGSize(width: width - margin * 2, height: height - deviceTop - margin)
-    let fit = { (room: CGSize) in min(room.width / shape.width, room.height / shape.height) }
-    // The bezel is as thick beside the device as a site phone's: 8 of its 280 points.
-    let edge = bezel ? min(shape.width, shape.height) * fit(room) * 8 / 280 : 0
-    let scale = fit(CGSize(width: room.width - edge * 2, height: room.height - edge * 2))
-    let screen = CGSize(width: shape.width * scale, height: shape.height * scale)
-    let outer = CGRect(
-      x: (width - screen.width) / 2 - edge, y: height - deviceTop - screen.height - edge * 2,
-      width: screen.width + edge * 2, height: screen.height + edge * 2)
-    return (outer, edge)
-  }
-}
-
 /// A rounded rectangle's path.
 func rounded(_ place: CGRect, _ radius: CGFloat) -> CGPath {
   CGPath(roundedRect: place, cornerWidth: radius, cornerHeight: radius, transform: nil)
@@ -239,11 +186,13 @@ final class DrawnWords: @unchecked Sendable {
 let drawnWords = DrawnWords()
 
 /// Draws the icon on its tile, then the app's name as the config writes it.
-func drawLockup(_ look: Look, frame: String, in context: CGContext, layout: Layout) {
+/// A bleed layout puts the slugline in place of the name.
+func drawLockup(_ look: Look, frame: String, shade: Shade, in context: CGContext, layout: Layout) {
   let side = layout.iconSide
   // A fill layout's icon sits in the middle of its row, beside the headline.
   let lift = layout.fill ? (layout.lineHeight - side) / 2 : 0
-  let top = layout.height - layout.margin - lift - side
+  let above = layout.bleed ? layout.headlineTop(lines: layout.firstLines) - layout.lockupRow : layout.margin + lift
+  let top = layout.height - above - side
   var left = layout.rowLeft
   if let icon = look.icon {
     let place = CGRect(x: left, y: top, width: side, height: side)
@@ -258,17 +207,17 @@ func drawLockup(_ look: Look, frame: String, in context: CGContext, layout: Layo
     context.restoreGState()
     left += side * 1.3
   }
-  guard let name = look.name else { return }
+  guard let name = layout.bleed ? look.slugline ?? look.name : look.name else { return }
   let size = layout.fontSize * look.nameScale
   let font = look.font(look.heading, size: size)
   // The heading's capitals sit level with the middle of the icon.
   context.textPosition = CGPoint(x: left, y: top + side / 2 - CTFontGetCapHeight(font) / 2)
   drawnWords.note(name, on: frame)
-  CTLineDraw(look.line(name, step: look.heading, size: size, color: look.quiet), context)
+  CTLineDraw(look.line(name, step: look.heading, size: size, color: shade.quiet), context)
 }
 
-/// Draws the screen in its device, as tall as the room under the headline, centered.
-func drawDevice(_ shot: CGImage, look: Look, in context: CGContext, layout: Layout) {
+/// Draws the screen in its device, placed by the layout.
+func drawDevice(_ shot: CGImage, look: Look, shade: Shade, in context: CGContext, layout: Layout) {
   let shape = CGSize(width: shot.width, height: shot.height)
   let (outer, edge) = layout.device()
   // A phone's corners are as round as a site phone's, and a wider device's are tighter.
@@ -281,12 +230,12 @@ func drawDevice(_ shot: CGImage, look: Look, in context: CGContext, layout: Layo
     context.setShadow(
       offset: CGSize(width: 0, height: -drop * point), blur: blur * point,
       color: CGColor(gray: 0, alpha: strength))
-    context.setFillColor(look.bezel ?? look.background)
+    context.setFillColor(look.bezel ?? shade.background)
     context.addPath(rounded(outer.insetBy(dx: inset * point, dy: inset * point), corner))
     context.fillPath()
     context.restoreGState()
   }
-  context.setFillColor(look.bezel ?? look.background)
+  context.setFillColor(look.bezel ?? shade.background)
   context.addPath(rounded(outer, corner))
   context.fillPath()
   context.addPath(rounded(outer.insetBy(dx: edge, dy: edge), max(corner - edge, 0)))
@@ -295,31 +244,51 @@ func drawDevice(_ shot: CGImage, look: Look, in context: CGContext, layout: Layo
 }
 
 /// Draws a branded frame: the background, the lockup, the headline and the device.
-func composeBranded(_ shot: CGImage, frame: [String], size: Size, look: Look, layout: Layout) -> CGImage {
+/// The frame's place in the set picks its colors, and a bleed layout's first frame alone has the lockup.
+func composeBranded(_ shot: CGImage, frame: [String], index: Int, look: Look, layout: Layout) -> CGImage {
   let colors = CGColorSpace(name: CGColorSpace.sRGB)!
   guard
     let context = CGContext(
-      data: nil, width: size.width, height: size.height, bitsPerComponent: 8, bytesPerRow: 0,
+      data: nil, width: Int(layout.width), height: Int(layout.height), bitsPerComponent: 8, bytesPerRow: 0,
       space: colors, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)
   else { fail("no canvas") }
+  let shade = look.shade(index)
   context.interpolationQuality = .high
-  context.setFillColor(look.background)
+  context.setFillColor(shade.background)
   context.fill(CGRect(x: 0, y: 0, width: layout.width, height: layout.height))
   if let glow = look.glow,
-    let fade = CGGradient(colorsSpace: colors, colors: [look.background, glow] as CFArray, locations: [0, 1]) {
+    let fade = CGGradient(colorsSpace: colors, colors: [shade.background, glow] as CFArray, locations: [0, 1]) {
     context.drawLinearGradient(fade, start: CGPoint(x: 0, y: layout.height), end: .zero, options: [])
   }
-  drawLockup(look, frame: frame[1], in: context, layout: layout)
+  if !layout.bleed || index == 0 { drawLockup(look, frame: frame[1], shade: shade, in: context, layout: layout) }
   let font = look.font(look.headline, size: layout.fontSize)
   let (rise, fall) = (CTFontGetAscent(font), CTFontGetDescent(font))
-  for (row, words) in (layout.broken(frame[2], look: look) ?? [frame[2]]).enumerated() {
-    let top = layout.headlineTop + CGFloat(row) * layout.lineHeight
-    context.textPosition = CGPoint(
+  let keyword = look.keyword(of: frame[1], in: frame[2])
+  let rows = layout.broken(frame[2], keyword: keyword, look: look) ?? [frame[2]]
+  var start = 0
+  var end = CGPoint.zero
+  for (row, words) in rows.enumerated() {
+    let top = layout.headlineTop(lines: rows.count) + CGFloat(row) * layout.lineHeight
+    let baseline = CGPoint(
       x: layout.headlineLeft, y: layout.height - top - (layout.lineHeight - rise - fall) / 2 - rise)
+    context.textPosition = baseline
+    // The keyword's place in this row, from its place in the whole headline.
+    let marked = keyword.map { NSIntersectionRange($0, NSRange(location: start, length: (words as NSString).length)) }
+      .map { NSRange(location: $0.location - start, length: $0.length) }
+    let line = look.line(
+      words, step: look.headline, size: layout.fontSize, color: shade.ink, marked: marked, mark: shade.keyword)
     drawnWords.note(words, on: frame[1])
-    CTLineDraw(look.line(words, step: look.headline, size: layout.fontSize, color: look.ink), context)
+    CTLineDraw(line, context)
+    start += (words as NSString).length + 1
+    end = CGPoint(x: baseline.x + CTLineGetTypographicBounds(line, nil, nil, nil), y: baseline.y)
   }
-  drawDevice(shot, look: look, in: context, layout: layout)
+  if let caret = shade.caret {
+    // A block as tall as the capitals and a little more, after the last word.
+    let (gap, wide) = Layout.caret(layout.fontSize)
+    context.setFillColor(caret)
+    context.fill(CGRect(x: end.x + gap, y: end.y - layout.fontSize * 0.06, width: wide, height: layout.fontSize * 0.72))
+  }
+  drawDevice(shot, look: look, shade: shade, in: context, layout: layout)
   guard let image = context.makeImage() else { fail("no image") }
   return image
 }

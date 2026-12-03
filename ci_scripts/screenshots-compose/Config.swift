@@ -24,7 +24,8 @@ struct Size: Decodable {
   /// The capture's pixels, and the top-left corner the screen fills, when they aren't the size's.
   var capture: Pixels?
   var screen: Pixels?
-  /// "fill" sets the lockup and a one-line headline in one slim row, with the device filling the rest.
+  /// "fill" puts the lockup and headline in one slim row, and "bleed" runs a wide device off the bottom edge.
+  /// A size without one takes the brand's.
   var layout: String?
 }
 
@@ -192,6 +193,21 @@ struct Brand: Decodable {
   var headline, heading: String?
   /// The font file for each weight a step names, such as "700"; the system font sets the rest.
   var fonts: [String: Source]?
+  /// The layout of every size that names none.
+  var layout: String?
+  /// The color of each frame's keyword, and of the block caret after its last word; neither is drawn unless set.
+  var keyword, caret: Tint?
+  /// The words each frame shows in the keyword color, by the frame's file name, such as "01-day-view".
+  var keywords: [String: String]?
+  /// The words beside the icon on a bleed set's first frame, in place of the name.
+  var slugline: String?
+  /// The colors of each frame in turn: the first frame takes the first, and the list repeats.
+  var rhythm: [Palette]?
+}
+
+/// One frame's colors; each one it leaves out is the brand's.
+struct Palette: Decodable {
+  var background, ink, quiet, keyword, caret: Tint?
 }
 
 /// What this tool reads from the app's config.

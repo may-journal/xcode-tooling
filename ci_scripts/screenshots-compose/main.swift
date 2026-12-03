@@ -180,14 +180,20 @@ struct Job {
   let size: Size
   let folder: URL
   let frame: [String]
+  /// The frame's place in the set, which picks its colors.
+  let index: Int
 }
 var jobs: [Job] = []
 /// Each size's layout on a branded run, which every frame of the size shares.
 var layouts: [String: Layout] = [:]
+for name in (look?.keywords.keys).map(Array.init) ?? [] where !frames.contains(where: { $0[1] == name }) {
+  fail("brand.keywords names \(name), which is no frame")
+}
 for size in config.sizes {
-  if let layout = size.layout {
-    guard layout == "fill" else { fail("\(size.folder) has the layout \(layout), not fill") }
-    guard look != nil else { fail("\(size.folder) has the fill layout, which needs a brand") }
+  let layout = size.layout ?? look?.layout
+  if let layout {
+    guard ["fill", "bleed"].contains(layout) else { fail("\(size.folder) has the layout \(layout), not fill or bleed") }
+    guard look != nil else { fail("\(size.folder) has the \(layout) layout, which needs a brand") }
   }
   let folder = output.appending(path: size.folder)
   try files.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -195,8 +201,8 @@ for size in config.sizes {
   for file in try files.contentsOfDirectory(atPath: folder.path()) where !names.contains(file) {
     try files.removeItem(at: folder.appending(path: file))
   }
-  for frame in frames { jobs.append(Job(size: size, folder: folder, frame: frame)) }
-  if let look { layouts[size.folder] = Layout(size, headlines: frames.map { $0[2] }, look: look) }
+  for (index, frame) in frames.enumerated() { jobs.append(Job(size: size, folder: folder, frame: frame, index: index)) }
+  if let look { layouts[size.folder] = Layout(size, layout: layout, frames: frames, look: look) }
 }
 // Every frame of every size stands alone, so they run across the cores at once.
 let (queue, placed) = (jobs, layouts)
@@ -207,7 +213,7 @@ DispatchQueue.concurrentPerform(iterations: queue.count) { index in
   let shown = screen(in: capture, for: job.size, name: "\(job.size.folder)/\(frame[1])")
   let image =
     if let look, let layout = placed[job.size.folder] {
-      composeBranded(shown, frame: frame, size: job.size, look: look, layout: layout)
+      composeBranded(shown, frame: frame, index: job.index, look: look, layout: layout)
     } else {
       composePlain(shown, headline: frame[2], size: job.size, background: background)
     }

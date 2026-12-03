@@ -6,5 +6,5 @@ parts=$(cd "$(dirname "$0")" && pwd)/screenshots-compose
 joined=$(mktemp -d)
 trap 'rm -rf "$joined"' EXIT
 # main.swift holds the statements that run, so it comes last.
-cat "$parts/Config.swift" "$parts/Brand.swift" "$parts/main.swift" >"$joined/compose.swift"
+cat "$parts/Config.swift" "$parts/Brand.swift" "$parts/Layout.swift" "$parts/main.swift" >"$joined/compose.swift"
 xcrun swift "$joined/compose.swift" "$@"
