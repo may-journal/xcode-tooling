@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.7.0](https://github.com/may-journal/xcode-tooling/compare/v1.6.0...v1.7.0) (2026-12-03)
+
+
+### Features
+
+* **screenshots:** bleed layout with per-frame colors, keyword and caret ([#78](https://github.com/may-journal/xcode-tooling/issues/78)) ([270bba1](https://github.com/may-journal/xcode-tooling/commit/270bba1670978aff6890ba5a31fae78cd73a3ca4))
+
 ## [1.6.0](https://github.com/may-journal/xcode-tooling/compare/v1.5.0...v1.6.0) (2026-12-02)
 
 
