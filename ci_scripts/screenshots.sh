@@ -1,5 +1,5 @@
 #!/bin/sh
-# Captures every App Store screenshot an app's fastlane/screenshots.json and requirement doc name.
+# Captures every App Store screenshot an app's fastlane/screenshots.json names, frames included.
 # Exit 75 means a simulator is busy, so try again later; the README explains the run.
 set -u
 config=${SCREENSHOTS_CONFIG:-fastlane/screenshots.json}
@@ -18,10 +18,11 @@ stops() {
 command -v jq >/dev/null 2>&1 || stops 69 "jq is not installed"
 [ -f "$config" ] || stops 66 "no config at $config"
 jq -e . "$config" >/dev/null 2>&1 || stops 78 "$config is not valid JSON"
-for key in project scheme test requirement output; do
+for key in project scheme test output; do
 	[ -n "$(value ".$key // empty" 2>/dev/null)" ] || stops 78 "$config sets no .$key"
 done
 [ "$(value '.sizes | length' 2>/dev/null)" -gt 0 ] 2>/dev/null || stops 78 "$config sets no .sizes"
+[ -n "$(value '.frames // .requirement // empty' 2>/dev/null)" ] || stops 78 "$config sets no .frames"
 
 jobs=${SCREENSHOTS_JOBS:-$(value '.jobs // 1')}
 # How long one clone may take before that try gives up.
@@ -224,7 +225,7 @@ capture() {
 	set -e
 	rm -rf "$raw"
 	mkdir -p "$raw"
-	sh "$tools/screenshots-frames.sh" "$(value .requirement)" >"$raw/frames.tsv"
+	sh "$tools/screenshots-frames.sh" "$config" >"$raw/frames.tsv"
 	sh "$tools/ci_post_clone.sh"
 	jq -r '.sizes[] | [.folder, .device, .window // "-"] | @tsv' "$config" >"$raw/sizes.tsv"
 	# The first boots run beside the build, so a fresh build pays for them.

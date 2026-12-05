@@ -44,7 +44,7 @@ flowchart TB
     install(6 Install the screenshot agent on a Mac<br/>Req 0009):::action
     owner --> install
     install --> shots
-    frames[7 Store frames in the app's brand<br/>Req 0010, 0011, 0012, 0013]:::screen
+    frames[7 Store frames in the app's brand<br/>Req 0010, 0011, 0012, 0013, 0014]:::screen
     shots --> frames
 
     classDef persona fill:#eef2ff,stroke:#6366f1,color:#312e81,stroke-width:2px

@@ -1,8 +1,48 @@
 #!/bin/sh
-# Usage: screenshots-frames.sh <requirement doc>, as screenshots.sh or an app's own capture runs it.
-# It prints one line per store frame the doc names: acceptance number, file name and headline, tab-separated.
+# Usage: screenshots-frames.sh <config>; it prints each store frame's number, file name and headline, tab-separated.
+# The config's "frames" list holds them, else the doc its "requirement" names; a path not ending in .json is that doc.
 set -u
-doc=${1:?usage: screenshots-frames.sh <requirement doc>}
+source=${1:?usage: screenshots-frames.sh <screenshots config>}
+[ -f "$source" ] || {
+	echo "screenshots: no config at $source" >&2
+	exit 66
+}
+doc=$source
+case $source in
+*.json)
+	command -v jq >/dev/null 2>&1 || {
+		echo "screenshots: jq is not installed" >&2
+		exit 69
+	}
+	jq -e . "$source" >/dev/null 2>&1 || {
+		echo "screenshots: $source is not valid JSON" >&2
+		exit 78
+	}
+	if [ "$(jq 'has("frames")' "$source")" = true ]; then
+		# Each frame needs a whole number from one, a lowercase dashed name and a headline.
+		# Two frames never share a number, since each test leaves one capture named for its number.
+		frames=$(jq -r --arg config "$source" '
+			def bad($why): ("screenshots: \($config) frames " + $why + "\n") | halt_error(78);
+			.frames as $list
+			| if ($list | type) != "array" or ($list | length) == 0 then bad("must be a list with at least one frame") else . end
+			| ($list | to_entries[]) as $entry | $entry.value as $frame
+			| if ($frame | type) != "object" then bad("entry \($entry.key + 1) is not an object") else . end
+			| if ($frame.number | type) != "number" or $frame.number < 1 or $frame.number != ($frame.number | floor) then bad("entry \($entry.key + 1) needs a whole number from one") else . end
+			| if ($frame.name | type) != "string" or ($frame.name | test("^[a-z0-9]+(-[a-z0-9]+)*$") | not) then bad("entry \($entry.key + 1) needs a lowercase dashed name") else . end
+			| if ($frame.headline | type) != "string" or ($frame.headline | test("^\\s*$|[\\t\\n]")) then bad("entry \($entry.key + 1) needs a one-line headline") else . end
+			| if ([$list[].number] | map(select(. == $frame.number)) | length) > 1 then bad("name two frames numbered \($frame.number)") else . end
+			| "\($frame.number)\t\(if $frame.number < 10 then "0" else "" end)\($frame.number)-\($frame.name)\t\($frame.headline)"
+		' "$source") || exit 78
+		printf '%s\n' "$frames"
+		exit 0
+	fi
+	doc=$(jq -r '.requirement // empty' "$source")
+	[ -n "$doc" ] || {
+		echo "screenshots: $source names no frames and no requirement doc" >&2
+		exit 78
+	}
+	;;
+esac
 [ -f "$doc" ] || {
 	echo "screenshots: no requirement doc at $doc" >&2
 	exit 66
