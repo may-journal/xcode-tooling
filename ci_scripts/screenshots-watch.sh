@@ -64,7 +64,7 @@ if [ -z "$moved" ] && [ -n "$last" ]; then
 	# Word splitting is wanted: each watched path is its own argument, and none holds a space.
 	# shellcheck disable=SC2046
 	if git diff --quiet "$last" "$head" -- $config ci_scripts/xcode-tooling.version \
-		$(value '.requirement, .watch[]?'); then
+		$(value '.requirement // empty, .watch[]?'); then
 		remember
 		exit 0
 	fi
@@ -136,7 +136,7 @@ The capture on $day drew different images. Agent: $(value .agent).
 
 ## Related requirements
 
-[The screenshots requirement](https://github.com/$repo/blob/main/$(value .requirement)) needs no change.")
+[The screenshots config](https://github.com/$repo/blob/main/$config) needs no change.")
 fi
 if [ -z "$bug" ]; then
 	gives_up "\`$branch\` is pushed, but no issue tracks it, so no pull request changed."
