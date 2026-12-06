@@ -29,7 +29,7 @@ case $source in
 			| if ($frame | type) != "object" then bad("entry \($entry.key + 1) is not an object") else . end
 			| if ($frame.number | type) != "number" or $frame.number < 1 or $frame.number != ($frame.number | floor) then bad("entry \($entry.key + 1) needs a whole number from one") else . end
 			| if ($frame.name | type) != "string" or ($frame.name | test("^[a-z0-9]+(-[a-z0-9]+)*$") | not) then bad("entry \($entry.key + 1) needs a lowercase dashed name") else . end
-			| if ($frame.headline | type) != "string" or ($frame.headline | test("^\\s*$|[\\t\\n]")) then bad("entry \($entry.key + 1) needs a one-line headline") else . end
+			| if ($frame.headline | type) != "string" or ($frame.headline | test("^\\s*$|[\\t\\r\\n,]")) then bad("entry \($entry.key + 1) needs a one-line headline with no comma") else . end
 			| if ([$list[].number] | map(select(. == $frame.number)) | length) > 1 then bad("name two frames numbered \($frame.number)") else . end
 			| "\($frame.number)\t\(if $frame.number < 10 then "0" else "" end)\($frame.number)-\($frame.name)\t\($frame.headline)"
 		' "$source") || exit 78

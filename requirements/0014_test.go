@@ -14,19 +14,24 @@ var framesConfig = strings.Replace(screenshotConfig, `"requirement": "docs/requi
 // readsConfigFrames runs screenshots-frames.sh over the app's fastlane/screenshots.json.
 func readsConfigFrames(t *testing.T, app string) (string, int) {
 	t.Helper()
-	script, err := filepath.Abs(filepath.Join("..", "ci_scripts", "screenshots-frames.sh"))
-	mustDo(t, err)
+	script, _ := filepath.Abs("../ci_scripts/screenshots-frames.sh")
 	out, code := runTool(t, app, nil, "sh", script, "fastlane/screenshots.json")
 	return strings.TrimSpace(out), code
+}
+
+// wantsTwoFrames checks that out is the two frames the config or the doc names.
+func wantsTwoFrames(t *testing.T, out string, code int) {
+	t.Helper()
+	sees(t, out, code, 0)
+	if out != twoFrames {
+		t.Errorf("frames are\n%s\nwant\n%s", out, twoFrames)
+	}
 }
 
 func Test0014_1(t *testing.T) {
 	t.Parallel()
 	out, code := readsConfigFrames(t, appCheckout(t, map[string]string{"fastlane/screenshots.json": framesConfig}))
-	sees(t, out, code, 0)
-	if out != twoFrames {
-		t.Errorf("frames are\n%s\nwant\n%s", out, twoFrames)
-	}
+	wantsTwoFrames(t, out, code)
 }
 
 func Test0014_2(t *testing.T) {
@@ -36,10 +41,7 @@ func Test0014_2(t *testing.T) {
 		"fastlane/screenshots.json":       both,
 		"docs/requirements/0001-shots.md": strings.ReplaceAll(screenshotDoc, "Say what you saw.", "Old words."),
 	}))
-	sees(t, out, code, 0)
-	if out != twoFrames {
-		t.Errorf("frames are\n%s\nwant\n%s", out, twoFrames)
-	}
+	wantsTwoFrames(t, out, code)
 }
 
 func Test0014_3(t *testing.T) {
@@ -48,10 +50,7 @@ func Test0014_3(t *testing.T) {
 		"fastlane/screenshots.json":       screenshotConfig,
 		"docs/requirements/0001-shots.md": screenshotDoc,
 	}))
-	sees(t, out, code, 0)
-	if out != twoFrames {
-		t.Errorf("frames are\n%s\nwant\n%s", out, twoFrames)
-	}
+	wantsTwoFrames(t, out, code)
 }
 
 func Test0014_4(t *testing.T) {
@@ -63,6 +62,7 @@ func Test0014_4(t *testing.T) {
 		"no headline":    `"frames": [{"number": 1, "name": "day-view"}],`,
 		"a repeat":       `"frames": [{"number": 1, "name": "a", "headline": "Hi."}, {"number": 1, "name": "b", "headline": "Yo."}],`,
 		"a tab headline": `"frames": [{"number": 1, "name": "a", "headline": "Hi.\tYo."}],`,
+		"a comma":        `"frames": [{"number": 1, "name": "a", "headline": "Hi, you."}],`,
 	}
 	for why, frames := range bad {
 		t.Run("0014.4 "+why+" fails naming the config", func(t *testing.T) {

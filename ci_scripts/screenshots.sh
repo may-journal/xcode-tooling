@@ -22,7 +22,7 @@ for key in project scheme test output; do
 	[ -n "$(value ".$key // empty" 2>/dev/null)" ] || stops 78 "$config sets no .$key"
 done
 [ "$(value '.sizes | length' 2>/dev/null)" -gt 0 ] 2>/dev/null || stops 78 "$config sets no .sizes"
-[ -n "$(value '.frames // .requirement // empty' 2>/dev/null)" ] || stops 78 "$config sets no .frames"
+[ "$(value 'has("frames") or ((.requirement // "") != "")' 2>/dev/null)" = true ] || stops 78 "$config sets no .frames"
 
 jobs=${SCREENSHOTS_JOBS:-$(value '.jobs // 1')}
 # How long one clone may take before that try gives up.

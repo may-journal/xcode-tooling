@@ -29,7 +29,7 @@ apps that capture screenshots
       1. WHEN Owner reads the frames with `screenshots-frames.sh` over the config
          1. THEN it prints the frames the doc names
 4. Stops at a bad frame
-   1. GIVEN Owner has an app whose config lists a frame that has a bad number or a bad name or a bad headline
+   1. GIVEN Owner has an app whose config lists a frame with a bad number or a bad name or a bad headline
       1. WHEN Owner reads the frames with `screenshots-frames.sh` over the config
          1. THEN it exits 78 naming the config
 5. Captures with no doc
