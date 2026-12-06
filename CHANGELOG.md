@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.8.0](https://github.com/may-journal/xcode-tooling/compare/v1.7.0...v1.8.0) (2026-12-06)
+
+
+### Features
+
+* **screenshots:** read store frames from the app config ([#82](https://github.com/may-journal/xcode-tooling/issues/82)) ([7137f95](https://github.com/may-journal/xcode-tooling/commit/7137f953770cb6d679903e238e0850709ed2964c))
+
 ## [1.7.0](https://github.com/may-journal/xcode-tooling/compare/v1.6.0...v1.7.0) (2026-12-03)
 
 
