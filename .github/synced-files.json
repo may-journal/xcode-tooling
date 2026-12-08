@@ -14,7 +14,7 @@
     ".github/workflows/auto-merge-on-ready.yml": "eb29a2d212ab8a6b29b31b1e618d7465f8c5e998",
     ".github/workflows/close-check.yml": "b25cd0ee413138744e214302b8ba54ecb9e44c44",
     ".github/workflows/comment-check.yml": "1770a2519b7184a2d248f7d8f92df41b6cf53b7d",
-    ".github/workflows/dependabot-pr.yml": "e4b126d3376b91679e9fba40282f3ecc88b668a6",
+    ".github/workflows/dependabot-pr.yml": "03e6d2517155d3cd99276c6f0682ab5936f19c04",
     ".github/workflows/fitness-suite-stacked.yml": "7924b16cc255dde22ff8899b21200dbc890b45b7",
     ".github/workflows/issue-check.yml": "16f1df688714a4341185bef7f0bd3bd9f88ffbde",
     ".github/workflows/release-please.yml": "59fc16ae3932f291f4a796bf77e40bfaddc8ab39",
