@@ -1,6 +1,9 @@
 #!/bin/sh
 # Captures from the release commit, so a release never carries stale images.
 # A release lane runs this before any upload, and any failure here stops the release.
+
+# The fastlane lane capture_for_release calls it.
+# A busy simulator or an unclean tree stops the release.
 set -u
 tools=$(cd "$(dirname "$0")" && pwd)
 

@@ -1,6 +1,23 @@
 #!/bin/sh
 # Usage: screenshots-frames.sh <config>; it prints each store frame's number, file name and headline, tab-separated.
 # The config's "frames" list holds them, else the doc its "requirement" names; a path not ending in .json is that doc.
+
+# A frames entry has a number, a name and a headline, in the order the store shows them.
+# An example is {"number": 1, "name": "day-view", "headline": "Every photo has a story."}.
+
+# The number is a whole number from one, the acceptance number of the test that reaches the frame.
+# Two frames never share a number.
+
+# The name is lowercase words joined by dashes, and the file is NN-name.
+# The headline is one line with no tab and no comma.
+
+# A bad entry exits 78 naming the config.
+
+# A config with no frames key still reads the requirement doc its requirement key names.
+# One numbered requirement is one frame, whose step reads WHEN I look at the <name>.
+
+# The first quoted THEN step of that requirement is the headline.
+# The doc is a fallback for an app that has not moved its frames, and frames wins when both are set.
 set -u
 source=${1:?usage: screenshots-frames.sh <screenshots config>}
 [ -f "$source" ] || {
