@@ -6,5 +6,10 @@
   "proseBudget": {},
   "checkVersions": {
     "*": "v1"
+  },
+  "markdownAllowlist": {
+    "allow": [
+      "AGENTS.md"
+    ]
   }
 }
