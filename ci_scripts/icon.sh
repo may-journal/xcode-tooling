@@ -6,10 +6,12 @@
 
 # Outputs: <bundle>/icon.json, rewritten in place from those layers by build_icon.py --sync, then
 #          compiled with actool when Xcode is installed. A bad layer fails the run naming its file.
+
+# It needs the python3 that Xcode's command line tools install; macOS alone has only a stub.
 set -eu
 
 bundle=${1:?usage: icon.sh <bundle.icon>}
-command -v python3 >/dev/null 2>&1 || {
+python3 -c '' >/dev/null 2>&1 || {
 	echo "icon: python3 is not installed" >&2
 	exit 69
 }

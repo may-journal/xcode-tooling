@@ -24,17 +24,20 @@ artwork is the single source of truth and no flags are needed to reproduce it:
          group: mark
     -->
 
-Layers that name the same `group:` share one Icon Composer group, and each new name
-starts a new group. A group takes its name from the directive and its specular setting
-from its own layers first. Layers with no `group:` stay together in one unnamed group.
+Neighboring layers that name the same `group:` share one Icon Composer group, and each
+change of name starts a new group, so a layer with no `group:` between two named ones
+forms an unnamed group of its own. A group takes its name from the directive and its
+specular setting from its own layers first, else from the first layer that sets one.
 
 A bad layer fails the run naming its file: an SVG that does not parse as XML, or a
-directive with a bad color, background, platform list or opacity.
+directive with a bad color, background, platform list, opacity or true/false value.
 
 `--sync BUNDLE.icon` regenerates BUNDLE/icon.json in place from the annotated SVGs
 already in BUNDLE/Assets. Nothing is copied, so the SVG and the manifest never diverge.
-It is non-destructive: any value neither a directive nor a flag sets is kept from the
-existing icon.json, so a PNG layer, which can't carry a directive, keeps its config.
+The background, platforms, and each layer's fill, glass and opacity that neither a
+directive nor a flag sets are kept from the existing icon.json, so a PNG layer, which
+can't carry a directive, keeps them. Settings this script does not write, such as a
+shadow made in Icon Composer, are dropped, so set them by directive or flag instead.
 
 Precedence: CLI flag > SVG directive > existing icon.json (on --sync) > built-in default.
 The --no-glass, --no-specular and --translucency flags force their one direction; use
@@ -62,6 +65,8 @@ import xml.etree.ElementTree as ElementTree
 
 DEFAULT_BACKGROUND = "auto:#0A84FF"
 DIRECTIVE_RE = re.compile(r"<!--\s*icon-composer\b(.*?)-->", re.DOTALL | re.IGNORECASE)
+TRUE_WORDS = ("true", "yes", "on", "1")
+BOOLEAN_WORDS = TRUE_WORDS + ("false", "no", "off", "0")
 
 
 def to_srgb(spec):
@@ -125,7 +130,7 @@ def as_bool(val, default):
     """Directive/CLI truthiness; returns `default` when val is None/empty."""
     if val is None or str(val).strip() == "":
         return default
-    return str(val).strip().lower() in ("true", "yes", "on", "1")
+    return str(val).strip().lower() in TRUE_WORDS
 
 
 def parse_directives(path):
@@ -174,6 +179,9 @@ def check_layer(path, d):
                 to_srgb(d[key])
         if d.get("opacity") and not 0 <= float(d["opacity"]) <= 1:
             raise ValueError(f"opacity {d['opacity']!r} is not between 0 and 1")
+        for key in ("glass", "specular", "translucency"):
+            if d.get(key) and d[key].strip().lower() not in BOOLEAN_WORDS:
+                raise ValueError(f"{key} {d[key]!r} is not true or false")
     except ValueError as e:
         raise SystemExit(f"icon: layer {name} has a bad directive: {e}")
 
@@ -299,7 +307,10 @@ def load_icon_json(bundle):
     path = os.path.join(bundle, "icon.json")
     if os.path.isfile(path):
         try:
-            return json.load(open(path))
+            with open(path) as fh:
+                icon = json.load(fh)
+            if isinstance(icon, dict):
+                return icon
         except (OSError, ValueError):
             pass
     return {}
@@ -325,9 +336,6 @@ def build(args):
     if not out.endswith(".icon"):
         raise SystemExit("output bundle must end in .icon")
     assets = os.path.join(out, "Assets")
-    os.makedirs(assets, exist_ok=True)
-    for f in os.listdir(assets):  # clear stale assets so re-runs are deterministic
-        os.remove(os.path.join(assets, f))
 
     layers = []
     for i, src in enumerate(args.layer, start=1):
@@ -341,13 +349,28 @@ def build(args):
         warn_svg_canvas(src)
         base = re.sub(r"^\d{1,2}-", "", slug(os.path.basename(src)))  # avoid 01-01- double prefix
         name = f"{i:02d}-{base}"
-        asset = name + ext
-        shutil.copyfile(src, os.path.join(assets, asset))  # image-name MUST include the extension
-        layers.append({"asset": asset, "name": name, "directive": d})
+        with open(src, "rb") as fh:  # read first: a source may sit in the Assets/ cleared below
+            data = fh.read()
+        layers.append({"asset": name + ext, "name": name, "directive": d, "data": data})
+
+    os.makedirs(assets, exist_ok=True)
+    for f in os.listdir(assets):  # clear stale assets so re-runs are deterministic
+        path = os.path.join(assets, f)
+        if os.path.isfile(path):
+            os.remove(path)
+    for ly in layers:  # image-name MUST include the extension
+        with open(os.path.join(assets, ly["asset"]), "wb") as fh:
+            fh.write(ly.pop("data"))
 
     write_icon_json(out, assemble(args, layers, existing={}))
     print(f"Wrote {out} ({len(layers)} layer(s))")
     return out
+
+
+def file_number(name):
+    """Sort key: the leading number, so 2-mid.svg sits behind 10-front.svg; unnumbered files go last."""
+    m = re.match(r"\d+", name)
+    return (int(m.group()) if m else float("inf"), name.lower())
 
 
 def sync(args):
@@ -358,7 +381,7 @@ def sync(args):
     assets = os.path.join(bundle, "Assets")
     if not os.path.isdir(assets):
         raise SystemExit(f"no Assets/ directory in {bundle}")
-    files = sorted(f for f in os.listdir(assets) if f.lower().endswith((".svg", ".png")))
+    files = sorted((f for f in os.listdir(assets) if f.lower().endswith((".svg", ".png"))), key=file_number)
     if not files:
         raise SystemExit(f"no .svg/.png layers in {assets}")
 
@@ -381,8 +404,9 @@ def validate(bundle):
     Uses --platform macosx: unlike iphoneos it needs no simulator runtime, so it's
     reliable across machines and still renders the icon (catching malformed layers).
     """
-    if shutil.which("xcrun") is None:
-        print("  skip validation: xcrun/Xcode not found (build on macOS with Xcode 26+)", file=sys.stderr)
+    if shutil.which("xcrun") is None or subprocess.run(["xcrun", "--find", "actool"],
+                                                       capture_output=True).returncode != 0:
+        print("  skip validation: actool not found (build on macOS with Xcode 26+)", file=sys.stderr)
         return True
     name = os.path.splitext(os.path.basename(bundle))[0]
     tmp = tempfile.mkdtemp()

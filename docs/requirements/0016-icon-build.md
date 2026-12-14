@@ -15,7 +15,7 @@ icon builds an app runs
 ## Requirements
 
 1. Stacks layers by file number
-   1. GIVEN Owner has an icon bundle with two numbered SVG layers
+   1. GIVEN Owner has an icon bundle with SVG layers `2-back.svg` plus `10-front.svg`
       1. WHEN the app runs `icon.sh` on the bundle
          1. THEN `icon.json` lists the top layer first
          2. THEN the layers stack back to front by file number
