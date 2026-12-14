@@ -1,6 +1,50 @@
 #!/bin/sh
 # Captures every App Store screenshot an app's fastlane/screenshots.json names, frames included.
-# Exit 75 means a simulator is busy, so try again later; the README explains the run.
+# Exit 75 means a simulator is busy, so try again later.
+
+# An app runs it as ci_scripts/xcode-tooling.sh screenshots.sh, or as fastlane ios screenshots, from the app's root.
+
+# A test per frame reaches the frame, leaves a .wants file named for its acceptance number, and waits for .taken.
+# The .wants file goes in the folder SCREENSHOT_SHUTTER names.
+
+# SCREENSHOT_WINDOW, such as 669x951, asks for a window smaller than the simulator.
+
+# Config keys label, project, scheme, bundle and test name the launchd label, which also names the lock and logs.
+# They also name what to build and which test suite to run.
+
+# Config key grant lists privacy services to allow, so no system prompt covers a frame.
+# Keys frames, output and background hold the scenes, the image folder and the color behind each headline.
+
+# Config key requirement is optional, a doc of the scenes that is read only when there is no frames key.
+# Key tokens is a design tokens stylesheet, by path or https URL, that colors and type steps can name.
+
+# Config key brand holds the app's look on each frame, and the compose tool's Swift files read its parts.
+# Key jobs is how many sizes run at once, a whole number from one, one by default.
+
+# Config key watch lists the paths that count as an app change, beside the config and the requirement doc.
+# Keys repo, branch, runsIssue, agent and trailer say where a watched capture publishes and notes each result.
+
+# Config key sizes lists each folder, simulator device, final width and height, and optional window, capture, screen and datedStatusBar.
+# Each size picks the newest runtime that supports its device.
+
+# A size can shoot a window on a larger simulator, where capture is that simulator's pixels.
+# Its screen is the corner the window fills.
+
+# Two runs always differ by a few pixels, so a change under 0.02% of an image keeps the old file.
+
+# Each device type boots once while the app builds, and the sizes then share one queue.
+# Each size runs on its own clone, shutter and raw folder, and the next starts as a slot frees.
+
+# The config's jobs, or SCREENSHOTS_JOBS, sets how many sizes run together.
+# One is the default, since two at once stall a phone keyboard.
+
+# A failed size fails the run after three tries, and no simulator outlives a run.
+# A hung boot, clone or test times out, and SCREENSHOTS_CLONE_SECONDS bounds one clone, 120 by default.
+
+# A run that cannot start names what is missing before it makes a simulator.
+# It exits 69 without jq, 66 without the config, and 78 when the config is not JSON or lacks a needed setting.
+
+# It also exits 75 while any simulator is booted, since one agent drives a simulator at a time.
 set -u
 config=${SCREENSHOTS_CONFIG:-fastlane/screenshots.json}
 tools=$(cd "$(dirname "$0")" && pwd)

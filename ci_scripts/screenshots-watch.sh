@@ -1,6 +1,17 @@
 #!/bin/sh
 # The launchd job: it polls main and exits at once unless a commit changed the app.
 # It captures each change once in its own worktree, and a busy simulator means retry next poll.
+
+# The agent polls origin/main every five minutes.
+# It records the last captured commit, so each change is captured once and a skipped run retries on the next poll.
+
+# A failed commit is not retried until the next change or tooling release.
+# A change is a commit that touches the config, the requirement doc, a watched path or the tooling version.
+
+# A moved tooling tag changes no app file, so the job also records the commit the tag named at its last capture.
+# A release that moves the tag is captured once on the next poll, and a failed lookup captures nothing.
+
+# When images change, it refreshes one pull request.
 set -u
 checkout=${SCREENSHOTS_CHECKOUT:?the agent sets the app checkout}
 config=fastlane/screenshots.json
