@@ -53,6 +53,9 @@
     "XcodeGen",
     "xcodegen",
     "xcodeproj",
-    "yonaskolb"
+    "yonaskolb",
+    "xcresulttool",
+    "profraw",
+    "profdata"
   ]
 }
