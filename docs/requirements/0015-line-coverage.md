@@ -28,3 +28,8 @@ coverage runs
       1. WHEN Owner runs `line-coverage.sh` over it
          1. THEN it exits 65 naming the bundle
          2. THEN it merges nothing
+4. Names an export it cannot read
+   1. GIVEN Owner has a result bundle whose export holds no readable manifest
+      1. WHEN Owner runs `line-coverage.sh` over it
+         1. THEN it exits 70 naming the bundle
+         2. THEN it merges nothing

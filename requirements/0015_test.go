@@ -87,3 +87,12 @@ func Test0015_3(t *testing.T) {
 		t.Errorf("the run merged with no profiles: %s", merge)
 	}
 }
+
+func Test0015_4(t *testing.T) {
+	t.Parallel()
+	out, code, calls := coverageRun(t, `[{"attachments": [`, "App", "src")
+	sees(t, out, code, 70, "the export of run.xcresult has no readable manifest")
+	if merge := callTo(calls, "llvm-profdata"); merge != "" {
+		t.Errorf("the run merged from an unreadable manifest: %s", merge)
+	}
+}
