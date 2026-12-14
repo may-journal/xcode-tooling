@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.9.0](https://github.com/may-journal/xcode-tooling/compare/v1.8.1...v1.9.0) (2026-12-14)
+
+
+### Features
+
+* **coverage:** print line coverage from the coverage scope's profiles ([#90](https://github.com/may-journal/xcode-tooling/issues/90)) ([aa7d0b7](https://github.com/may-journal/xcode-tooling/commit/aa7d0b7b8ac80e0b6d5d0a583d6f830f5db256eb))
+
 ## [1.8.1](https://github.com/may-journal/xcode-tooling/compare/v1.8.0...v1.8.1) (2026-12-14)
 
 
