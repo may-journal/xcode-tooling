@@ -5,9 +5,12 @@
 # pull requests: title, description, bump issue and changelog entry. The App
 # token starts the checks again; store AUTOMATION_APP_ID and
 # AUTOMATION_APP_KEY as Actions and Dependabot secrets.
+
+# It runs on pull_request: GitHub's default policy, which the org keeps, blocks pull_request_target in public repos.
+# Dependabot's own runs then read only Dependabot secrets, and a fork's PR reads none.
 name: Dependabot PR
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, reopened, synchronize]
 permissions:
   contents: read
@@ -17,5 +20,19 @@ jobs:
     if: ${{ github.event.pull_request.user.login == 'dependabot[bot]' }}
     uses: may-journal/fitness-runner/.github/workflows/dependabot-pr-reusable.yml@v1
     secrets:
+      AUTOMATION_APP_ID: ${{ secrets.AUTOMATION_APP_ID }}
+      AUTOMATION_APP_KEY: ${{ secrets.AUTOMATION_APP_KEY }}
+  approve:
+    # The approver approves a green Dependabot PR and the App turns on auto-merge.
+    # Only runs that read APPROVER_TOKEN approve, such as the one the App's changelog push starts.
+    if: ${{ github.event.pull_request.user.login == 'dependabot[bot]' }}
+    permissions:
+      contents: read
+      pull-requests: read
+      checks: read
+      statuses: read
+    uses: may-journal/fitness-runner/.github/workflows/dependabot-approve.yml@v1
+    secrets:
+      APPROVER_TOKEN: ${{ secrets.APPROVER_TOKEN }}
       AUTOMATION_APP_ID: ${{ secrets.AUTOMATION_APP_ID }}
       AUTOMATION_APP_KEY: ${{ secrets.AUTOMATION_APP_KEY }}

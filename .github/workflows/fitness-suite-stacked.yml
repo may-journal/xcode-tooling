@@ -1,0 +1,34 @@
+# may-journal/.github holds the source copy, and org-settings opens a PR
+# wherever a repo's copy differs, so edit it there.
+
+# The org ruleset starts the Fitness suite only on a pull request into the
+# default branch. This caller runs it on one stacked on another branch.
+name: Fitness suite (stacked)
+on:
+  # An edit reruns the suite, as the ruleset's copy does, since the pull
+  # request's body is judged too.
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+# A newer push or edit judges the pull request again, so it cancels the run
+# it supersedes.
+concurrency:
+  group: fitness-suite-stacked-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: read
+  issues: read
+
+jobs:
+  org-fitness:
+    # A pull request into the default branch already gets the suite from the
+    # ruleset, so only another base starts this job.
+    if: github.event.pull_request.base.ref != github.event.repository.default_branch
+    uses: may-journal/fitness-runner/.github/workflows/ci-reusable.yml@v1
+    with:
+      pr-check: true
+      # The same runner rule as the ruleset's suite: only a standard macos-*
+      # or xcode-* label from FITNESS_RUNS_ON counts.
+      runs-on: ${{ (startsWith(vars.FITNESS_RUNS_ON, 'macos-') || startsWith(vars.FITNESS_RUNS_ON, 'xcode-')) && !endsWith(vars.FITNESS_RUNS_ON, 'large') && vars.FITNESS_RUNS_ON || '' }}
