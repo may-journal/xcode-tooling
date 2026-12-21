@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.10.0](https://github.com/may-journal/xcode-tooling/compare/v1.9.0...v1.10.0) (2026-12-21)
+
+
+### Features
+
+* **icon:** build an app's Icon Composer icon from its layers ([#96](https://github.com/may-journal/xcode-tooling/issues/96)) ([c2a7409](https://github.com/may-journal/xcode-tooling/commit/c2a7409ed664110c7f91881262f804eacf951493))
+
 ## [1.9.0](https://github.com/may-journal/xcode-tooling/compare/v1.8.1...v1.9.0) (2026-12-14)
 
 
