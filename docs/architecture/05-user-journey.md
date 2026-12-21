@@ -48,6 +48,8 @@ flowchart TB
     shots --> frames
     coverage(8 Print line coverage from one test run<br/>Req 0015):::action
     owner --> coverage
+    icon(9 Build the app icon from its layers<br/>Req 0016):::action
+    owner --> icon
 
     classDef persona fill:#eef2ff,stroke:#6366f1,color:#312e81,stroke-width:2px
     classDef screen fill:#f8fafc,stroke:#64748b,color:#1e293b,stroke-width:2px
@@ -67,3 +69,4 @@ Numbers match the callout table. Components: [03-components.md](03-components.md
 | 6   | `screenshots-agent.sh` loads a launchd job that polls `main` for app changes. | Action | One command per Mac, per [0009](../requirements/0009-screenshot-agent.md). |
 | 7   | Each frame puts the screen in a bezel under the headline, stacked, in a fill row or bled off the bottom. | Screen | One look per app, per [0011](../requirements/0011-frame-layout.md), [0012](../requirements/0012-fill-layout.md) and [0013](../requirements/0013-bleed-template.md). |
 | 8   | `line-coverage.sh` prints the coverage table from a result bundle the app's tests wrote. | Action | One coverage report for every app, per [0015](../requirements/0015-line-coverage.md). |
+| 9   | `icon.sh` rewrites the icon bundle's `icon.json` from its numbered layers. | Action | One icon script for every app, per [0016](../requirements/0016-icon-build.md). |
