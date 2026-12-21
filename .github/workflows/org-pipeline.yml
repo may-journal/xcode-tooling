@@ -1,0 +1,91 @@
+# may-journal/.github holds the source copy, and org-settings opens a PR
+# wherever a repo's copy differs, so edit it there.
+
+# The org ruleset starts only the suite and Auto-merge, on pull requests into
+# the default branch. This caller hands every other event to fitness-runner's
+# router, which picks the job.
+name: Org pipeline
+# One-run-per-thread finds a comment's earlier runs by this name.
+run-name: >-
+  ${{ (github.event_name == 'issue_comment' || github.event_name == 'pull_request_review' || github.event_name == 'pull_request_review_comment')
+  && format('Comment check #{0}', github.event.issue.number || github.event.pull_request.number)
+  || format('Org pipeline: {0}', github.event_name) }}
+on:
+  issues:
+    types: [opened, edited, reopened, closed, labeled]
+  issue_comment:
+    types: [created, edited]
+  # It is not pull_request_target, which GitHub's default policy, kept by the
+  # org, blocks in public repos.
+  pull_request:
+    types: [opened, edited, reopened, synchronize, ready_for_review]
+  pull_request_review:
+    types: [submitted]
+  pull_request_review_comment:
+    types: [edited]
+  workflow_dispatch:
+    inputs:
+      check:
+        description: The sweep to run over every open issue or comment.
+        type: choice
+        options: [issue-check, comment-check]
+        default: issue-check
+
+# The router narrows this token for each of its jobs.
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+  actions: read
+  checks: read
+  statuses: read
+
+jobs:
+  router:
+    uses: may-journal/fitness-runner/.github/workflows/router.yml@v1
+    with:
+      # A burst on one issue or PR leaves one comment check run.
+      one-run-per-thread: true
+    # Dependabot's own runs read only Dependabot secrets, and a fork's PR reads none.
+    secrets:
+      AUTOMATION_APP_ID: ${{ secrets.AUTOMATION_APP_ID }}
+      AUTOMATION_APP_KEY: ${{ secrets.AUTOMATION_APP_KEY }}
+      APPROVER_TOKEN: ${{ secrets.APPROVER_TOKEN }}
+
+  # On the sync pull request, this job waits for every other check, then
+  # tells may-journal/.github with a sync-green event, which may approve it.
+  # It stays out of the public router, since only synced repos have a sync PR.
+  sync-green:
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'chore/sync-workflow-files' && contains(fromJSON('["opened", "reopened", "synchronize"]'), github.event.action)
+    # Only a newer head cancels the wait, since any other event skips this job.
+    concurrency:
+      group: sync-green-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions:
+      contents: read
+      pull-requests: read
+      checks: read
+      statuses: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Mint an App token for may-journal/.github
+        id: dispatch-token
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ secrets.AUTOMATION_APP_ID }}
+          private-key: ${{ secrets.AUTOMATION_APP_KEY }}
+          owner: may-journal
+          repositories: .github
+      - name: Send sync-green once every other check passes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DISPATCH_TOKEN: ${{ steps.dispatch-token.outputs.token }}
+          REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: scripts/sync-green.sh
+      - name: Report the sync-green outcome
+        if: ${{ always() }}
+        run: echo "sync-green finished with status ${{ job.status }}." >> "$GITHUB_STEP_SUMMARY"

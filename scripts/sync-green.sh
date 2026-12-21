@@ -2,26 +2,23 @@
 # Sends a sync-green event once every other check on sync pull request NUMBER passes at SHA.
 # Synced from may-journal/.github, whose Approve sync workflow then approves it, so edit it there.
 set -euo pipefail
-shopt -s inherit_errexit
 
-# results prints each other check run on SHA, then any commit status, as "completed CONCLUSION" or "pending STATE".
+# results prints each other check run on SHA, then any commit status, as "completed CONCLUSION NAME" or "pending STATE NAME".
 results() {
   gh api "repos/$REPO/commits/$SHA/check-runs?per_page=100" \
-    --jq '.check_runs[] | select(.name != "sync-green" or .app.slug != "github-actions") | "\(if .status == "completed" then "completed" else "pending" end) \(.conclusion)"'
+    --jq '.check_runs[] | select(.name != "sync-green" or .app.slug != "github-actions") | "\(if .status == "completed" then "completed" else "pending" end) \(.conclusion) \(.name)"' || return
   gh api "repos/$REPO/commits/$SHA/status" \
-    --jq 'select(.total_count > 0) | "\(if .state == "pending" then "pending" else "completed" end) \(.state)"'
+    --jq 'select(.total_count > 0) | "\(if .state == "pending" then "pending" else "completed" end) \(.state) commit status"'
 }
 
-# The required checks register a moment after the pull request event, so it first waits for them to appear.
-until [ -n "$(gh pr checks "$NUMBER" --repo "$REPO" --required 2>/dev/null || true)" ]; do
-  sleep 30
-done
+# The ruleset's suite registers a moment after the pull request event, so the wait covers it by name.
+# GitHub reports no check a ruleset workflow runs as required, so gh pr checks --required never lists it.
 now=$(results)
-while grep -q '^pending ' <<<"$now"; do
+while ! grep -qE '^[a-z]+ [a-z_]+ org-fitness / fitness$' <<<"$now" || grep -q '^pending ' <<<"$now"; do
   sleep 30
   now=$(results)
 done
-if grep -qvE '^completed (success|neutral|skipped)$' <<<"$now"; then
+if grep -qvE '^completed (success|neutral|skipped) ' <<<"$now"; then
   echo "A check did not pass, so no sync-green event is sent."
   exit 0
 fi
