@@ -1,16 +1,16 @@
 {
   "files": {
-    ".fitness-hooks/commit-msg": "d98eefc34e56bd4fbceb722e4b820acbfa36e1b0",
-    ".fitness-hooks/pre-commit": "814e95097902f6b6101860bc75b7fe573fae6e66",
-    ".fitness-hooks/pre-push": "22bfc36be5e7ed61fd13935b79a290b33065e644",
+    ".fitness-hooks/commit-msg": "426e2cd48012d90f43b0c5a9b8be0963c838885e",
+    ".fitness-hooks/pre-commit": "dd7dd76b9ebd3b4d2c97cf915d6ff64642462a26",
+    ".fitness-hooks/pre-push": "277d1a27b28049ff289344ffa64ceb8a28893bec",
     ".github/ISSUE_TEMPLATE/bug.md": "375a396c6bae7f1dd3040023d1d9dfac294d7e5b",
     ".github/ISSUE_TEMPLATE/epic.md": "918e90994998b0f4eafad09efd0609db6b30e201",
     ".github/ISSUE_TEMPLATE/idea.md": "63495aed4979d5e1b1b60ff6a126f4b5ff7f753a",
     ".github/ISSUE_TEMPLATE/plan.md": "2c1ab89641a3b0998b729393d42fce584e76dd50",
     ".github/ISSUE_TEMPLATE/research.md": "cbe1ce2684091de4bc2dc0a9afb83c13a92af6a4",
     ".github/PULL_REQUEST_TEMPLATE.md": "9807dccf8237043e5922d751e041075096858c36",
-    ".github/fitness-setup.md": "b17823673b34a82b5bf270807b7087fa31b4707a",
-    ".github/workflows/org-pipeline.yml": "49409d96dd3bb3410354d49393acd5cb4a43657c",
+    ".github/fitness-setup.md": "35f1dcbec0384e07a43b15119eb3cb7675a3fbd9",
+    ".github/workflows/org-pipeline.yml": "b3132260122013b2abe08e23c58e8a27f8fdb969",
     ".github/workflows/release-please.yml": "59fc16ae3932f291f4a796bf77e40bfaddc8ab39",
     "release-please-config.json": "6db5a4ce3a5eaf34d9fb6ad8ccc8547a36fb3947",
     "scripts/sync-green.sh": "f4b1f42ed77d1cb9b624c997d0f49a033ff0bf80"
