@@ -8,7 +8,7 @@ may-journal/.github holds the source copy; org-settings syncs it by PR.
 
 Follow Fitness's [latest installer setup](https://github.com/may-journal/fitness-runner/blob/main/docs/ci.md#install-latest). It installs to `$HOME/.local/share/fitness` unless `FITNESS_INSTALL_DIR` names another folder, and the synced hooks follow the same rule.
 
-The synced hooks run `${FITNESS_INSTALL_DIR:-$HOME/.local/share/fitness}/fitness-install` with `--version latest`. Before switching, review existing hooks and retain custom checks using the [shared hook guidance](https://github.com/may-journal/fitness-runner/blob/main/docs/adoption.md#per-repo-pieces). Keep custom message and push checks until their migration is reviewed; the sync leaves their files intact.
+The synced hooks run `${FITNESS_INSTALL_DIR:-$HOME/.local/share/fitness}/fitness-install` at the version `engineVersion` in `.fitnessrc.json` names, else the latest. Before switching, review existing hooks and retain custom checks using the [shared hook guidance](https://github.com/may-journal/fitness-runner/blob/main/docs/adoption.md#per-repo-pieces). Keep custom message and push checks until their migration is reviewed; the sync leaves their files intact.
 
 At each checkout's root, activate the synced hook directory and run Fitness:
 
@@ -16,6 +16,10 @@ At each checkout's root, activate the synced hook directory and run Fitness:
 git config --local core.hooksPath .fitness-hooks
 "${FITNESS_INSTALL_DIR:-$HOME/.local/share/fitness}/fitness-install" --version latest
 ```
+
+## Engine pin
+
+Set `engineVersion` in `.fitnessrc.json` to hold the synced hooks on an exact release such as `v1.95.2`, or on a major such as `v1`. A major pin needs an installer from v1.95.1 on. A value that names no release refuses the commit. The setup command above still runs the latest engine.
 
 ## Check pins
 
