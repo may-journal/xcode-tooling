@@ -7,7 +7,7 @@
 name: Org pipeline
 # One-run-per-thread finds a comment's earlier runs by this name.
 run-name: >-
-  ${{ (github.event_name == 'issue_comment' || github.event_name == 'pull_request_review' || github.event_name == 'pull_request_review_comment')
+  ${{ (github.event_name == 'issue_comment' || (github.event_name == 'pull_request_review' && github.event.action == 'submitted') || (github.event_name == 'pull_request_review_comment' && github.event.action == 'edited'))
   && format('Comment check #{0}', github.event.issue.number || github.event.pull_request.number)
   || format('Org pipeline: {0}', github.event_name) }}
 on:
@@ -18,11 +18,11 @@ on:
   # It is not pull_request_target, which GitHub's default policy, kept by the
   # org, blocks in public repos.
   pull_request:
-    types: [opened, edited, reopened, synchronize, ready_for_review]
+    types: [opened, edited, reopened, synchronize, ready_for_review, converted_to_draft, closed]
   pull_request_review:
-    types: [submitted]
+    types: [submitted, dismissed]
   pull_request_review_comment:
-    types: [edited]
+    types: [edited, deleted]
   workflow_dispatch:
     inputs:
       check:

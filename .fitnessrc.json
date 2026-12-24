@@ -6,5 +6,6 @@
   "proseBudget": {},
   "checkVersions": {
     "*": "v1"
-  }
+  },
+  "agentAccounts": ["json-claude-bot"]
 }
