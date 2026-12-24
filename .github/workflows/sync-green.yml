@@ -1,0 +1,61 @@
+# may-journal/.github holds the source copy, and org-settings opens a PR
+# wherever a repo's copy differs, so edit it there.
+
+# Each time a workflow ends on the sync pull request, this reads its checks once,
+# so it never waits on a runner. Once all have passed, it tells
+# may-journal/.github, which may approve the pull request.
+name: Sync green
+on:
+  # Name each workflow that runs on pull requests, since one left out could end
+  # last. A name a repo lacks matches nothing.
+  workflow_run:
+    workflows:
+      - Auto-merge
+      - Checks
+      - Engine bump approve
+      - Fitness suite
+      - Gym
+      - Node.js CI
+      - Org pipeline
+      - Pages
+      - Requirement tests
+    types: [completed]
+    branches: [chore/sync-workflow-files]
+
+permissions:
+  contents: read
+  pull-requests: read
+  checks: read
+  statuses: read
+
+jobs:
+  sync-green:
+    if: github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.head_repository.full_name == github.repository
+    # One at a time, so the job that waits here reads the newest answers.
+    concurrency:
+      group: sync-green
+      cancel-in-progress: false
+    runs-on: ${{ github.event.repository.private && (!github.event.pull_request || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('{"group":"fitness","labels":"fitness"}') || 'ubuntu-latest' }}
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Mint an App token for may-journal/.github
+        id: dispatch-token
+        uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2.2.2
+        with:
+          app-id: ${{ secrets.AUTOMATION_APP_ID }}
+          private-key: ${{ secrets.AUTOMATION_APP_KEY }}
+          owner: may-journal
+          repositories: .github
+      - name: Send sync-green if every check passed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DISPATCH_TOKEN: ${{ steps.dispatch-token.outputs.token }}
+          REPO: ${{ github.repository }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+        run: scripts/sync-green.sh
+      - name: Report the sync-green outcome
+        if: ${{ always() }}
+        run: echo "sync-green finished with status ${{ job.status }}." >> "$GITHUB_STEP_SUMMARY"
