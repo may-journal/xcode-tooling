@@ -9,11 +9,12 @@
     ".github/ISSUE_TEMPLATE/plan.md": "2c1ab89641a3b0998b729393d42fce584e76dd50",
     ".github/ISSUE_TEMPLATE/research.md": "cbe1ce2684091de4bc2dc0a9afb83c13a92af6a4",
     ".github/PULL_REQUEST_TEMPLATE.md": "9807dccf8237043e5922d751e041075096858c36",
-    ".github/fitness-setup.md": "35f1dcbec0384e07a43b15119eb3cb7675a3fbd9",
-    ".github/workflows/org-pipeline.yml": "b3132260122013b2abe08e23c58e8a27f8fdb969",
+    ".github/fitness-setup.md": "b4a0b65c06face60a2383713cca97af8fd6fb4d7",
+    ".github/workflows/org-pipeline.yml": "870d1723c32544200f5de6317d6499bc9f5f9d90",
     ".github/workflows/release-please.yml": "59fc16ae3932f291f4a796bf77e40bfaddc8ab39",
+    ".github/workflows/sync-green.yml": "e7e1a5defe126771a1992df8fa94f51df257c896",
     "release-please-config.json": "6db5a4ce3a5eaf34d9fb6ad8ccc8547a36fb3947",
-    "scripts/sync-green.sh": "f4b1f42ed77d1cb9b624c997d0f49a033ff0bf80"
+    "scripts/sync-green.sh": "eaa0c73bce7ad591703cbb2ccde590c4cc1f6bb6"
   },
   "source": "may-journal/.github"
 }

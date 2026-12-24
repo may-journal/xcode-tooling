@@ -27,6 +27,10 @@ Each Fitness check installs on its own, and the synced hooks set `FITNESS_WITH_C
 
 A repo's own pins are kept. See [check versions](https://github.com/may-journal/fitness-runner/blob/main/docs/check-protocol.md#check-versions).
 
+## Agent accounts
+
+`agentAccounts` in `.fitnessrc.json` lists the logins agents write as. Fitness lets a listed account comment on a pull request only to answer a person. The sync writes our list into each repo that sets none, and an empty list turns the rule off.
+
 ## Dependabot
 
 The synced Org pipeline caller completes each Dependabot pull request, so PR check passes it unchanged. It needs the automation App's `AUTOMATION_APP_ID` and `AUTOMATION_APP_KEY` as Actions secrets and as Dependabot secrets, since Dependabot's runs read only Dependabot secrets. Set both at the org level, once.

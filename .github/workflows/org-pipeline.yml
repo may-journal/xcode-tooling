@@ -7,7 +7,7 @@
 name: Org pipeline
 # One-run-per-thread finds a comment's earlier runs by this name.
 run-name: >-
-  ${{ (github.event_name == 'issue_comment' || github.event_name == 'pull_request_review' || github.event_name == 'pull_request_review_comment')
+  ${{ (github.event_name == 'issue_comment' || (github.event_name == 'pull_request_review' && github.event.action == 'submitted') || (github.event_name == 'pull_request_review_comment' && github.event.action == 'edited'))
   && format('Comment check #{0}', github.event.issue.number || github.event.pull_request.number)
   || format('Org pipeline: {0}', github.event_name) }}
 on:
@@ -18,11 +18,18 @@ on:
   # It is not pull_request_target, which GitHub's default policy, kept by the
   # org, blocks in public repos.
   pull_request:
-    types: [opened, edited, reopened, synchronize, ready_for_review]
+    types:
+      - opened
+      - edited
+      - reopened
+      - synchronize
+      - ready_for_review
+      - converted_to_draft
+      - closed
   pull_request_review:
-    types: [submitted]
+    types: [submitted, dismissed]
   pull_request_review_comment:
-    types: [edited]
+    types: [edited, deleted]
   workflow_dispatch:
     inputs:
       check:
@@ -51,41 +58,3 @@ jobs:
       AUTOMATION_APP_ID: ${{ secrets.AUTOMATION_APP_ID }}
       AUTOMATION_APP_KEY: ${{ secrets.AUTOMATION_APP_KEY }}
       APPROVER_TOKEN: ${{ secrets.APPROVER_TOKEN }}
-
-  # On the sync pull request, this job waits for every other check, then
-  # tells may-journal/.github with a sync-green event, which may approve it.
-  # It stays out of the public router, since only synced repos have a sync PR.
-  sync-green:
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'chore/sync-workflow-files' && contains(fromJSON('["opened", "reopened", "synchronize"]'), github.event.action)
-    # Only a newer head cancels the wait, since any other event skips this job.
-    concurrency:
-      group: sync-green-${{ github.event.pull_request.number }}
-      cancel-in-progress: true
-    runs-on: ubuntu-latest
-    timeout-minutes: 120
-    permissions:
-      contents: read
-      pull-requests: read
-      checks: read
-      statuses: read
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-      - name: Mint an App token for may-journal/.github
-        id: dispatch-token
-        uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2.2.2
-        with:
-          app-id: ${{ secrets.AUTOMATION_APP_ID }}
-          private-key: ${{ secrets.AUTOMATION_APP_KEY }}
-          owner: may-journal
-          repositories: .github
-      - name: Send sync-green once every other check passes
-        env:
-          GH_TOKEN: ${{ github.token }}
-          DISPATCH_TOKEN: ${{ steps.dispatch-token.outputs.token }}
-          REPO: ${{ github.repository }}
-          NUMBER: ${{ github.event.pull_request.number }}
-          SHA: ${{ github.event.pull_request.head.sha }}
-        run: scripts/sync-green.sh
-      - name: Report the sync-green outcome
-        if: ${{ always() }}
-        run: echo "sync-green finished with status ${{ job.status }}." >> "$GITHUB_STEP_SUMMARY"
