@@ -22,7 +22,7 @@ struct Layout {
   /// The side of the icon, which sets the height of the row above the headline.
   /// A stacked layout keeps it at the starting type size; a fill or bleed layout's follows its headline.
   var iconSide: CGFloat
-  /// Whether the device has a bezel, which a fill layout's row lines up with.
+  /// Whether the device has a bezel, as no Mac window has, which a fill layout's row lines up with.
   let bezel: Bool
   /// The share of the width a bleed layout's device takes.
   static let bleedWidth: CGFloat = 0.84
@@ -48,7 +48,7 @@ struct Layout {
     (width, height) = (CGFloat(size.width), CGFloat(size.height))
     fill = layout == "fill"
     bleed = layout == "bleed"
-    bezel = look.bezel != nil
+    bezel = look.bezel != nil && size.platform != "mac"
     let short = min(width, height)
     unit = short * (fill ? 0.025 : bleed ? 0.05 : 0.035)
     fontSize = bleed ? short * 0.097 : min(width * 0.085, height * 0.05) * (fill ? 0.9 : 1)

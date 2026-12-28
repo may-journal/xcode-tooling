@@ -220,9 +220,10 @@ func drawLockup(_ look: Look, frame: String, shade: Shade, in context: CGContext
 func drawDevice(_ shot: CGImage, look: Look, shade: Shade, in context: CGContext, layout: Layout) {
   let shape = CGSize(width: shot.width, height: shot.height)
   let (outer, edge) = layout.device()
+  let bezel = layout.bezel ? look.bezel : nil
   // A phone's corners are as round as a site phone's, and a wider device's are tighter.
   let short = min(outer.width, outer.height)
-  let corner = short * (look.bezel == nil ? 0.06 : shape.height > shape.width * 1.8 ? 44 / 280 : 0.05)
+  let corner = short * (bezel == nil ? 0.06 : shape.height > shape.width * 1.8 ? 44 / 280 : 0.05)
   // Two soft shadows fall below the device, each cast by a shape narrower than it.
   for (drop, blur, inset, strength) in [(40.0, 70.0, 30.0, 0.45), (12.0, 24.0, 12.0, 0.3)] {
     let point = short / 280
@@ -230,12 +231,12 @@ func drawDevice(_ shot: CGImage, look: Look, shade: Shade, in context: CGContext
     context.setShadow(
       offset: CGSize(width: 0, height: -drop * point), blur: blur * point,
       color: CGColor(gray: 0, alpha: strength))
-    context.setFillColor(look.bezel ?? shade.background)
+    context.setFillColor(bezel ?? shade.background)
     context.addPath(rounded(outer.insetBy(dx: inset * point, dy: inset * point), corner))
     context.fillPath()
     context.restoreGState()
   }
-  context.setFillColor(look.bezel ?? shade.background)
+  context.setFillColor(bezel ?? shade.background)
   context.addPath(rounded(outer, corner))
   context.fillPath()
   context.addPath(rounded(outer.insetBy(dx: edge, dy: edge), max(corner - edge, 0)))
@@ -251,7 +252,7 @@ func composeBranded(_ shot: CGImage, frame: [String], index: Int, look: Look, la
     let context = CGContext(
       data: nil, width: Int(layout.width), height: Int(layout.height), bitsPerComponent: 8, bytesPerRow: 0,
       space: colors, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)
-  else { fail("no canvas") }
+  else { fail(noCanvas) }
   let shade = look.shade(index)
   context.interpolationQuality = .high
   context.setFillColor(shade.background)
@@ -289,6 +290,6 @@ func composeBranded(_ shot: CGImage, frame: [String], index: Int, look: Look, la
     context.fill(CGRect(x: end.x + gap, y: end.y - layout.fontSize * 0.06, width: wide, height: layout.fontSize * 0.72))
   }
   drawDevice(shot, look: look, shade: shade, in: context, layout: layout)
-  guard let image = context.makeImage() else { fail("no image") }
+  guard let image = context.makeImage() else { fail(noImage) }
   return image
 }

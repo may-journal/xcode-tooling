@@ -35,7 +35,7 @@ flowchart TB
     clone[(2 Post clone generates the project<br/>Req 0001)]:::system
     mismatch[(3 A download failing its checksum stops the run<br/>Req 0001)]:::system
     notes[4 TestFlight notes hold the merge's entry<br/>Req 0002]:::screen
-    shots(5 Capture App Store screenshots on each app change and release<br/>Req 0003, 0004, 0005, 0006, 0007, 0008):::action
+    shots(5 Capture App Store screenshots on each app change and release<br/>Req 0003, 0004, 0005, 0006, 0007, 0008, 0017):::action
 
     owner --> clone
     clone --> mismatch
@@ -65,7 +65,7 @@ Numbers match the callout table. Components: [03-components.md](03-components.md
 | 2   | The app's shim runs this release's post-clone script from the app's root. | System | One XcodeGen version, per [0001](../requirements/0001-post-clone.md). |
 | 3   | A download that fails its SHA-256 exits 1, naming the checksum. | System | No unverified binary runs, per 0001.1. |
 | 4   | After the archive, the What to Test notes. | Screen | Written per [0002](../requirements/0002-tester-notes.md). |
-| 5   | The `screenshots` lane captures each frame the app's doc names. | Action | One tool for every app, per [0003](../requirements/0003-screenshots.md). |
+| 5   | The `screenshots` lane captures each frame the app's config names, from simulators and the Mac app's window. | Action | One tool for every app, per [0003](../requirements/0003-screenshots.md) and [0017](../requirements/0017-mac-size.md). |
 | 6   | `screenshots-agent.sh` loads a launchd job that polls `main` for app changes. | Action | One command per Mac, per [0009](../requirements/0009-screenshot-agent.md). |
 | 7   | Each frame puts the screen in a bezel under the headline, stacked, in a fill row or bled off the bottom. | Screen | One look per app, per [0011](../requirements/0011-frame-layout.md), [0012](../requirements/0012-fill-layout.md) and [0013](../requirements/0013-bleed-template.md). |
 | 8   | `line-coverage.sh` prints the coverage table from a result bundle the app's tests wrote. | Action | One coverage report for every app, per [0015](../requirements/0015-line-coverage.md). |

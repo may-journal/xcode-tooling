@@ -8,6 +8,10 @@ func fail(_ message: String) -> Never {
   exit(1)
 }
 
+/// Why a drawing stops when CoreGraphics gives no context, or no image of one.
+let noCanvas = "no canvas"
+let noImage = "no image"
+
 /// Pixels across and down.
 struct Pixels: Decodable {
   let width: Int
@@ -19,6 +23,8 @@ struct Size: Decodable {
   let folder: String
   let width: Int
   let height: Int
+  /// "mac" for the window of a Mac app, and a simulator's screen unless set.
+  var platform: String?
   /// Whether the status bar shows today's date, which simctl can't fix, so it comes off.
   var datedStatusBar: Bool?
   /// The capture's pixels, and the top-left corner the screen fills, when they aren't the size's.
@@ -27,6 +33,13 @@ struct Size: Decodable {
   /// "fill" puts the lockup and headline in one slim row, and "bleed" runs a wide device off the bottom edge.
   /// A size without one takes the brand's.
   var layout: String?
+  /// The numbers of the frames this size leaves out.
+  var skip: [Int]?
+
+  /// The frames this size shows, each as its number, file name and headline.
+  func shows(_ frames: [[String]]) -> [[String]] {
+    frames.filter { frame in !(skip ?? []).contains { String($0) == frame[0] } }
+  }
 }
 
 /// A file the config names by path, or by an https URL with the SHA-256 its bytes must have.

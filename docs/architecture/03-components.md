@@ -66,7 +66,7 @@ Numbers on nodes and letters on arrows match the callout table.
 | 6   | `fastlane/Fastfile` holds the shared lanes and their App Store Connect helpers. | The app's lane file imports it at the tag the app names. |
 | 7   | The XcodeGen release zip on GitHub. | Checked by its SHA-256 before it runs. |
 | 8   | The App Store Connect REST API. | Builds, groups and cloud runs live there. |
-| 9   | `ci_scripts/screenshots.sh` and its frames, compose, agent, watch and release scripts capture store images. | One tool for every app, per [0003](../requirements/0003-screenshots.md) and [0010](../requirements/0010-branded-frames.md), [0011](../requirements/0011-frame-layout.md), [0012](../requirements/0012-fill-layout.md) and [0013](../requirements/0013-bleed-template.md). |
+| 9   | `ci_scripts/screenshots.sh` and its frames, compose, agent, watch and release scripts capture store images. | One tool for every app, per [0003](../requirements/0003-screenshots.md) and [0010](../requirements/0010-branded-frames.md), [0011](../requirements/0011-frame-layout.md), [0012](../requirements/0012-fill-layout.md), [0013](../requirements/0013-bleed-template.md) and [0017](../requirements/0017-mac-size.md). |
 | 10  | `ci_scripts/line-coverage.sh` merges the coverage scope's profiles from a result bundle and prints line coverage. | A sandboxed app's own profile is never read, per [0015](../requirements/0015-line-coverage.md). |
 | 11  | `ci_scripts/icon.sh` runs `ci_scripts/build_icon.py` to rewrite an Icon Composer bundle's `icon.json` from its layers. | One icon script for every app, per [0016](../requirements/0016-icon-build.md). |
 | A   | Downloads XcodeGen unless that version is installed. | A fresh cloud machine has none. |
