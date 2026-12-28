@@ -22,6 +22,8 @@ struct Layout {
   /// The side of the icon, which sets the height of the row above the headline.
   /// A stacked layout keeps it at the starting type size; a fill or bleed layout's follows its headline.
   var iconSide: CGFloat
+  /// Whether the screen is a Mac app's window, which comes with its own corners.
+  let isWindow: Bool
   /// Whether the device has a bezel, which a fill layout's row lines up with.
   let bezel: Bool
   /// The share of the width a bleed layout's device takes.
@@ -48,10 +50,11 @@ struct Layout {
     (width, height) = (CGFloat(size.width), CGFloat(size.height))
     fill = layout == "fill"
     bleed = layout == "bleed"
+    isWindow = size.platform == "mac"
     bezel = look.bezel != nil
     let short = min(width, height)
-    unit = short * (fill ? 0.025 : bleed ? 0.05 : 0.035)
-    fontSize = bleed ? short * 0.097 : min(width * 0.085, height * 0.05) * (fill ? 0.9 : 1)
+    unit = short * (isWindow ? 0.042 : fill ? 0.025 : bleed ? 0.05 : 0.035)
+    fontSize = bleed ? short * 0.097 : min(width * 0.085, height * 0.05) * (isWindow ? 1.15 : fill ? 0.9 : 1)
     let shown = size.screen ?? Pixels(width: size.width, height: size.height)
     shape = CGSize(width: shown.width, height: shown.height)
     iconSide = fontSize * 0.8
@@ -153,9 +156,25 @@ struct Layout {
     return nil
   }
 
+  /// A laptop's base, as shares of its lid's width: how far it reaches past each side, and how thick it is.
+  static let baseSide: CGFloat = 0.055
+  static let baseDepth: CGFloat = 0.022
+
+  /// The lid of the largest laptop whose base fits the room, and the width of the black around its screen.
+  private func laptop() -> (outer: CGRect, edge: CGFloat) {
+    let edge: CGFloat = 0.014
+    let tall = (1 - edge * 2) * shape.height / shape.width + edge * 2
+    let wide = min(
+      (width - margin * 2) / (1 + Layout.baseSide * 2), (height - deviceTop - margin) / (tall + Layout.baseDepth))
+    let lid = CGRect(
+      x: (width - wide) / 2, y: height - deviceTop - wide * tall, width: wide, height: wide * tall)
+    return (lid, wide * edge)
+  }
+
   /// The device's outline and its bezel's width: a bleed device is a share of the width and runs off the bottom.
   /// Any other is as tall as the room under the headline.
   func device() -> (outer: CGRect, edge: CGFloat) {
+    if isWindow { return laptop() }
     if bleed {
       let across = width * Layout.bleedWidth
       // A thin bezel: an eightieth of the device's short side.

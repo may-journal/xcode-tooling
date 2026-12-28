@@ -56,10 +56,10 @@ func withoutStatusBar(_ shot: CGImage) -> CGImage {
       space: CGColorSpace(name: CGColorSpace.sRGB)!,
       bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue),
     let row = shot.cropping(to: CGRect(x: 0, y: bar, width: shot.width, height: 1))
-  else { fail("no canvas") }
+  else { fail(noCanvas) }
   context.draw(shot, in: CGRect(x: 0, y: 0, width: width, height: height))
   context.draw(row, in: CGRect(x: 0, y: height - CGFloat(bar), width: width, height: CGFloat(bar)))
-  guard let image = context.makeImage() else { fail("no image") }
+  guard let image = context.makeImage() else { fail(noImage) }
   return image
 }
 
@@ -72,7 +72,7 @@ func composePlain(_ shot: CGImage, headline: String, size: Size, background: CGC
       data: nil, width: size.width, height: size.height, bitsPerComponent: 8, bytesPerRow: 0,
       space: CGColorSpace(name: CGColorSpace.sRGB)!,
       bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)
-  else { fail("no canvas") }
+  else { fail(noCanvas) }
   context.setFillColor(background)
   context.fill(CGRect(x: 0, y: 0, width: width, height: height))
 
@@ -105,7 +105,7 @@ func composePlain(_ shot: CGImage, headline: String, size: Size, background: CGC
   context.clip()
   context.interpolationQuality = .high
   context.draw(shot, in: place)
-  guard let image = context.makeImage() else { fail("no image") }
+  guard let image = context.makeImage() else { fail(noImage) }
   return image
 }
 
@@ -196,6 +196,7 @@ for size in config.sizes {
     guard look != nil else { fail("\(size.folder) has the \(layout) layout, which needs a brand") }
   }
   let folder = output.appending(path: size.folder)
+  let frames = size.shows(frames)
   try files.createDirectory(at: folder, withIntermediateDirectories: true)
   let names = Set(frames.map { "\($0[1]).png" })
   for file in try files.contentsOfDirectory(atPath: folder.path()) where !names.contains(file) {

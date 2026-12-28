@@ -30,6 +30,14 @@
 # A size can shoot a window on a larger simulator, where capture is that simulator's pixels.
 # Its screen is the corner the window fills.
 
+# A size with platform mac has no simulator, so it shoots the Mac app's own window.
+# That window stays behind every other one, at the size's window points.
+
+# Its scheme, test and bundle win over the config's, and its skip lists the numbers of frames it leaves out.
+
+# The Mac test makes the shutter folder, in the app's container, and each .wants file holds the window's number.
+# The app that runs the capture needs Screen Recording, in System Settings under Privacy and Security.
+
 # Two runs always differ by a few pixels, so a change under 0.02% of an image keeps the old file.
 
 # Each device type boots once while the app builds, and the sizes then share one queue.
@@ -236,6 +244,86 @@ shoot() {
 	return 1
 }
 
+# shoots_still <window> <picture> <folder>: shoots the window until three pictures in a row are the same.
+# A picture taken while photos still load would differ from run to run.
+shoots_still() {
+	same=0
+	tries=0
+	while [ "$same" -lt 2 ]; do
+		tries=$((tries + 1))
+		if [ "$tries" -gt 40 ]; then
+			touch "$3.moving"
+			return 1
+		fi
+		if ! screencapture -x -o -l "$1" "$2.next" 2>/dev/null || [ ! -s "$2.next" ]; then
+			touch "$3.refused"
+			return 0
+		fi
+		if cmp -s "$2.next" "$2"; then same=$((same + 1)); else same=0; fi
+		mv "$2.next" "$2"
+		sleep 0.2
+	done
+}
+
+# Shoots the window whose number each .wants file holds, and notes a Mac that allows no picture of it.
+watches_windows() {
+	while [ -d "$lock" ]; do
+		for wants in "$1"/*.wants; do
+			[ -e "$wants" ] || continue
+			number=$(basename "$wants" .wants)
+			shoots_still "$(cat "$wants")" "$2/$number.png" "$2" || continue
+			mv "$wants" "${wants%.wants}.taken"
+		done
+		sleep 0.05
+	done
+}
+
+# shoots_mac_once <folder> <window size or nothing> <scheme> <test> <bundle>, which runs the Mac app's test.
+shoots_mac_once() {
+	# A sandboxed app writes only inside its own container.
+	shutter=$HOME/Library/Containers/$5/Data/tmp/screenshots
+	rm -rf "$raw/$1.xcresult" "$raw/$1.moving" "${raw:?}/$1" "$shutter"
+	mkdir -p "$raw/$1"
+	watches_windows "$shutter" "$raw/$1" &
+	watcher=$!
+	within 600 env TEST_RUNNER_SCREENSHOT_SHUTTER="$shutter" TEST_RUNNER_SCREENSHOT_WINDOW="$2" xcodebuild \
+		test-without-building -scheme "$3" -project "$(value .project)" -destination 'platform=macOS' \
+		-derivedDataPath $data -collect-test-diagnostics never -resultBundlePath "$raw/$1.xcresult" \
+		-only-testing:"$4" >>"$raw/$1.log" 2>&1
+	result=$?
+	kill "$watcher" 2>/dev/null
+	wait "$watcher" 2>/dev/null
+	rm -rf "$shutter"
+	return $result
+}
+
+# Builds the Mac app and shoots it, in three tries at most.
+# A Mac that allows no picture of a window refuses every try alike.
+shoot_mac() {
+	xcodebuild build-for-testing -scheme "$3" -project "$(value .project)" -destination 'platform=macOS' \
+		-derivedDataPath $data -quiet || return 1
+	for attempt in 1 2 3; do
+		shot=0
+		shoots_mac_once "$@" || shot=1
+		if [ -e "$raw/$1.refused" ]; then
+			echo "screenshots: this Mac refused a picture of the app's window; allow Screen Recording for the app that runs this" >&2
+			return 1
+		fi
+		[ "$shot" = 1 ] || return 0
+	done
+	tail -n 20 "$raw/$1.log" >&2
+	[ ! -e "$raw/$1.moving" ] || echo "screenshots: the app's window never held still for a picture" >&2
+	return 1
+}
+
+# The Mac sizes go one at a time, since they share this Mac's screen.
+shoot_macs() {
+	while IFS="$(printf '\t')" read -r folder window scheme only bundle; do
+		[ "$window" != "-" ] || window=
+		shoot_mac "$folder" "$window" "$scheme" "$only" "$bundle" </dev/null || return 1
+	done <"$raw/macs.tsv"
+}
+
 # Runs the sizes on one queue, at most $jobs together, each on its own simulator.
 # Each size starts as soon as another hands back its slot on the slots pipe.
 shoot_sizes() {
@@ -265,13 +353,8 @@ shoot_sizes() {
 	return $failed
 }
 
-capture() {
-	set -e
-	rm -rf "$raw"
-	mkdir -p "$raw"
-	sh "$tools/screenshots-frames.sh" "$config" >"$raw/frames.tsv"
-	sh "$tools/ci_post_clone.sh"
-	jq -r '.sizes[] | [.folder, .device, .window // "-"] | @tsv' "$config" >"$raw/sizes.tsv"
+# Builds the app for simulators beside the first boots, then shoots every simulator size.
+shoot_simulators() {
 	# The first boots run beside the build, so a fresh build pays for them.
 	makes_templates &
 	templates=$!
@@ -283,6 +366,22 @@ capture() {
 	}
 	wait "$templates"
 	shoot_sizes
+}
+
+capture() {
+	set -e
+	rm -rf "$raw"
+	mkdir -p "$raw"
+	sh "$tools/screenshots-frames.sh" "$config" >"$raw/frames.tsv"
+	sh "$tools/ci_post_clone.sh"
+	jq -r '.sizes[] | select(.platform != "mac") | [.folder, .device, .window // "-"] | @tsv' "$config" >"$raw/sizes.tsv"
+	jq -r '. as $app | .sizes[] | select(.platform == "mac")
+		| [.folder, .window // "-", .scheme // $app.scheme, .test // $app.test, .bundle // $app.bundle] | @tsv' \
+		"$config" >"$raw/macs.tsv"
+	if [ -s "$raw/sizes.tsv" ]; then
+		shoot_simulators
+	fi
+	shoot_macs
 	sh "$tools/screenshots-compose.sh" "$config" "$raw/frames.tsv" "$raw" "$(value .output)"
 }
 
