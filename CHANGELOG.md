@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.11.0](https://github.com/may-journal/xcode-tooling/compare/v1.10.0...v1.11.0) (2026-12-28)
+
+
+### Features
+
+* **screenshots:** shoot a Mac app's store pictures ([#107](https://github.com/may-journal/xcode-tooling/issues/107)) ([703e3d4](https://github.com/may-journal/xcode-tooling/commit/703e3d453e3f8aebea11e5427298207a7930c753))
+
 ## [1.10.0](https://github.com/may-journal/xcode-tooling/compare/v1.9.0...v1.10.0) (2026-12-21)
 
 
