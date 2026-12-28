@@ -244,14 +244,34 @@ shoot() {
 	return 1
 }
 
+# shoots_still <window> <picture> <folder>: shoots the window until three pictures in a row are the same.
+# A picture taken while photos still load would differ from run to run.
+shoots_still() {
+	same=0
+	tries=0
+	while [ "$same" -lt 2 ]; do
+		tries=$((tries + 1))
+		if [ "$tries" -gt 40 ]; then
+			touch "$3.moving"
+			return 1
+		fi
+		if ! screencapture -x -o -l "$1" "$2.next" 2>/dev/null || [ ! -s "$2.next" ]; then
+			touch "$3.refused"
+			return 0
+		fi
+		if cmp -s "$2.next" "$2"; then same=$((same + 1)); else same=0; fi
+		mv "$2.next" "$2"
+		sleep 0.2
+	done
+}
+
 # Shoots the window whose number each .wants file holds, and notes a Mac that allows no picture of it.
 watches_windows() {
 	while [ -d "$lock" ]; do
 		for wants in "$1"/*.wants; do
 			[ -e "$wants" ] || continue
 			number=$(basename "$wants" .wants)
-			screencapture -x -o -l "$(cat "$wants")" "$2/$number.png" 2>/dev/null && [ -s "$2/$number.png" ] ||
-				touch "$2.refused"
+			shoots_still "$(cat "$wants")" "$2/$number.png" "$2" || continue
 			mv "$wants" "${wants%.wants}.taken"
 		done
 		sleep 0.05
@@ -262,7 +282,7 @@ watches_windows() {
 shoots_mac_once() {
 	# A sandboxed app writes only inside its own container.
 	shutter=$HOME/Library/Containers/$5/Data/tmp/screenshots
-	rm -rf "$raw/$1.xcresult" "${raw:?}/$1" "$shutter"
+	rm -rf "$raw/$1.xcresult" "$raw/$1.moving" "${raw:?}/$1" "$shutter"
 	mkdir -p "$raw/$1"
 	watches_windows "$shutter" "$raw/$1" &
 	watcher=$!
@@ -292,6 +312,7 @@ shoot_mac() {
 		[ "$shot" = 1 ] || return 0
 	done
 	tail -n 20 "$raw/$1.log" >&2
+	[ ! -e "$raw/$1.moving" ] || echo "screenshots: the app's window never held still for a picture" >&2
 	return 1
 }
 

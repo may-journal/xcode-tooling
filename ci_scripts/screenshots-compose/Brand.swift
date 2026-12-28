@@ -216,14 +216,86 @@ func drawLockup(_ look: Look, frame: String, shade: Shade, in context: CGContext
   CTLineDraw(look.line(name, step: look.heading, size: size, color: shade.quiet), context)
 }
 
+/// Draws a Mac app's window as the whole screen of a laptop: its lid, and the base it stands on.
+/// macOS gave the capture its own round corners, so nothing here cuts it.
+func drawLaptop(_ shot: CGImage, look: Look, in context: CGContext, layout: Layout) {
+  let (lid, edge) = layout.device()
+  let side = lid.width * Layout.baseSide
+  let deep = lid.width * Layout.baseDepth
+  let base = CGRect(x: lid.minX - side, y: lid.minY - deep, width: lid.width + side * 2, height: deep)
+  drawBase(base, in: context)
+  // A hairline of the lid's metal shows around its black glass.
+  let metal = lid.width * 0.0022
+  context.setFillColor(CGColor(gray: 0.62, alpha: 1))
+  context.addPath(lidShape(lid.insetBy(dx: -metal, dy: -metal), edge * 1.7))
+  context.fillPath()
+  context.setFillColor(look.bezel ?? CGColor(gray: 0, alpha: 1))
+  context.addPath(lidShape(lid, edge * 1.6))
+  context.fillPath()
+  context.draw(shot, in: lid.insetBy(dx: edge, dy: edge))
+}
+
+/// A lid's outline, round at the top and square where it meets the base.
+func lidShape(_ place: CGRect, _ corner: CGFloat) -> CGPath {
+  let path = CGMutablePath()
+  path.move(to: CGPoint(x: place.minX, y: place.minY))
+  path.addArc(
+    tangent1End: CGPoint(x: place.minX, y: place.maxY), tangent2End: CGPoint(x: place.maxX, y: place.maxY),
+    radius: corner)
+  path.addArc(
+    tangent1End: CGPoint(x: place.maxX, y: place.maxY), tangent2End: CGPoint(x: place.maxX, y: place.minY),
+    radius: corner)
+  path.addLine(to: CGPoint(x: place.maxX, y: place.minY))
+  path.closeSubpath()
+  return path
+}
+
+/// Draws a laptop's base from the front, over its shadow, with the dip a thumb opens the lid by.
+func drawBase(_ place: CGRect, in context: CGContext) {
+  let shape = CGMutablePath()
+  let round = place.height * 0.8
+  shape.move(to: CGPoint(x: place.minX, y: place.maxY))
+  shape.addArc(
+    tangent1End: CGPoint(x: place.minX, y: place.minY), tangent2End: CGPoint(x: place.maxX, y: place.minY),
+    radius: round)
+  shape.addArc(
+    tangent1End: CGPoint(x: place.maxX, y: place.minY), tangent2End: CGPoint(x: place.maxX, y: place.maxY),
+    radius: round)
+  shape.addLine(to: CGPoint(x: place.maxX, y: place.maxY))
+  shape.closeSubpath()
+  context.saveGState()
+  context.setShadow(
+    offset: CGSize(width: 0, height: -place.height * 0.5), blur: place.height * 1.2,
+    color: CGColor(gray: 0, alpha: 0.4))
+  context.setFillColor(CGColor(gray: 0.7, alpha: 1))
+  context.addPath(shape)
+  context.fillPath()
+  context.restoreGState()
+  context.saveGState()
+  context.addPath(shape)
+  context.clip()
+  let grays = [0.93, 0.8, 0.52].map { CGColor(gray: $0, alpha: 1) }
+  let space = CGColorSpaceCreateDeviceGray()
+  if let fade = CGGradient(colorsSpace: space, colors: grays as CFArray, locations: [0, 0.55, 1]) {
+    context.drawLinearGradient(
+      fade, start: CGPoint(x: 0, y: place.maxY), end: CGPoint(x: 0, y: place.minY), options: [])
+  }
+  let dip = CGRect(
+    x: place.midX - place.width * 0.065, y: place.maxY - place.height * 0.38, width: place.width * 0.13,
+    height: place.height * 0.76)
+  context.setFillColor(CGColor(gray: 0.66, alpha: 1))
+  context.addPath(rounded(dip, place.height * 0.36))
+  context.fillPath()
+  context.restoreGState()
+}
+
 /// Draws the screen in its device, placed by the layout.
 func drawDevice(_ shot: CGImage, look: Look, shade: Shade, in context: CGContext, layout: Layout) {
   let shape = CGSize(width: shot.width, height: shot.height)
   let (outer, edge) = layout.device()
-  let bezel = layout.bezel ? look.bezel : nil
   // A phone's corners are as round as a site phone's, and a wider device's are tighter.
   let short = min(outer.width, outer.height)
-  let corner = short * (bezel == nil ? 0.06 : shape.height > shape.width * 1.8 ? 44 / 280 : 0.05)
+  let corner = short * (look.bezel == nil ? 0.06 : shape.height > shape.width * 1.8 ? 44 / 280 : 0.05)
   // Two soft shadows fall below the device, each cast by a shape narrower than it.
   for (drop, blur, inset, strength) in [(40.0, 70.0, 30.0, 0.45), (12.0, 24.0, 12.0, 0.3)] {
     let point = short / 280
@@ -231,12 +303,12 @@ func drawDevice(_ shot: CGImage, look: Look, shade: Shade, in context: CGContext
     context.setShadow(
       offset: CGSize(width: 0, height: -drop * point), blur: blur * point,
       color: CGColor(gray: 0, alpha: strength))
-    context.setFillColor(bezel ?? shade.background)
+    context.setFillColor(look.bezel ?? shade.background)
     context.addPath(rounded(outer.insetBy(dx: inset * point, dy: inset * point), corner))
     context.fillPath()
     context.restoreGState()
   }
-  context.setFillColor(bezel ?? shade.background)
+  context.setFillColor(look.bezel ?? shade.background)
   context.addPath(rounded(outer, corner))
   context.fillPath()
   context.addPath(rounded(outer.insetBy(dx: edge, dy: edge), max(corner - edge, 0)))
@@ -289,7 +361,11 @@ func composeBranded(_ shot: CGImage, frame: [String], index: Int, look: Look, la
     context.setFillColor(caret)
     context.fill(CGRect(x: end.x + gap, y: end.y - layout.fontSize * 0.06, width: wide, height: layout.fontSize * 0.72))
   }
-  drawDevice(shot, look: look, shade: shade, in: context, layout: layout)
+  if layout.isWindow {
+    drawLaptop(shot, look: look, in: context, layout: layout)
+  } else {
+    drawDevice(shot, look: look, shade: shade, in: context, layout: layout)
+  }
   guard let image = context.makeImage() else { fail(noImage) }
   return image
 }

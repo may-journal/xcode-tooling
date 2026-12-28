@@ -1,21 +1,23 @@
 package requirements
 
 import (
+	"image/color"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 )
 
-// macStandIn plays every command a Mac capture runs. Its test asks for frame one from window 42,
-// and its screencapture saves the arguments it got, unless SHOTS_REFUSED is set.
+// macStandIn plays every command a Mac capture runs, for frame one from window 42. Its screencapture
+// saves its arguments, unless SHOTS_REFUSED is set, and its first SHOTS_MOVING pictures all differ.
 const macStandIn = `#!/bin/sh
 echo "$(basename "$0") $*" >>"$SHOTS_LOG"
 case "$(basename "$0") $*" in
 screencapture*)
 	[ -z "${SHOTS_REFUSED:-}" ] || exit 1
 	for file in "$@"; do :; done
-	echo "$*" >"$file"
+	taken=$(grep -c '^screencapture' "$SHOTS_LOG")
+	if [ "$taken" -le "${SHOTS_MOVING:-0}" ]; then echo "moving $taken" >"$file"; else echo "$*" >"$file"; fi
 	;;
 *test-without-building*)
 	mkdir -p "$TEST_RUNNER_SCREENSHOT_SHUTTER"
@@ -90,17 +92,37 @@ func Test0017_2(t *testing.T) {
 	}
 }
 
+// laptopConfig is fillConfig as a Mac size, whose capture is the window alone.
+const laptopConfig = `{"tokens": "tokens.css", "background": {"token": "paper"},
+"brand": {"bezel": "#0000FF", "ink": "#00FF00"},
+"sizes": [{"folder": "phone", "platform": "mac", "width": 800, "height": 600, "layout": "fill",
+"capture": {"width": 100, "height": 200}, "screen": {"width": 100, "height": 70}}]}`
+
+// isSilver says whether a pixel has the gray of a laptop's base.
+func isSilver(pixel color.Color) bool {
+	red, green, blue, _ := pixel.RGBA()
+	return red == green && green == blue && red > 0x7800 && red < 0xFA00
+}
+
 func Test0017_3(t *testing.T) {
 	t.Parallel()
-	config := strings.Replace(fillConfig, `"folder": "phone",`, `"folder": "phone", "platform": "mac",`, 1)
-	bare := strings.Replace(fillConfig, `"bezel": "#000000", `, "", 1)
-	window, want := composesDay(t, tokenApp(t), config), composesDay(t, tokenApp(t), bare)
-	for y := 0; y < 600; y++ {
-		for x := 0; x < 800; x++ {
-			if window.At(x, y) != want.At(x, y) {
-				t.Fatalf("pixel %d,%d differs from a brand with no bezel", x, y)
-			}
+	picture := composesDay(t, tokenApp(t), laptopConfig)
+	lid := color.RGBA{B: 255, A: 255}
+	_, bottom := rowsOf(picture, lid, 600)
+	wide := spanOf(picture, bottom, lid)
+	// The window starts 1.4% of the lid's width inside it, and its corner pixel must show.
+	left, edge := (800-wide)/2, wide*14/1000+2
+	if isColor(picture, left+edge, bottom-edge, lid) {
+		t.Error("the lid's color covers the window's corner, want the window whole")
+	}
+	silver := 0
+	for x := 0; x < 800; x++ {
+		if isSilver(picture.At(x, bottom+6)) {
+			silver++
 		}
+	}
+	if silver <= wide {
+		t.Errorf("the base is %d pixels wide under a lid of %d, want it wider", silver, wide)
 	}
 }
 
@@ -110,5 +132,36 @@ func Test0017_4(t *testing.T) {
 	sees(t, out, code, 1, "allow Screen Recording")
 	if tries := strings.Count(calls, "test-without-building"); tries != 1 {
 		t.Errorf("a refused capture tried %d times, want once:\n%s", tries, calls)
+	}
+}
+
+func Test0017_5(t *testing.T) {
+	t.Parallel()
+	first, second := tokenApp(t), tokenApp(t)
+	for _, root := range []string{first, second} {
+		composesDay(t, root, laptopConfig)
+	}
+	read := func(root string) string {
+		file, err := os.ReadFile(filepath.Join(root, "out", "phone", "01-day.png"))
+		mustDo(t, err)
+		return string(file)
+	}
+	if read(first) != read(second) {
+		t.Error("two composes of the same capture differ")
+	}
+}
+
+func Test0017_6(t *testing.T) {
+	t.Parallel()
+	app := macApp(t)
+	out, code, calls := macCapture(t, app, "SHOTS_MOVING=3")
+	sees(t, out, code, 0)
+	shot, err := os.ReadFile(filepath.Join(app, ".build", "screenshots", "phone", "1.png"))
+	mustDo(t, err)
+	if strings.Contains(string(shot), "moving") {
+		t.Errorf("the picture is %q, taken while the window still moved", shot)
+	}
+	if shots := strings.Count(calls, "screencapture "); shots != 6 {
+		t.Errorf("the window was shot %d times, want its three moving pictures and three alike", shots)
 	}
 }
