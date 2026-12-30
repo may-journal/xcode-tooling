@@ -29,6 +29,8 @@
     --glass-rim: #050506;
     --glass-off: #111;
     --island: #000;
+    /* A mask reads only how solid a color is. */
+    --mask-solid: #000;
     --rim: rgb(0 0 0 / 0.16);
     --shadow-thumb: rgb(0 0 0 / 0.14);
     --shadow-near: rgb(0 0 0 / 0.14);
@@ -55,19 +57,26 @@
     --side: max(1.5rem, 5.5vw, calc((100vw - 93.75rem) / 2));
     --view: 100vh;
 
-    /* What stands over what */
-    --under: -1;
-    --over-lines: 1;
-    --over-words: 2;
-    --over-words-too: 3;
-    --over-map: 20;
-    --over-screens: 30;
-    --over-all: 31;
+    /* What stands on each level, from the back to the front */
+    --level-behind: -1;
+    --level-lines: 1;
+    --level-crumbs: 2;
+    --level-stage: 3;
+    --level-sheet: 20;
+    --level-bar: 30;
+    --level-skip: 31;
 
     /* Motion */
     --ease: cubic-bezier(0.32, 0.72, 0, 1);
     --quick: 0.25s;
-    --calm: 0.45s;
+    --slide: 0.4s;
+    --lift: 0.45s;
+    /* One branch comes forward and the rest step back together. */
+    --step-back: 0.35s;
+    /* A screen the reader reaches: its picture appears and rises, and what to tap follows. */
+    --appear: 0.6s;
+    --rise: 0.7s;
+    --speak: 0.5s;
   }
 
   @supports (height: 100dvh) {

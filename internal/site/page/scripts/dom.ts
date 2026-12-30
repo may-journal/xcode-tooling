@@ -1,21 +1,35 @@
 // The page's parts, and what the reader's window asks for.
 
-/** The first match, which the builder always writes. */
-export function need<T extends Element = HTMLElement>(
-  selector: string,
-  from: ParentNode = document
-): T {
-  const found = from.querySelector<T>(selector);
-  if (!found) throw new Error(`the page has no ${selector}`);
+/** A class of element, such as HTMLImageElement. */
+type Kind<T> = new () => T;
+
+function checked<T extends Element>(found: unknown, kind: Kind<T>, selector: string): T {
+  if (!(found instanceof kind)) throw new Error(`the page has no ${kind.name} at ${selector}`);
   return found;
 }
 
-export function all<T extends Element = HTMLElement>(
+/** The first match of one class, which the builder always writes. */
+export const needOf = <T extends Element>(
+  kind: Kind<T>,
   selector: string,
   from: ParentNode = document
-): T[] {
-  return [...from.querySelectorAll<T>(selector)];
-}
+): T => checked(from.querySelector(selector), kind, selector);
+
+export const allOf = <T extends Element>(
+  kind: Kind<T>,
+  selector: string,
+  from: ParentNode = document
+): T[] => [...from.querySelectorAll(selector)].map((found) => checked(found, kind, selector));
+
+export const need = (selector: string, from?: ParentNode): HTMLElement =>
+  needOf(HTMLElement, selector, from);
+
+export const all = (selector: string, from?: ParentNode): HTMLElement[] =>
+  allOf(HTMLElement, selector, from);
+
+/** An element of the page's HTML, or nothing. */
+export const asHtml = (item: unknown): HTMLElement | null =>
+  item instanceof HTMLElement ? item : null;
 
 /** An element with a class, for what only a script can draw. */
 export function make(name: string): HTMLElement {

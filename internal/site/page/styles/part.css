@@ -14,7 +14,7 @@
   }
 
   .part__words {
-    transition: opacity 0.35s;
+    transition: opacity var(--step-back);
   }
 
   /* With one branch in focus, the words step back. */
@@ -59,8 +59,7 @@
       padding-inline: 3.25rem 1.25rem;
     }
 
-    .tree,
-    .part--alone .tree {
+    .tree {
       row-gap: var(--space-6);
       padding-block: 1.625rem var(--space-6);
     }

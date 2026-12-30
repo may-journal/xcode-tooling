@@ -14,7 +14,7 @@
   }
 
   .way .frame {
-    transition: transform var(--calm) var(--ease);
+    transition: transform var(--lift) var(--ease);
   }
 
   .way__tap,

@@ -1,5 +1,5 @@
 // Draws the lines of the map over the screens the style has laid out.
-import { all, make, map, narrow, need, setAll } from './dom.ts';
+import { all, asHtml, make, map, narrow, need, setAll } from './dom.ts';
 import { DOWN, LEFT, betweenScreens, drawn, fromTrunk, outline, stretch } from './geometry.ts';
 import type { Place, Stretch } from './geometry.ts';
 import { NAMES } from './names.ts';
@@ -16,10 +16,7 @@ export const arrivals = new WeakMap<Element, number>();
 
 /** The screen a node hangs from, or null for one in the first row. */
 export function above(node: HTMLElement): HTMLElement | null {
-  return (
-    node.closest('.tree__branches')?.parentElement?.querySelector<HTMLElement>(':scope > .node') ??
-    null
-  );
+  return asHtml(node.closest('.tree__branches')?.parentElement?.querySelector(':scope > .node'));
 }
 
 /** One shape of a drawing, with everything it is drawn by. */

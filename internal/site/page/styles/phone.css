@@ -24,7 +24,7 @@
   .frame--phone::after {
     content: '';
     position: absolute;
-    z-index: var(--under);
+    z-index: var(--level-behind);
     inline-size: calc(var(--glass) * 0.02);
     background: var(--metal);
   }
@@ -35,8 +35,12 @@
     block-size: 17%;
     border-start-start-radius: 2px;
     border-end-start-radius: 2px;
-    -webkit-mask: linear-gradient(var(--island) 40%, transparent 40% 60%, var(--island) 60%);
-    mask: linear-gradient(var(--island) 40%, transparent 40% 60%, var(--island) 60%);
+    -webkit-mask: linear-gradient(
+      var(--mask-solid) 40%,
+      transparent 40% 60%,
+      var(--mask-solid) 60%
+    );
+    mask: linear-gradient(var(--mask-solid) 40%, transparent 40% 60%, var(--mask-solid) 60%);
   }
 
   .frame--phone::after {

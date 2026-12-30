@@ -1,5 +1,5 @@
 // The address names a device, then one of its screens, as in #phone/note.
-import { all, need } from './dom.ts';
+import { all, allOf, needOf } from './dom.ts';
 import { NAMES } from './names.ts';
 
 export interface Address {
@@ -9,10 +9,10 @@ export interface Address {
 }
 
 const switches = new Map(
-  all<HTMLAnchorElement>(NAMES.switch).map((link) => [link.dataset.name ?? '', link])
+  allOf(HTMLAnchorElement, NAMES.switch).map((link) => [link.dataset.name ?? '', link])
 );
 const articles = new Map(all(NAMES.screen).map((article) => [article.id, article]));
-const first = need<HTMLAnchorElement>(NAMES.switch).dataset.name ?? '';
+const first = needOf(HTMLAnchorElement, NAMES.switch).dataset.name ?? '';
 
 /** The page of one screen, by its address without the hash. */
 export function articleAt(address: string): HTMLElement {
@@ -29,7 +29,11 @@ export function onDevice(device: string, screen: string): string | null {
 }
 
 function isWords(value: unknown): value is Record<string, string> {
-  return typeof value === 'object' && value !== null;
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    Object.values(value).every((word) => typeof word === 'string')
+  );
 }
 
 export function readAddress(): Address {

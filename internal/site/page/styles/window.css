@@ -4,14 +4,14 @@
     --round: 0.014;
     --metal-share: 0;
     --black-share: 0;
-    border-radius: max(5px, var(--glass) * var(--round));
-    background: none;
     --rim-width: 1px;
     --near-drop: 0.006;
     --near-blur: 0.02;
     --far-drop: 0.05;
     --far-blur: 0.11;
     --far-shrink: -0.03;
+    border-radius: max(5px, var(--glass) * var(--round));
+    background: none;
   }
 
   .frame--window .frame__edge,

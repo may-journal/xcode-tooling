@@ -1,5 +1,5 @@
 // Loads the pictures a zoom needs in time, and tries again when a small server drops one.
-import { all, need } from './dom.ts';
+import { allOf, needOf } from './dom.ts';
 
 const TRIES = 4;
 const tries = new WeakMap<HTMLImageElement, number>();
@@ -7,7 +7,7 @@ const asked = new Map<string, Promise<void>>();
 
 /** Asks for the large picture of a screen, once. */
 export function readyLarge(article: HTMLElement): Promise<void> {
-  const from = need<HTMLImageElement>('.screen__stage img', article).src;
+  const from = needOf(HTMLImageElement, '.screen__stage img', article).src;
   const before = asked.get(from);
   if (before) return before;
   const large = new Image();
@@ -19,7 +19,7 @@ export function readyLarge(article: HTMLElement): Promise<void> {
 
 /** Shows a small picture that is here already while the large one is on its way. */
 export function standIn(article: HTMLElement, small: HTMLImageElement | null): void {
-  const shown = article.querySelector<HTMLImageElement>('.screen__stage img');
+  const [shown] = allOf(HTMLImageElement, '.screen__stage img', article);
   if (!shown || shown.complete || !small?.complete) return;
   const large = shown.src;
   const show = (): void => {
@@ -48,7 +48,7 @@ function fill(): void {
   const inside: unknown = JSON.parse(held.textContent ?? '{}');
   if (typeof inside !== 'object' || inside === null) return;
   const sources = new Map<string, unknown>(Object.entries(inside));
-  for (const image of all<HTMLImageElement>('img[data-picture]')) {
+  for (const image of allOf(HTMLImageElement, 'img[data-picture]')) {
     const source = sources.get(image.dataset.picture ?? '');
     if (typeof source === 'string') image.src = source;
   }

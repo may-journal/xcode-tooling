@@ -2,7 +2,7 @@
 @layer screen {
   .screen__top {
     position: relative;
-    z-index: var(--over-words);
+    z-index: var(--level-crumbs);
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -43,7 +43,7 @@
 
   .screen__stage {
     position: sticky;
-    z-index: var(--over-words-too);
+    z-index: var(--level-stage);
     inset-block-start: var(--space-2);
     grid-row: 1 / 3;
     align-self: start;

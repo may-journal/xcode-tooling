@@ -1,5 +1,5 @@
 // Draws each line, and then its screen, as the reader reaches it.
-import { all, calm, map } from './dom.ts';
+import { all, asHtml, calm, map } from './dom.ts';
 import { arrivals } from './lines.ts';
 
 const OFF = 'is-off';
@@ -15,8 +15,8 @@ function nameOf(item: HTMLElement): string {
 
 function lineTo(item: HTMLElement): HTMLElement | null {
   const address = item.dataset.screen;
-  if (address === undefined) return item.closest<HTMLElement>('.line');
-  return map.querySelector<HTMLElement>(`.line[data-line="${CSS.escape(address)}"]`);
+  if (address === undefined) return asHtml(item.closest('.line'));
+  return asHtml(map.querySelector(`.line[data-line="${CSS.escape(address)}"]`));
 }
 
 function show(item: HTMLElement): void {

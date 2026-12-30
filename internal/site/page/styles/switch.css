@@ -21,7 +21,7 @@
     background: var(--thumb);
     box-shadow: 0 1px 3px var(--shadow-thumb);
     transform: translateX(calc(100% * var(--chosen, 0)));
-    transition: transform 0.4s var(--ease);
+    transition: transform var(--slide) var(--ease);
   }
 
   .switch__device {

@@ -1,6 +1,6 @@
 // Opens the page of a screen by growing its picture from where it is, and closes it the same way back.
 import { articleAt } from './address.ts';
-import { all, calm, jump, map, need, root } from './dom.ts';
+import { all, allOf, asHtml, calm, jump, map, need, root } from './dom.ts';
 import { branchOf, focusOn } from './focus.ts';
 import { REST, arrive, fadeIn, fadeSheet, lasting, move, settle, shift } from './motion.ts';
 import { NAMES } from './names.ts';
@@ -25,7 +25,7 @@ const partsOf = (article: HTMLElement): HTMLElement[] =>
 
 /** Where a screen is on the map: in the opening, or in its tree. */
 function homeOf(address: string): HTMLElement | null {
-  return map.querySelector<HTMLElement>(`[data-screen="${CSS.escape(address)}"]`);
+  return asHtml(map.querySelector(`[data-screen="${CSS.escape(address)}"]`));
 }
 
 /** The screen that grew leaves its place on the map empty while it is away. */
@@ -37,7 +37,7 @@ function markAway(address: string | null): void {
 /** The picture that was chosen: a way on, or the screen's own place on the map. */
 function sourceOf(address: string): HTMLElement | null {
   if (!open.article) return homeOf(address);
-  return open.article.querySelector<HTMLElement>(`.way[data-screen="${CSS.escape(address)}"]`);
+  return asHtml(open.article.querySelector(`.way[data-screen="${CSS.escape(address)}"]`));
 }
 
 /** The box a picture grows from, if any of it is in the window. */
@@ -107,7 +107,7 @@ function lift(article: HTMLElement, from: DOMRect | null): void {
 
 /** Says whether an address is above the page that is open, so the move goes back. */
 function isAbove(address: string): boolean {
-  const steps = open.article ? all<HTMLAnchorElement>('.crumbs__link', open.article) : [];
+  const steps = open.article ? allOf(HTMLAnchorElement, '.crumbs__link', open.article) : [];
   return steps.some((step) => step.hash === `#${address}`);
 }
 
@@ -120,7 +120,7 @@ export function openScreen(address: string, moved: boolean): void {
     isAbove(address),
   ];
   // Changed my mind on the way back: the same picture turns round from where it is now.
-  const turning = !before && article.classList.contains(NAMES.open) && !sheet.matches('[hidden]');
+  const turning = !before && article.classList.contains(NAMES.open);
   const from = turning ? frameIn(stageOf(article)).getBoundingClientRect() : boxOf(chosen);
   closing += 1;
   clear(article);

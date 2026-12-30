@@ -1,5 +1,5 @@
 // Brings one branch forward while the reader points at it, and sends the others back to pencil.
-import { all, map } from './dom.ts';
+import { all, asHtml, map } from './dom.ts';
 import { above } from './lines.ts';
 import { NAMES } from './names.ts';
 
@@ -48,7 +48,7 @@ export function focusOn(node: HTMLElement | null): void {
 }
 
 const nodeAt = (target: EventTarget | null): HTMLElement | null =>
-  target instanceof Element ? target.closest<HTMLElement>(NAMES.node) : null;
+  target instanceof Element ? asHtml(target.closest(NAMES.node)) : null;
 
 export function startFocus(): void {
   map.addEventListener('pointerover', (event) => {

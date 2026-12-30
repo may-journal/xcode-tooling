@@ -10,7 +10,6 @@
 
   .hero__words {
     padding-inline-start: var(--space-7);
-    transition: opacity 0.35s;
   }
 
   .hero__title {
@@ -36,12 +35,12 @@
 
   .hero__screen {
     display: block;
-    transition: opacity 0.35s;
+    transition: opacity var(--step-back);
   }
 
   .hero__screen .frame {
     --wide: min(var(--hero), 36vw, (var(--view) - 10.25rem) * var(--across) / var(--down));
-    transition: transform var(--calm) var(--ease);
+    transition: transform var(--lift) var(--ease);
   }
 
   .hero__screen.look--low .frame {
@@ -89,7 +88,6 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .hero__words,
     .hero__screen,
     .hero__screen .frame {
       transition: none;

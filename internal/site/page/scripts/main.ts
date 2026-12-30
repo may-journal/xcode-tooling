@@ -2,7 +2,7 @@
 import { articleAt, onDevice, readAddress, takeOver } from './address.ts';
 import type { Address } from './address.ts';
 import { reading, showChosen, startBar } from './bar.ts';
-import { all, calm, jump, map, narrow, need, root } from './dom.ts';
+import { all, allOf, asHtml, calm, jump, map, narrow, need, root } from './dom.ts';
 import { startFocus } from './focus.ts';
 import { drawLines } from './lines.ts';
 import { arrive } from './motion.ts';
@@ -84,12 +84,12 @@ function follow(): void {
 function goUp(event: KeyboardEvent): void {
   const address = openAddress();
   if (event.key !== 'Escape' || address === null || event.defaultPrevented) return;
-  location.hash = all<HTMLAnchorElement>('.crumbs__link', articleAt(address)).at(-1)?.hash ?? '';
+  location.hash = allOf(HTMLAnchorElement, '.crumbs__link', articleAt(address)).at(-1)?.hash ?? '';
 }
 
 /** Asks for a large picture while the pointer is still on its way. */
 function prepare({ target }: Event): void {
-  const chosen = target instanceof Element ? target.closest<HTMLElement>(NAMES.placed) : null;
+  const chosen = target instanceof Element ? asHtml(target.closest(NAMES.placed)) : null;
   if (!chosen || chosen.querySelector('.frame--blank')) return;
   readyLarge(articleAt(chosen.dataset.screen ?? '')).catch(() => undefined);
 }

@@ -11,8 +11,8 @@
   }
 
   .line__layer--ink {
-    z-index: var(--over-lines);
-    transition: opacity 0.35s;
+    z-index: var(--level-lines);
+    transition: opacity var(--step-back);
   }
 
   /* The room a trunk stands in, which says when the reader reaches it */

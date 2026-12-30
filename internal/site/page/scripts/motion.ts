@@ -1,7 +1,8 @@
 // The moves of the page. Each changes only a transform or an opacity, and can be cut short.
-import { calm } from './dom.ts';
+import { calm, root } from './dom.ts';
 
-const EASE = 'cubic-bezier(0.32, 0.72, 0, 1)';
+/** The style's own curve, so that both move alike. */
+const EASE = getComputedStyle(root).getPropertyValue('--ease').trim();
 const SHORT = 160;
 /** The transform of an item where the style puts it. */
 export const REST = 'translate(0)';
