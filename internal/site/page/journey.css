@@ -161,9 +161,9 @@ a {
 .switch i {
   position: absolute;
   z-index: 0;
-  top: 2px;
-  bottom: 2px;
-  left: 2px;
+  inset-block-start: 2px;
+  inset-block-end: 2px;
+  inset-inline-start: 2px;
   width: calc((100% - 4px) / var(--count));
   border-radius: 7px;
   background: var(--thumb);
@@ -188,7 +188,7 @@ a {
 .tabs {
   display: flex;
   gap: 24px;
-  margin-right: auto;
+  margin-inline-end: auto;
   font-size: 0.875rem;
 }
 .tabs[hidden] {
@@ -204,7 +204,7 @@ a {
 .parts {
   display: flex;
   gap: 4px;
-  margin-left: auto;
+  margin-inline-start: auto;
   transition:
     opacity 0.25s,
     visibility 0.25s;
@@ -279,8 +279,8 @@ a {
 .phone .glass::after {
   content: '';
   position: absolute;
-  top: 1.65%;
-  left: 50%;
+  inset-block-start: 1.65%;
+  inset-inline-start: 50%;
   width: 30.5%;
   height: 4.2%;
   border-radius: 99px;
@@ -296,18 +296,20 @@ a {
   background: var(--metal);
 }
 .phone::before {
-  left: calc(var(--w) * -0.008);
-  top: 20%;
+  inset-inline-start: calc(var(--w) * -0.008);
+  inset-block-start: 20%;
   height: 17%;
-  border-radius: 2px 0 0 2px;
+  border-start-start-radius: 2px;
+  border-end-start-radius: 2px;
   -webkit-mask: linear-gradient(#000 40%, transparent 40% 60%, #000 60%);
   mask: linear-gradient(#000 40%, transparent 40% 60%, #000 60%);
 }
 .phone::after {
-  right: calc(var(--w) * -0.008);
-  top: 25%;
+  inset-inline-end: calc(var(--w) * -0.008);
+  inset-block-start: 25%;
   height: 12%;
-  border-radius: 0 2px 2px 0;
+  border-start-end-radius: 2px;
+  border-end-end-radius: 2px;
 }
 .fold-closed {
   --round: 0.075;
@@ -318,9 +320,9 @@ a {
   content: '';
   position: absolute;
   z-index: -1;
-  top: 4%;
-  bottom: 4%;
-  left: calc(var(--w) * -0.012);
+  inset-block-start: 4%;
+  inset-block-end: 4%;
+  inset-inline-start: calc(var(--w) * -0.012);
   width: calc(var(--w) * 0.03);
   border-radius: calc(var(--w) * 0.012);
   background: var(--hinge);
@@ -351,8 +353,8 @@ a {
 .tablet .black::before {
   content: '';
   position: absolute;
-  top: calc(var(--w) * 0.011);
-  left: 50%;
+  inset-block-start: calc(var(--w) * 0.011);
+  inset-inline-start: 50%;
   width: calc(var(--w) * 0.006);
   height: calc(var(--w) * 0.006);
   border-radius: 50%;
@@ -424,7 +426,7 @@ a {
 .map {
   position: relative;
   overflow: clip;
-  padding-bottom: 140px;
+  padding-block-end: 140px;
 }
 .hero {
   display: grid;
@@ -435,7 +437,7 @@ a {
   padding: calc(var(--bar) + 24px) var(--side) 48px;
 }
 .hero > div {
-  padding-left: 48px;
+  padding-inline-start: 48px;
 }
 .hero h1 {
   font-size: clamp(3.25rem, 6.6vw, 6.5rem);
@@ -444,10 +446,10 @@ a {
 }
 .hero p {
   max-width: 21em;
-  margin-top: 52px;
+  margin-block-start: 52px;
 }
 .hero p + p {
-  margin-top: 14px;
+  margin-block-start: 14px;
   color: var(--text);
   font-weight: 600;
 }
@@ -458,7 +460,8 @@ a {
 /* The map */
 .part {
   position: relative;
-  padding: 110px var(--side) 0 calc(var(--side) + 48px);
+  padding-block: 110px 0;
+  padding-inline: calc(var(--side) + 48px) var(--side);
 }
 .part h2 {
   font-size: clamp(2.375rem, 4.4vw, 4rem);
@@ -467,11 +470,11 @@ a {
 }
 .part header p {
   max-width: 32em;
-  margin-top: 14px;
+  margin-block-start: 14px;
 }
 .tree {
   position: relative;
-  margin-top: 28px;
+  margin-block-start: 28px;
 }
 .node {
   position: absolute;
@@ -497,7 +500,7 @@ a {
 }
 .node b {
   display: block;
-  margin-top: 18px;
+  margin-block-start: 18px;
   font-size: 1.0625rem;
   line-height: 1.24;
   font-weight: 600;
@@ -633,7 +636,7 @@ a {
   inset: 0;
   overflow: hidden auto;
   overscroll-behavior: contain;
-  padding-top: var(--bar);
+  padding-block-start: var(--bar);
 }
 .shade {
   position: fixed;
@@ -646,9 +649,9 @@ a {
 }
 .view.leaving {
   position: absolute;
-  top: var(--bar);
-  right: 0;
-  left: 0;
+  inset-block-start: var(--bar);
+  inset-inline-end: 0;
+  inset-inline-start: 0;
   pointer-events: none;
 }
 .crumbs {
@@ -715,14 +718,14 @@ a {
   align-self: start;
   position: sticky;
   z-index: var(--over-crumbs);
-  top: 8px;
+  inset-block-start: 8px;
 }
 .stage .frame {
   --w: min(var(--alone), (100vh - 188px) / var(--tall));
   transform-origin: 0 0;
 }
 .words {
-  padding-top: 28px;
+  padding-block-start: 28px;
 }
 .words h1 {
   font-size: clamp(2.5rem, 4.7vw, 4.25rem);
@@ -731,15 +734,15 @@ a {
 }
 .words p {
   max-width: 30em;
-  margin-top: 16px;
+  margin-block-start: 16px;
 }
 .words .requirement {
-  margin-top: 10px;
+  margin-block-start: 10px;
   font-size: 0.875rem;
   letter-spacing: -0.01em;
 }
 .on-from {
-  padding-top: 44px;
+  padding-block-start: 44px;
 }
 .on-from h2 {
   font-size: 1.5rem;
@@ -749,7 +752,7 @@ a {
   display: grid;
   grid-template-columns: repeat(auto-fill, var(--way));
   gap: 40px 32px;
-  margin-top: 24px;
+  margin-block-start: 24px;
 }
 .way {
   display: block;
@@ -767,10 +770,10 @@ a {
   text-wrap: balance;
 }
 .way b {
-  margin-top: 16px;
+  margin-block-start: 16px;
 }
 .way span.to {
-  margin-top: 3px;
+  margin-block-start: 3px;
   color: var(--quiet);
   font-size: 0.875rem;
   font-weight: 400;
@@ -820,20 +823,20 @@ a {
   .hero {
     display: block;
     min-height: 0;
-    padding-top: calc(var(--bar) + 32px);
+    padding-block-start: calc(var(--bar) + 32px);
   }
   .hero > div {
-    padding-left: 0;
+    padding-inline-start: 0;
   }
   .hero h1 {
     font-size: 3.125rem;
   }
   .hero p {
-    margin-top: 16px;
+    margin-block-start: 16px;
     font-size: 1.1875rem;
   }
   .hero p + p {
-    margin-top: 8px;
+    margin-block-start: 8px;
   }
   .hero .node {
     margin: 40px auto 0;
@@ -842,7 +845,8 @@ a {
     --w: var(--hero);
   }
   .part {
-    padding: 88px 20px 0 52px;
+    padding-block: 88px 0;
+    padding-inline: 52px 20px;
   }
   .part header p {
     font-size: 1.1875rem;
@@ -864,19 +868,19 @@ a {
   }
   .tree .node .beside {
     align-self: start;
-    margin-top: 34px;
+    margin-block-start: 34px;
   }
   .beside b {
     margin: 4px 0 0;
     font-size: 1.1875rem;
-    text-align: left;
+    text-align: start;
   }
   .beside .tap {
     position: static;
     display: block;
   }
   .low .tree .node .beside {
-    margin-top: 14px;
+    margin-block-start: 14px;
   }
   .crumbs {
     min-height: 56px;
@@ -886,7 +890,7 @@ a {
   }
   .look > .stage {
     position: relative;
-    top: 0;
+    inset-block-start: 0;
     margin: 28px 0 0;
   }
   .stage .frame {
@@ -894,7 +898,7 @@ a {
     margin: 0 auto;
   }
   .words {
-    padding-top: 40px;
+    padding-block-start: 40px;
   }
   .words p {
     font-size: 1.1875rem;
