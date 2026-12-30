@@ -69,6 +69,7 @@
     "finditer",
     "fullmatch",
     "isdir",
+    "importmap",
     "isinstance",
     "listdir",
     "lstrip",
@@ -80,6 +81,13 @@
     "screencapture",
     "shutil",
     "splitext",
-    "splitlines"
+    "splitlines",
+    "gohtml",
+    "kittest",
+    "xlink",
+    "gotmpl",
+    "cqmin",
+    "cqmax",
+    "rcap"
   ]
 }
