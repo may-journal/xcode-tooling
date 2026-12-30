@@ -70,17 +70,20 @@ func Subject(selector []Token) []Token {
 func IsCombinator(t Token) bool { return t.Kind == Space || t.IsAny(">", "+", "~") }
 
 // Negated parts what a selector asks for from what its :not() rules out.
-func Negated(selector []Token) (asked, ruledOut []Token) {
+func Negated(selector []Token) (asked, ruledOut []Token) { return Part(selector, "not(") }
+
+// Part takes each call of one function out of a selector, and gives what is left and what was taken.
+func Part(selector []Token, function string) (left, taken []Token) {
 	depth := 0
 	for _, t := range selector {
-		if depth == 0 && !t.Is("not(") {
-			asked = append(asked, t)
+		if depth == 0 && !t.Is(function) {
+			left = append(left, t)
 			continue
 		}
-		ruledOut = append(ruledOut, t)
+		taken = append(taken, t)
 		depth += step(t)
 	}
-	return asked, ruledOut
+	return left, taken
 }
 
 // HasState reports whether a selector names one of the pseudo-classes, written without a colon.

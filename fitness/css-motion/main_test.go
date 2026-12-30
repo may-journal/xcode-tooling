@@ -23,6 +23,11 @@ func Test0024_5(t *testing.T) {
 		{Name: "every element in another file", Files: map[string]string{"a.css": slide, "b.css": calm + "{ * { transition-duration: 0.01ms !important } }"}},
 		{Name: "a token that reduce sets back", Files: map[string]string{"a.css": ":root { --fast: .2s; --ease: ease-out }\n" + calm + "{ :root { --fast: 0s } }\n.a { transition: transform var(--ease) var(--fast) }"}},
 		{Name: "a token with time only where welcome", Files: map[string]string{"a.css": ":root { --fast: 0s } @media (prefers-reduced-motion: no-preference) { :root { --fast: .2s } }\n.a { animation: spin var(--fast) }"}},
+		{Name: "a list under reduce", Files: map[string]string{"a.css": ".a, .c .b { transition: top 1s }\n" + calm + "{ :is(.a, .c .b) { transition: none } }\n:where(.d, .e) { animation: spin 1s }\n" + calm + "{ :where(.d), .e { animation: none } }"}},
+		{Name: "a broader selector that wins", Files: map[string]string{"a.css": "p.a { animation: spin 1s }\nhtml { scroll-behavior: smooth }\n" + calm + "{ .a { animation: none !important } * { scroll-behavior: auto !important } }"}},
+		{Name: "a list too light to win", Files: map[string]string{"a.css": slide + calm + "{ :where(.a, .b) { transition: none } }"}, Want: []string{"a.css:1: transition" + fix}},
+		{Name: "a broader selector too light to win", Files: map[string]string{"a.css": "p.a { transition: top 1s }\n" + calm + "{ .a { transition: none } }"}, Want: []string{"a.css:1: transition" + fix}},
+		{Name: "a list that leaves one out", Files: map[string]string{"a.css": ":is(.a, .b) { transition: top 1s }\n" + calm + "{ :is(.a, .c) { transition: none } }"}, Want: []string{"a.css:1: transition" + fix}},
 		{Name: "each kind", Files: map[string]string{"a.css": ".a {\ntransition: top 1s;\nanimation: spin 1s;\nanimation-timeline: scroll();\nscroll-behavior: smooth;\ntransition-duration: 20ms }"}, Want: []string{
 			"a.css:2: transition" + fix, "a.css:3: animation" + fix, "a.css:4: animation-timeline" + fix,
 			"a.css:5: scroll-behavior" + fix, "a.css:6: transition-duration" + fix}},

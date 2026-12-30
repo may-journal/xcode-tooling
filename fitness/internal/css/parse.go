@@ -36,6 +36,8 @@ type Decl struct {
 	Important bool
 	Line      int
 	In        *Rule
+	// place grows through the file, since a line may hold two declarations.
+	place int
 }
 
 // Find makes a finding on a line of this file.
@@ -114,7 +116,7 @@ func (p *parser) statement(owner *Rule) error {
 		owner.add(head, head[0].Line)
 		return nil
 	}
-	owner.declare(head)
+	owner.declare(head, -len(p.rest))
 	return nil
 }
 
@@ -195,12 +197,12 @@ func (r *Rule) add(head []Token, line int) *Rule {
 }
 
 // declare adds a declaration. Text without a colon is none, and a browser drops it too.
-func (r *Rule) declare(head []Token) {
+func (r *Rule) declare(head []Token, place int) {
 	name, value, found := Cut(head, ":")
 	if !found || len(name) != 1 {
 		return
 	}
-	decl := Decl{Name: name[0].Text, Line: name[0].Line, In: r}
+	decl := Decl{Name: name[0].Text, Line: name[0].Line, In: r, place: place}
 	if !decl.IsCustom() {
 		decl.Name = strings.ToLower(decl.Name)
 	}

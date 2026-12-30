@@ -31,10 +31,12 @@ stylesheets in the repo
       1. WHEN a commit runs `css-focus-outline`
          1. THEN the commit fails unless a focus rule that wins draws something visible
          2. THEN a focus rule for a list in `:is()` counts for each selector in it
+         3. THEN a parent that shows the focus of a field counts too
 5. Stops motion on request
    1. GIVEN Owner has a stylesheet with motion that nothing turns off
       1. WHEN a commit runs `css-motion`
          1. THEN the commit fails at that line
+         2. THEN a broader reduce rule that wins lets it pass
 6. Follows the direction of the text
    1. GIVEN Owner has a stylesheet with a left margin
       1. WHEN a commit runs `css-logical-properties`

@@ -1,19 +1,16 @@
 package main
 
 import (
-	"regexp"
 	"slices"
-	"strings"
 
 	"github.com/may-journal/xcode-tooling/fitness/internal/css"
 )
 
 // site is what the stylesheets of one page say about motion.
 type site struct {
-	layers []string
 	// calmer holds each declaration under reduce, and stops those of them that turn motion off.
 	calmer []placed
-	stops  []placed
+	stops  []css.Placed
 	// tokens holds the values of each custom property.
 	tokens map[string][]placed
 }
@@ -26,7 +23,7 @@ type placed struct {
 
 // gather reads the stylesheets that share a layer order with a file, which are those of its page.
 func gather(file *css.File) *site {
-	s := &site{layers: file.PageLayers(), tokens: map[string][]placed{}}
+	s := &site{tokens: map[string][]placed{}}
 	for _, other := range file.Page() {
 		s.read(other)
 	}
@@ -39,7 +36,7 @@ func gather(file *css.File) *site {
 func (s *site) halt(ends func(css.Decl) bool) {
 	for _, decl := range s.calmer {
 		if ends(decl.Decl) {
-			s.stops = append(s.stops, decl)
+			s.stops = append(s.stops, decl.file.Place(decl.Decl)...)
 		}
 	}
 }
@@ -60,53 +57,22 @@ func (s *site) read(file *css.File) {
 // isStopped reports whether, for a person who asked for less, the stops win over a declaration
 // on every element it styles.
 func (s *site) isStopped(decl placed) bool {
-	selectors := decl.In.Selectors()
-	for _, selector := range selectors {
-		if !slices.ContainsFunc(s.stops, func(stop placed) bool { return s.wins(stop, decl, selector) }) {
-			return false
-		}
-	}
-	return len(selectors) > 0
-}
-
-// wins follows the cascade: first !important, then the layer, then the selector, then the place.
-func (s *site) wins(stop, decl placed, selector []css.Token) bool {
-	if kindOf(stop.Decl) != kindOf(decl.Decl) || !covers(stop.In, selector) {
-		return false
-	}
-	if ahead := css.Ahead(stop.Decl, decl.Decl, s.layers); ahead != 0 {
-		return ahead > 0
-	}
-	return isSame(stop.In, selector) && isLater(stop, decl)
-}
-
-// isLater reports whether a stop comes after a declaration. Two files load in an order that no
-// stylesheet states, so there it counts as later.
-func isLater(stop, decl placed) bool { return stop.file != decl.file || stop.Line >= decl.Line }
-
-// covers reports whether a rule reaches every element of a selector, by the same selector or by *.
-func covers(rule *css.Rule, selector []css.Token) bool {
-	return isSame(rule, selector) || hasSelector(rule, everything(selector)...)
-}
-
-func isSame(rule *css.Rule, selector []css.Token) bool {
-	return hasSelector(rule, css.Spelled(selector))
-}
-
-func hasSelector(rule *css.Rule, spelled ...string) bool {
-	return slices.ContainsFunc(rule.Selectors(), func(one []css.Token) bool {
-		return slices.Contains(spelled, css.Spelled(one))
+	all := decl.file.Place(decl.Decl)
+	return len(all) > 0 && !slices.ContainsFunc(all, func(one css.Placed) bool {
+		return !slices.ContainsFunc(s.stops, func(stop css.Placed) bool {
+			return kindOf(stop.Decl) == kindOf(one.Decl) && covers(stop, one) && stop.WinsOver(one)
+		})
 	})
 }
 
-var pseudoElement = regexp.MustCompile(`::[\w-]+|:(?:before|after)\b`)
+// covers reports whether a stop reaches every element of a selector. A * leaves out ::before.
+func covers(stop, one css.Placed) bool {
+	broad, narrow := lastOf(stop.Selector), lastOf(one.Selector)
+	return css.PartOf(broad.Own) == css.PartOf(narrow.Own) &&
+		broad.Covers(narrow, func(simple []css.Token) bool { return css.PseudoElement(simple) != "" })
+}
 
-// everything lists the selectors that match all a selector does. A * leaves out ::before.
-func everything(selector []css.Token) []string {
-	pseudo := pseudoElement.FindString(css.Text(css.Subject(selector)))
-	if pseudo == "" {
-		return []string{"*"}
-	}
-	name := strings.TrimLeft(pseudo, ":")
-	return []string{"*::" + name, "::" + name, "*:" + name, ":" + name}
+func lastOf(selector []css.Token) css.Element {
+	elements := css.Elements(selector)
+	return elements[len(elements)-1]
 }

@@ -21,7 +21,18 @@ func Test0024_4(t *testing.T) {
 		{Name: "a :where() that is too light", Files: map[string]string{"a.css": "button { outline: 0 }\n:where(a, button:focus-visible) { outline: 3px solid }"}, Want: []string{"a.css:1: button" + lost}},
 		{Name: "an :is() as heavy as its heaviest", Files: map[string]string{"a.css": ":is(#a, button) { outline: 0 }\nbutton:focus-visible, #a:focus-visible { outline: 3px solid }"}, Want: []string{"a.css:1: :is(#a, button)" + lost}},
 		{Name: "a list that leaves one out", Files: map[string]string{"a.css": ":is(a, button) { outline: 0 }\n:is(a, p):focus-visible { outline: 3px solid }"}, Want: []string{"a.css:1: :is(a, button)" + lost}},
-		{Name: "bare rules", Files: map[string]string{"a.css": "* { outline: 0 }\n.button { outline: none; box-shadow: 0 1px 3px }\n.button.wide:focus-visible { outline: 3px solid }"}, Want: []string{"a.css:1: *" + lost, "a.css:2: .button" + lost}},
+		{Name: "a ring on the parent of a field", Files: map[string]string{
+			"reset.css": "input, textarea.wide, select:focus { outline: none }", "field.css": ".field:focus-within { border-color: var(--ink) }"}},
+		{Name: "a ring on the parent that has the field", Files: map[string]string{
+			"a.css": "input { outline: 0 }\n.box { outline: 0 }\nlabel:has(.icon):has(> :is(input, .box):focus-visible) .ring { box-shadow: 0 0 0 3px }"}},
+		{Name: "a ring on the parent of a class", Files: map[string]string{"a.css": ".text { outline: 0 }\n.field:has(input:focus-visible) { outline: 3px solid }"}},
+		{Name: "a ring on the parent of what is no field", Files: map[string]string{"a.css": "* { outline: 0 }\nbutton.x { outline: 0 }\na { outline: 0 }\n.field:focus-within { outline: 3px solid }"}, Want: []string{
+			"a.css:1: *" + lost, "a.css:2: button.x" + lost, "a.css:3: a" + lost}},
+		{Name: "a ring in another file than the class", Files: map[string]string{"a.css": ".text { outline: 0 }", "b.css": ".field:focus-within { outline: 3px solid }"}, Want: []string{"a.css:1: .text" + lost}},
+		{Name: "a ring that does not show", Files: map[string]string{"a.css": "input { outline: 0 }\n.field:focus-within { outline: 3px solid transparent; box-shadow: none; color: red }"}, Want: []string{"a.css:1: input" + lost}},
+		{Name: "a ring for another field", Files: map[string]string{"a.css": "input { outline: 0 }\n.field:has(select:focus-visible) { outline: 3px solid }\n.menu:not(:focus-within) { outline: 3px solid }"}, Want: []string{"a.css:1: input" + lost}},
+		{Name: "a field that loses its outline while its parent has it", Files: map[string]string{"a.css": ".field:has(:focus-visible) input { outline: 0 }"}, Want: []string{"a.css:1: .field:has(:focus-visible) input" + lost}},
+		{Name: "bare rules", Files: map[string]string{"a.css": "* { outline: 0 }\n.before { outline: none; box-shadow: 0 1px 3px }\n.before.wide:focus-visible { outline: 3px solid }"}, Want: []string{"a.css:1: *" + lost, "a.css:2: .before" + lost}},
 		{Name: "a bare rule that wins by weight, place or force", Files: map[string]string{
 			"a.css": ":focus-visible { outline: 3px solid }\n.a { outline: 0 }\n.b .c { outline: 0 }\nb { outline: 0 !important }",
 		}, Want: []string{"a.css:2: .a" + lost, "a.css:3: .b .c" + lost, "a.css:4: b" + lost}},
@@ -32,6 +43,7 @@ func Test0024_4(t *testing.T) {
 		{Name: "focus that leaves it to focus-visible", Files: map[string]string{"a.css": ":focus { outline: none }\n:focus-visible { outline: 3px solid }\n.a:focus:not(:focus-visible) { outline: none }"}},
 		{Name: "none", Files: map[string]string{"a.css": ".a:focus,\n.b:hover {\n  outline: none;\n}"}, Want: []string{"a.css:3: .a:focus" + lost, "a.css:3: .b:hover" + lost}},
 		{Name: "no width", Files: map[string]string{"a.css": ".a:focus-visible { outline-width: 0px }"}, Want: []string{"a.css:1: .a:focus-visible" + lost}},
+		{Name: "two rules on one line", Files: map[string]string{"a.css": ".a { outline: 0 } .a:focus { outline: 3px solid } .b:focus { outline: 3px solid } .b:focus { outline: 0 }"}, Want: []string{"a.css:1: .b:focus" + lost}},
 		{Name: "an outline drawn first and then removed", Files: map[string]string{"a.css": ".a:focus { outline: 3px solid; outline-style: none }"}, Want: []string{"a.css:1: .a:focus" + lost}},
 		{Name: "a replacement that does not show", Files: map[string]string{"a.css": ".a:focus { outline: 0; border: 0; box-shadow: none; background: transparent; border-radius: 4px }"}, Want: []string{"a.css:1: .a:focus" + lost}},
 		{Name: "an outline that a stronger rule removes", Files: map[string]string{"a.css": ":focus-visible { outline: 3px solid }\nh1:focus-visible { outline: none }"}, Want: []string{"a.css:2: h1:focus-visible" + lost}},

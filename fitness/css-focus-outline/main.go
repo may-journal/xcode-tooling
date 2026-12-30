@@ -2,6 +2,13 @@
 //
 // A person who uses a keyboard finds their place by the outline. Without one, they cannot tell which
 // button a key press will push. A rule without :focus removes it too, unless a focus rule wins.
+//
+// A parent may draw the outline of a field, through :focus-within or :has(:focus-visible). No stylesheet
+// says which parent holds which field. For an input, a textarea or a select, the check takes any such
+// parent on the page. For a class it takes one in the same file, though the class may be on no field.
+//
+// In .a, #b { &:focus-visible {} }, a browser gives both selectors the weight of #b. The check weighs
+// each on its own, so it may fail a rule that wins.
 package main
 
 import (
@@ -17,9 +24,10 @@ func main() { kit.Main(rule) }
 
 func judge(file *css.File) []kit.Finding {
 	var found []kit.Finding
-	drawn := drawings(file)
+	page := visible(file)
+	shown := signs{drawings(page), rings(page)}
 	for _, rule := range file.Rules() {
-		for _, selector := range lost(file, rule, drawn) {
+		for _, selector := range lost(file, rule, shown) {
 			found = append(found, file.Find(removal(rule.Decls).Line, css.Spelled(selector)+" loses its focus outline and shows nothing in its place",
 				"delete this, or draw an outline, border, background or box-shadow in a :focus-visible rule that wins over it"))
 		}
@@ -28,17 +36,28 @@ func judge(file *css.File) []kit.Finding {
 }
 
 // lost lists the selectors of a rule that show no focus because of it.
-func lost(file *css.File, rule *css.Rule, drawn []drawing) [][]css.Token {
+func lost(file *css.File, rule *css.Rule, shown signs) [][]css.Token {
 	removed := removal(rule.Decls)
 	if removed == nil {
 		return nil
 	}
 	return slices.DeleteFunc(rule.Selectors(), func(selector []css.Token) bool {
 		return !slices.ContainsFunc(css.Expand(selector), func(one []css.Token) bool {
-			gone := placed{*removed, file, one, css.WeightOf(selector)}
-			return takesFocus(one) && !slices.ContainsFunc(drawn, func(d drawing) bool { return d.replaces(gone) })
+			gone := css.Placed{Decl: *removed, File: file, Selector: one, Weight: css.WeightOf(selector)}
+			return takesFocus(one) && !shown.replace(gone)
 		})
 	})
+}
+
+// signs is all that shows a person where the focus is.
+type signs struct {
+	drawn []drawing
+	rings []ring
+}
+
+func (s signs) replace(removed css.Placed) bool {
+	return slices.ContainsFunc(s.drawn, func(d drawing) bool { return d.replaces(removed) }) ||
+		slices.ContainsFunc(s.rings, func(r ring) bool { return r.replaces(removed) })
 }
 
 // removal is the declaration that leaves a rule with no outline, or nil. The last one counts.
@@ -76,21 +95,18 @@ func takesFocus(selector []css.Token) bool {
 	elements := css.Elements(selector)
 	last := elements[len(elements)-1]
 	around, _ := css.Negated(last.Before)
-	return !css.HasState(around, focusStates...) && mayFocus(last.Own)
+	return !hasFocus(around) && mayFocus(last.Own)
 }
 
-var focusStates = []string{"focus", "focus-visible"}
+// hasFocus reports whether a selector asks for focus on the element itself, and not on one inside it.
+func hasFocus(selector []css.Token) bool {
+	own, _ := css.Part(selector, "has(")
+	return css.HasState(own, "focus", "focus-visible")
+}
 
 // mayFocus reports whether one element of a selector may show focus. A disabled control never does,
 // nor does a pseudo-element.
 func mayFocus(own []css.Token) bool {
 	asked, ruledOut := css.Negated(own)
-	return !css.HasState(ruledOut, focusStates...) && !css.HasState(asked, "disabled") && !isPart(own)
-}
-
-// isPart reports whether a selector for one element names a pseudo-element of it.
-func isPart(own []css.Token) bool { return slices.ContainsFunc(css.Simples(own), isPseudoElement) }
-
-func isPseudoElement(simple []css.Token) bool {
-	return len(simple) > 1 && simple[0].Is(":") && simple[1].IsAny(":", "before", "after")
+	return !hasFocus(ruledOut) && !css.HasState(asked, "disabled") && css.PartOf(own) == ""
 }
