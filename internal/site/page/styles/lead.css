@@ -1,0 +1,15 @@
+/* The paragraph under a title */
+@layer base {
+  .lead {
+    color: var(--quiet);
+    font-size: var(--text-lead);
+    line-height: 1.38;
+    letter-spacing: -0.012em;
+  }
+
+  @media (width < 47.5rem) {
+    .lead {
+      font-size: 1.1875rem;
+    }
+  }
+}

@@ -56,6 +56,18 @@ func asksNearby(t *testing.T, page string) {
 	}
 }
 
+// holdsEveryStyle fails the test when a component's style file is not in the style of the map.
+func holdsEveryStyle(t *testing.T, style string) {
+	t.Helper()
+	files, err := filepath.Glob("../internal/site/page/styles/*.css")
+	mustDo(t, err)
+	for _, file := range files {
+		body, err := os.ReadFile(file)
+		mustDo(t, err)
+		holds(t, "the style", style, string(body))
+	}
+}
+
 func Test0018_1(t *testing.T) {
 	t.Parallel()
 	app := pebbles(t)
@@ -82,6 +94,7 @@ func Test0018_2(t *testing.T) {
 		holds(t, "the page", page, "<title>The Pebbles journey</title>")
 		holds(t, "the page with no script run", page, "<h1", `id="phone/note"`, `href="#phone/note"`, "Tap a note", "Click the gear", "what to click for the next.")
 		holds(t, "the style", readsText(t, app, "out/map/journey.css"), "#b4532a", "#f0a27c")
+		holdsEveryStyle(t, readsText(t, app, "out/map/journey.css"))
 		asksNearby(t, page)
 		for _, picture := range []string{"phone/large/note.jpg", "phone/small/note.jpg", "computer/large/list.jpg"} {
 			if _, err := os.Stat(filepath.Join(app, "out", "map", "img", picture)); err != nil {

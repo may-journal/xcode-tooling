@@ -1,0 +1,83 @@
+/* How wide the glass of each device gets: in the opening, on its own page, as a way on and on the map. */
+@layer frame {
+  .look--phone {
+    --edge: 1.076;
+    --hero: 22.5rem;
+    --alone: 21.875rem;
+    --way: 10.25rem;
+    --least: 9.125rem;
+    --share: 0.138;
+  }
+
+  .look--fold-closed {
+    --edge: 1.068;
+    --hero: 30rem;
+    --alone: 27.5rem;
+    --way: 11rem;
+    --least: 9.5rem;
+    --share: 0.15;
+  }
+
+  .look--fold-open {
+    --edge: 1.044;
+    --hero: 37.5rem;
+    --alone: 36.25rem;
+    --way: 14.5rem;
+    --least: 9.5rem;
+    --share: 0.172;
+  }
+
+  .look--tablet {
+    --edge: 1.068;
+    --hero: 33.75rem;
+    --alone: 30rem;
+    --way: 11.25rem;
+    --least: 9.5rem;
+    --share: 0.166;
+  }
+
+  .look--window {
+    --edge: 1;
+    --hero: 40rem;
+    --alone: 40rem;
+    --way: 15.625rem;
+    --least: 9.5rem;
+    --share: 0.178;
+  }
+
+  /* The same on a narrow screen */
+  .look--phone {
+    --narrow-hero: 14.375rem;
+    --narrow-alone: 16rem;
+    --narrow-way: 9.375rem;
+    --narrow-map: 7.375rem;
+  }
+
+  .look--fold-closed {
+    --narrow-hero: 16.875rem;
+    --narrow-alone: 18.75rem;
+    --narrow-way: 9.5rem;
+    --narrow-map: 8.5rem;
+  }
+
+  .look--fold-open {
+    --narrow-hero: 20.3125rem;
+    --narrow-alone: 20.3125rem;
+    --narrow-way: 9.625rem;
+    --narrow-map: 9.875rem;
+  }
+
+  .look--tablet {
+    --narrow-hero: 18.125rem;
+    --narrow-alone: 18.75rem;
+    --narrow-way: 9.5rem;
+    --narrow-map: 8.75rem;
+  }
+
+  .look--window {
+    --narrow-hero: 20.625rem;
+    --narrow-alone: 21.125rem;
+    --narrow-way: 9.75rem;
+    --narrow-map: 10.25rem;
+  }
+}

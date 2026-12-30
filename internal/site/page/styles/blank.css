@@ -1,0 +1,38 @@
+/* A screen with no picture yet is only a pencil outline. */
+@layer frame {
+  .frame--blank {
+    --line: 1.5px;
+    padding: 0;
+    border: var(--line) solid var(--pencil);
+    background: var(--paper);
+    box-shadow: none;
+  }
+
+  .frame--blank::before,
+  .frame--blank::after,
+  .frame--blank .frame__edge::before,
+  .frame--blank .frame__glass::after {
+    display: none;
+  }
+
+  .frame--blank .frame__edge {
+    padding: calc(var(--glass) * (var(--black-share) + var(--metal-share)) - var(--line));
+    background: var(--paper);
+  }
+
+  .frame--blank .frame__glass {
+    display: grid;
+    place-items: center;
+    inline-size: auto;
+    background: var(--blank);
+  }
+
+  .frame__words {
+    padding: 8%;
+    color: var(--quiet);
+    font-size: var(--text-small);
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+    text-align: center;
+  }
+}

@@ -1,0 +1,149 @@
+/* One screen on the map, with what to tap over it and its title under it */
+@layer map {
+  .node {
+    /* Many branches side by side make each one smaller, so none stands over the next. */
+    --room: calc((100cqi - 8px * var(--span)) / (var(--span) + 1) / var(--edge));
+    --wide: min(max(var(--least), var(--share) * 100cqi), var(--room));
+    --outer: calc(var(--wide) * var(--edge));
+    --pitch: min((100cqi - var(--outer)) / max(var(--span), 1), var(--outer) * 1.72);
+    --along: calc(var(--column) * var(--pitch));
+    position: relative;
+    grid-row: calc(var(--depth) + 1);
+    grid-column: 1;
+    display: block;
+    inline-size: var(--outer);
+    margin-inline-start: var(--along);
+    transition: opacity 0.35s;
+  }
+
+  .node__picture {
+    display: block;
+    transition:
+      opacity 0.6s,
+      translate 0.7s var(--ease);
+  }
+
+  .node .frame {
+    margin-inline: auto;
+    transition: transform var(--calm) var(--ease);
+  }
+
+  .node__words {
+    display: block;
+  }
+
+  .node__title {
+    display: block;
+    margin-block-start: 1.125rem;
+    font-weight: 600;
+    line-height: 1.24;
+    letter-spacing: -0.018em;
+    text-align: center;
+    text-wrap: balance;
+    transition:
+      opacity 0.6s,
+      translate 0.7s var(--ease);
+  }
+
+  /* What to tap is against the line, over the screen it leads to. */
+  .node__tap {
+    position: absolute;
+    inset-block-end: calc(100% + var(--space-5));
+    inset-inline-start: calc(var(--outer) / 2 + 0.9375rem);
+    inline-size: max-content;
+    max-inline-size: min(
+      11.875rem,
+      var(--pitch) - 2.125rem,
+      max(5.25rem, 100cqi - var(--along) - var(--outer) / 2 + 0.5rem)
+    );
+    font-size: var(--text-small);
+    line-height: 1.29;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+    transition: opacity 0.5s 0.1s;
+  }
+
+  /* A screen the reader has not reached yet */
+  .node.is-off .node__picture,
+  .node.is-off .node__title {
+    opacity: 0;
+    translate: 0 1.125rem;
+  }
+
+  .node.is-off .node__tap {
+    opacity: 0;
+  }
+
+  /* The screen that grew into its own page leaves its place empty. */
+  .is-away .frame {
+    visibility: hidden;
+  }
+
+  /* With one branch in focus, the others step back. */
+  .has-focus [data-screen]:not(.is-on) {
+    opacity: 0.22;
+  }
+
+  .has-focus .is-on .node__tap {
+    color: var(--ink);
+  }
+
+  @media (hover: hover) {
+    .node:hover .frame {
+      transform: translateY(-6px);
+    }
+  }
+
+  /* A narrow screen shows the tree as an outline, with the words beside each picture. */
+  @media (width < 47.5rem) {
+    .node {
+      --wide: var(--narrow-map);
+      grid-row: auto;
+      display: grid;
+      grid-template-columns: var(--outer) minmax(0, 1fr);
+      gap: 0 1.125rem;
+      align-items: start;
+      inline-size: auto;
+      margin-inline-start: calc(var(--depth) * 1.625rem);
+    }
+
+    .node .frame {
+      margin-inline: 0;
+    }
+
+    .node__words {
+      margin-block-start: 2.125rem;
+    }
+
+    .look--low .node__words {
+      margin-block-start: 0.875rem;
+    }
+
+    .node__tap {
+      position: static;
+      display: block;
+      inline-size: auto;
+      max-inline-size: none;
+    }
+
+    .node__title {
+      margin-block-start: var(--space-1);
+      font-size: 1.1875rem;
+      text-align: start;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .node,
+    .node .frame,
+    .node__picture,
+    .node__title,
+    .node__tap {
+      transition: none;
+    }
+
+    .node:hover .frame {
+      transform: none;
+    }
+  }
+}

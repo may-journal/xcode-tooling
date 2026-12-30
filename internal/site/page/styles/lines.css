@@ -1,0 +1,115 @@
+/* The lines are a pencil under an ink. Each stretch is uncovered by sliding, and is never drawn again. */
+@layer lines {
+  .lines,
+  .line__layer {
+    position: absolute;
+    inset: 0;
+  }
+
+  .lines {
+    pointer-events: none;
+  }
+
+  .line__layer--ink {
+    z-index: var(--over-lines);
+    transition: opacity 0.35s;
+  }
+
+  /* The room a trunk stands in, which says when the reader reaches it */
+  .line__mark {
+    position: absolute;
+    inset-block-start: var(--from);
+    inline-size: 1px;
+    block-size: var(--reach);
+  }
+
+  .stretch {
+    position: absolute;
+    inset-inline-start: var(--x);
+    inset-block-start: var(--y);
+    inline-size: var(--w);
+    block-size: var(--h);
+    overflow: hidden;
+    transition: transform var(--time) linear var(--late);
+  }
+
+  .stretch__drawing {
+    transition: transform var(--time) linear var(--late);
+  }
+
+  .stretch__path {
+    fill: none;
+    stroke: var(--pencil);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .stretch__dot {
+    fill: var(--pencil);
+  }
+
+  .line__layer--ink .stretch__path {
+    stroke: var(--ink);
+    stroke-width: 3;
+  }
+
+  .line__layer--ink .stretch__dot {
+    fill: var(--ink);
+  }
+
+  /* A covered stretch and its drawing slide opposite ways, so the drawing itself never moves. */
+  .is-off .stretch--down {
+    transform: translateY(-100%);
+  }
+
+  .is-off .stretch--down .stretch__drawing {
+    transform: translateY(100%);
+  }
+
+  .is-off .stretch--right {
+    transform: translateX(-100%);
+  }
+
+  .is-off .stretch--right .stretch__drawing {
+    transform: translateX(100%);
+  }
+
+  .is-off .stretch--left {
+    transform: translateX(100%);
+  }
+
+  .is-off .stretch--left .stretch__drawing {
+    transform: translateX(-100%);
+  }
+
+  .has-focus .line__layer--ink:not(.is-on) {
+    opacity: 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .line__layer--ink,
+    .stretch,
+    .stretch__drawing {
+      transition: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .stretch__path {
+      stroke: GrayText;
+    }
+
+    .stretch__dot {
+      fill: GrayText;
+    }
+
+    .line__layer--ink .stretch__path {
+      stroke: CanvasText;
+    }
+
+    .line__layer--ink .stretch__dot {
+      fill: CanvasText;
+    }
+  }
+}

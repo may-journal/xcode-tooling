@@ -1,0 +1,49 @@
+/* A phone, with its island and its buttons */
+@layer frame {
+  .frame--phone {
+    --round: 0.15;
+    --metal-share: 0.011;
+    --black-share: 0.027;
+  }
+
+  /* The island */
+  .frame--phone .frame__glass::after {
+    content: '';
+    position: absolute;
+    inset-block-start: 1.65%;
+    inset-inline-start: 50%;
+    inline-size: 30.5%;
+    block-size: 4.2%;
+    border-radius: 99px;
+    background: var(--island);
+    transform: translateX(-50%);
+  }
+
+  /* The buttons on both sides */
+  .frame--phone::before,
+  .frame--phone::after {
+    content: '';
+    position: absolute;
+    z-index: var(--under);
+    inline-size: calc(var(--glass) * 0.02);
+    background: var(--metal);
+  }
+
+  .frame--phone::before {
+    inset-inline-start: calc(var(--glass) * -0.008);
+    inset-block-start: 20%;
+    block-size: 17%;
+    border-start-start-radius: 2px;
+    border-end-start-radius: 2px;
+    -webkit-mask: linear-gradient(var(--island) 40%, transparent 40% 60%, var(--island) 60%);
+    mask: linear-gradient(var(--island) 40%, transparent 40% 60%, var(--island) 60%);
+  }
+
+  .frame--phone::after {
+    inset-inline-end: calc(var(--glass) * -0.008);
+    inset-block-start: 25%;
+    block-size: 12%;
+    border-start-end-radius: 2px;
+    border-end-end-radius: 2px;
+  }
+}

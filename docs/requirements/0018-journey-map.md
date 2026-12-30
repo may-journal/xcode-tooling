@@ -23,12 +23,13 @@ screens the app has
    1. GIVEN Owner has an app on two devices
       1. WHEN the app runs `journey.sh` for its map
          1. THEN each device shows its screens in its own words
-         2. THEN every address in the map is relative
+         2. THEN every address is relative
          3. THEN each screen opens without script
+         4. THEN its style holds every component
       2. WHEN Owner names a file for one page
          1. THEN that file holds the whole map
 3. Names every fault in the config
-   1. GIVEN Owner has an app that already has its pages
+   1. GIVEN Owner has an app with its pages
       1. WHEN its config leads to a screen that does not exist
          1. THEN the run fails naming that screen
          2. THEN the pages stay as they were
