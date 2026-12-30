@@ -24,6 +24,12 @@ func Test0025_2(t *testing.T) {
 		map.set('color', 'red')`
 	kittest.Table(t, rule, []kittest.Case{
 		{Name: "custom properties, reads and words", Files: map[string]string{"a.ts": good}},
+		{Name: "calls and brackets that hold nothing", Files: map[string]string{
+			"a.ts": "rows().entries()\nf(rows().entries()).x\n((f())()).x()", "b.ts": "f(g(h()).x", "c.ts": ").x\n(", "d.ts": "()).x", "e.ts": "f()[", "f.ts": "(([)).x = (]",
+		}},
+		{Name: "a style beside empty calls", Files: map[string]string{"a.ts": "(rows()[0].style).top = rows().size()\n((find().style)).top = x"}, Want: []string{
+			"a.ts:1: style.top" + ending, "a.ts:2: style.top" + ending,
+		}},
 		{Name: "each way to write a style", Files: map[string]string{"a.ts": "el.style.color = 'red'\nel.style.cssText += x\nel!.style['color'] = x\nel['style'][name] = x\n(el as HTMLElement)?.style\n  .top = x\n(el.style as any).zoom = 1\nel.style = 'top: 0'"}, Want: []string{
 			"a.ts:1: style.color" + ending, "a.ts:2: style.cssText" + ending, "a.ts:3: style.color" + ending, "a.ts:4: style" + ending,
 			"a.ts:6: style.top" + ending, "a.ts:7: style.zoom" + ending, "a.ts:8: this string" + ending,

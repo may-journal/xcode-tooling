@@ -20,8 +20,15 @@ func (c *Code) open(end int) int {
 	return -1
 }
 
-// Inner is the last token of the value in round brackets that end at the token. A type it is cast to is left out.
-func (c *Code) Inner(end int) int { return c.End(c.open(end) + 1) }
+// Inner is the last token of the value in round brackets that end at the token, without a type it is cast to.
+// It is -1 when the brackets hold nothing, as in a call, so each step inward ends before the last.
+func (c *Code) Inner(end int) int {
+	start := c.open(end) + 1
+	if start == 0 || start == end {
+		return -1
+	}
+	return c.End(start)
+}
 
 // End is the last token of the value that starts at the token: a name with each property and call after it.
 func (c *Code) End(start int) int {

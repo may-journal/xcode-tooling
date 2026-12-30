@@ -20,6 +20,7 @@ func Test0025_1(t *testing.T) {
 		Object.assign(box, { title: 'innerHTML' })
 		el.append(document.createElement('b'))`
 	kittest.Table(t, rule, []kittest.Case{
+		{Name: "calls and brackets that hold nothing", Files: map[string]string{"a.ts": "rows().entries()\nf(g(h()).x", "b.ts": ").x\n(", "c.ts": "f()[", "d.ts": "Object.assign().x()"}},
 		{Name: "words in comments, strings and reads", Files: map[string]string{"a.ts": good, "a.html": "<script>a.innerHTML = 1</script>", "b.js": "a.innerHTML = 1"}},
 		{Name: "each way to write a property", Files: map[string]string{"a.ts": "el.innerHTML = x\nel!.outerHTML += `<b>${x}</b>`\nel?.['innerHTML'] ??= ''\n(el as HTMLElement)\n  .innerHTML = x\nframe.srcdoc = x\nObject.assign(el, { id: 'a',\n 'innerHTML': x }, { outerHTML })"}, Want: []string{
 			"a.ts:1: innerHTML" + ending, "a.ts:2: outerHTML" + ending, "a.ts:3: innerHTML" + ending, "a.ts:5: innerHTML" + ending,
