@@ -26,16 +26,24 @@ func set(list string) map[string]bool {
 var (
 	shells = set("sh bash zsh dash ksh")
 	// keywords stand before a command.
-	keywords = set("if then else elif do while until ! { time")
+	keywords = set("if then else elif do while until ! {")
 	// starters run the command that follows them and their options.
-	starters = set("env exec command sudo nohup nice timeout xargs xcrun caffeinate arch stdbuf")
-	// looks are the options that only find a command.
-	looks = set("-v -V -f -find --find")
-	// pairs are the options that take a value of their own.
-	pairs = set("-u -g -n -I -P -L --sdk -sdk --toolchain")
+	starters = map[string]starter{
+		"env": {pairs: set("-u -C -P --unset --chdir")}, "exec": {pairs: set("-a")}, "command": {looks: set("-v -V")},
+		"sudo":  {pairs: set("-u -g -h -p -C -r -t -T -U -D -R --user --group --host --prompt --chdir")},
+		"nohup": {}, "nice": {pairs: set("-n")}, "timeout": {pairs: set("-s -k --signal --kill-after")},
+		"xargs":      {pairs: set("-n -I -P -L -s -d -a -E -R -J -S")},
+		"xcrun":      {pairs: set("--sdk -sdk --toolchain -toolchain"), looks: set("-f -find --find")},
+		"caffeinate": {pairs: set("-t -w")}, "arch": {pairs: set("-arch -d -e")}, "stdbuf": {pairs: set("-i -o -e")},
+		"time": {pairs: set("-f -o")},
+	}
 	// executes are the options of find that start a command.
 	executes = set("-exec -execdir -ok -okdir")
 )
+
+// starter is a command that runs another. Its pairs are the options that take a value of their own, and its
+// looks those that only find a command.
+type starter struct{ pairs, looks map[string]bool }
 
 func base(path string) string { return path[strings.LastIndexByte(path, '/')+1:] }
 
@@ -139,11 +147,12 @@ func joined(words []word) string {
 func program(words []word) []word {
 	for len(words) > 0 {
 		text := words[0].text
+		starts, isStarter := starters[base(text)]
 		switch {
 		case keywords[text], assignment.MatchString(text):
 			words = words[1:]
-		case starters[base(text)]:
-			words = options(words[1:])
+		case isStarter:
+			words = starts.options(words[1:])
 		default:
 			return words
 		}
@@ -152,13 +161,13 @@ func program(words []word) []word {
 }
 
 // options drops a starter's own words, and every word when it only looks for a command.
-func options(words []word) []word {
+func (s starter) options(words []word) []word {
 	for len(words) > 0 {
 		text := words[0].text
 		switch {
-		case looks[text]:
+		case s.looks[text]:
 			return nil
-		case pairs[text]:
+		case s.pairs[text]:
 			words = words[min(2, len(words)):]
 		case strings.HasPrefix(text, "-"), number.MatchString(text):
 			words = words[1:]

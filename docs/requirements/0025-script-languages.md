@@ -38,14 +38,17 @@ scripts in the repo
       1. WHEN a commit runs `no-python`
          1. THEN the commit fails at that line
          2. THEN a script that only prints the word passes
+         3. THEN the options before the word hide nothing
 6. Finds Python in a workflow
    1. GIVEN Owner has a workflow with a step that runs `python3`
       1. WHEN a commit runs `no-python`
          1. THEN the commit fails at that line
+         2. THEN a comment beside a key hides no step
 7. Reads TypeScript as code
    1. GIVEN Owner has a script with a quote inside a regular expression
       1. WHEN a commit runs a TypeScript check
          1. THEN the code after that quote is still judged
+         2. THEN the code after a division is still judged
 8. Reads elements as text
    1. GIVEN Owner has a TSX file with an apostrophe in an element
       1. WHEN a commit runs a TypeScript check

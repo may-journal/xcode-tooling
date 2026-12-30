@@ -16,7 +16,9 @@ const (
 
 var (
 	feature = regexp.MustCompile(`\( ?prefers-reduced-motion ?(?:: ?(reduce|no-preference) ?)?\)`)
-	filler  = regexp.MustCompile(`\b(?:screen|all|only|and|not)\b|[() ]`)
+	// asked is the question with a not that wraps it alone.
+	asked  = regexp.MustCompile(`(?:not ?)?` + feature.String())
+	filler = regexp.MustCompile(`\b(?:screen|all|only|and)\b|[() ]`)
 )
 
 // isUnder reports whether a rule applies under one answer. Every query of a list must welcome motion,
@@ -36,19 +38,19 @@ func isUnder(rule *css.Rule, answer string) bool {
 
 func isReduce(query []css.Token) bool {
 	text := strings.ToLower(css.Text(query))
-	return answerOf(text) == reduce && filler.ReplaceAllString(feature.ReplaceAllString(text, ""), "") == ""
+	return answerOf(text) == reduce && filler.ReplaceAllString(asked.ReplaceAllString(text, ""), "") == ""
 }
 
 // answerOf is the answer one query waits for, or "" when it applies under both.
 func answerOf(query string) string {
-	query = strings.ToLower(query)
-	match := feature.FindStringSubmatch(query)
-	if match == nil || strings.Contains(query, " or ") {
+	query, isNegated := strings.CutPrefix(strings.ToLower(query), "not ")
+	at := feature.FindStringIndex(query)
+	if at == nil || strings.Contains(query, " or ") {
 		return ""
 	}
-	isWelcome := match[1] == welcome
-	if strings.HasPrefix(query, "not ") {
-		isWelcome = !isWelcome
+	isWelcome := strings.Contains(query[at[0]:at[1]], welcome)
+	for _, isFlipped := range []bool{isNegated, strings.HasSuffix(strings.TrimSpace(query[:at[0]]), "not")} {
+		isWelcome = isWelcome != isFlipped
 	}
 	if isWelcome {
 		return welcome

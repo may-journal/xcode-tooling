@@ -56,6 +56,9 @@ var commands = map[string]string{
 	"in old quotes":       "true\na=`python3 x`",
 	"with settings":       "true\nA=1 B='2 3' env -u C D=4 python3 x",
 	"behind starters":     "true\nexec xcrun --sdk macosx python3 x",
+	"behind sudo":         "true\nsudo -n python3 x",
+	"under a name":        "true\nexec -a job python3 x",
+	"with a clock":        "true\ntime -p python3 x",
 	"for each file":       "true\nfind . -name x -exec python3 {} +",
 	"through xargs":       "true\nls | xargs -0 -n 1 python3",
 	"in another shell":    "true\nbash -euc 'cd a; python3 x'",
@@ -89,6 +92,7 @@ func Test0025_6(t *testing.T) {
 	const file = ".github/workflows/a.yml"
 	kittest.Table(t, rule, []kittest.Case{
 		{Name: "a workflow that only talks about it", Files: workflow("on: push\njobs:\n  a:\n    steps:\n      - name: python3 x\n        run: echo \"${{ 'python3' }}\" # python3\n      - run: |\n          echo 'shell: python'\n      - with:\n          text: |\n            run: python3 x\n        uses: actions/checkout@v5\n")},
+		{Name: "steps under a key with a comment or an anchor", Files: workflow("jobs: # every job\n  a: &one\n    steps: &two # all\n      - run: &three python3 x\n"), Want: []string{file + ":4" + runsIt}},
 		{Name: "a workflow that runs it", Files: workflow("jobs:\n  a:\n    steps:\n      - run: python3 x\n      - name: b\n        run: |\n          cd a\n\n          python3 y\n        shell: bash\n      - uses: actions/setup-python@v6\n      - shell: python\n        run: print(1)\n      - \"run\": >-\n          true &&\n          python z\n"), Want: []string{
 			file + ":4" + runsIt, file + ":9" + runsIt, file + ":11: this step installs Python; write it in Swift or Go",
 			file + ":12: Python reads this step; write it in Swift or Go", file + ":16" + runsIt,

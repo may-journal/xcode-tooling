@@ -9,7 +9,9 @@ var (
 	// entry is a key of a workflow with its value, after any dashes of a list.
 	entry = regexp.MustCompile(`^([ \t]*(?:-[ \t]+)*)["']?([\w.-]+)["']?:(?:[ \t]+(.*))?$`)
 	// scalar is the mark that starts a block of text on the next line.
-	scalar     = regexp.MustCompile(`^[|>][-+0-9]*[ \t]*(?:#.*)?$`)
+	scalar = regexp.MustCompile(`^[|>][-+0-9]*[ \t]*(?:#.*)?$`)
+	// aside is what may stand before a value: an anchor, and then a comment in place of any value.
+	aside      = regexp.MustCompile(`^(?:&\S+(?:[ \t]+|$))?(?:#.*)?`)
 	expression = regexp.MustCompile(`\$\{\{.*?\}\}`)
 )
 
@@ -23,8 +25,9 @@ func inWorkflow(text string) []note {
 			continue
 		}
 		end := blockEnd(lines, i, len(parts[1]))
-		found = append(found, inEntry(parts[2], parts[3], lines[i+1:end], i+1)...)
-		if parts[3] != "" {
+		value := aside.ReplaceAllString(parts[3], "")
+		found = append(found, inEntry(parts[2], value, lines[i+1:end], i+1)...)
+		if value != "" {
 			i = end - 1
 		}
 	}

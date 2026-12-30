@@ -2,6 +2,7 @@ package page
 
 import (
 	"html"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -150,15 +151,11 @@ func isSilent(inner string) bool {
 	return strings.HasPrefix(inner, "/*") || isAssignment(inner)
 }
 
+// assignment is one variable, or the two of a range, and then its value.
+var assignment = regexp.MustCompile(`^\$\w*(?:\s*,\s*\$\w+)?\s*:?=`)
+
 // isAssignment reports whether an action only sets a variable.
-func isAssignment(inner string) bool {
-	if !strings.HasPrefix(inner, "$") {
-		return false
-	}
-	_, rest, _ := strings.Cut(inner, " ")
-	rest = strings.TrimSpace(rest)
-	return strings.HasPrefix(rest, ":=") || strings.HasPrefix(rest, "= ")
-}
+func isAssignment(inner string) bool { return assignment.MatchString(inner) }
 
 // Printed is the text a value shows, trimmed. An action that prints stays as it is
 // written, and so does a value whose branches print, since only one of them will.

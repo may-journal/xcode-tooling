@@ -62,14 +62,16 @@ func isTravel(part []css.Token) bool {
 	return !slices.ContainsFunc(css.Top(part), func(t css.Token) bool { return t.IsAny(fades...) })
 }
 
-// travels reports whether the properties a rule names for its transition may move something.
+// travels reports whether the properties a rule names for its transition may move something. The last
+// declaration that names any decides.
 func travels(rule *css.Rule) bool {
+	mayMove := true
 	for _, decl := range rule.Decls {
-		if decl.Name == "transition-property" {
-			return slices.ContainsFunc(css.Split(decl.Value), isTravel)
+		if name := plain(decl); name == "transition-property" || name == "transition" {
+			mayMove = !css.Has(css.Top(decl.Value), "none") && slices.ContainsFunc(css.Split(decl.Value), isTravel)
 		}
 	}
-	return true
+	return mayMove
 }
 
 var fades = []string{

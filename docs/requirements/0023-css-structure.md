@@ -45,6 +45,7 @@ stylesheets in the repo
       1. WHEN a commit runs `css-cascade-layers`
          1. THEN the commit fails at the first such rule
          2. THEN layers without one declared order fail too
+         3. THEN a page in a folder of its own keeps its own order
 8. Keeps files short
    1. GIVEN Owner has a stylesheet of over 200 lines
       1. WHEN a commit runs `css-short-files`

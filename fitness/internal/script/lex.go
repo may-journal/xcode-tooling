@@ -224,13 +224,24 @@ func (l *lexer) isWord(at int, set map[string]bool) bool {
 func isDot(t Token) bool { return t.Kind == Mark && (t.Value == "." || t.Value == "?.") }
 
 // followsValue reports whether a value ends here, so that a slash divides it and a < compares it.
-func (l *lexer) followsValue() bool {
-	last := len(l.tokens) - 1
-	if last < 0 {
+func (l *lexer) followsValue() bool { return l.endsValue(len(l.tokens) - 1) }
+
+// endsValue reports whether the token at a place ends a value. After one, ++ and -- are part of it.
+func (l *lexer) endsValue(at int) bool {
+	for at >= 0 && l.tokens[at].isStep() {
+		at--
+	}
+	if at < 0 {
 		return false
 	}
-	if t := l.tokens[last]; t.Kind == Mark {
-		return t.Value == "]" || t.Value == ")" && !l.closedCondition
+	if t := l.tokens[at]; t.Kind == Mark {
+		return l.closesValue(t.Value)
 	}
-	return !l.isWord(last, beforeValue)
+	return !l.isWord(at, beforeValue)
+}
+
+func (t Token) isStep() bool { return t.Kind == Mark && (t.Value == "++" || t.Value == "--") }
+
+func (l *lexer) closesValue(mark string) bool {
+	return mark == "]" || mark == ")" && !l.closedCondition
 }

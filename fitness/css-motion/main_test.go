@@ -17,6 +17,8 @@ func Test0024_5(t *testing.T) {
 		{Name: "motion where it is welcome", Files: map[string]string{"a.css": "@media (hover) and (prefers-reduced-motion: no-preference) { .a { transition: all 1s; animation: spin 1s } html { scroll-behavior: smooth } }\n@media not (prefers-reduced-motion: reduce) { .b { transition: top 1s } }\n.c { @media (prefers-reduced-motion:no-preference) { transition: top 1s } }"}},
 		{Name: "no motion", Files: map[string]string{"a.css": ".a { transition: none; animation: none; scroll-behavior: auto; transition-delay: 1s; transition-duration: 0s; animation: inherit }\n.b { transition: visibility 0s 1s, top 0s 1s }"}},
 		{Name: "a fade", Files: map[string]string{"a.css": ".a { transition: opacity .3s, background-color .3s var(--ease) }\n.b { transition-property: color; transition-duration: 1s }"}},
+		{Name: "a fade named in the shorthand", Files: map[string]string{"a.css": ".a { transition: opacity; transition-duration: 1s }\n.b { transition: none; transition-duration: 1s }"}},
+		{Name: "a query that turns the question around", Files: map[string]string{"a.css": slide + "@media screen and (not (prefers-reduced-motion: no-preference)) { .a { transition: none } }\n@media screen and (not (prefers-reduced-motion: reduce)) { .b { transition: top 1s } }"}},
 		{Name: "the same selector under reduce", Files: map[string]string{"a.css": slide + calm + "{ .a { transition: none } }\n.b { animation: spin 1s; " + calm + "{ animation: none } }"}},
 		{Name: "a fade in its place", Files: map[string]string{"a.css": slide + calm + "{ .a { transition: opacity .3s } }"}},
 		{Name: "every element in a later layer", Files: map[string]string{"a.css": layers + "@layer calm { " + calm + "{ *, *::before { transition: none } } }"}},
@@ -31,6 +33,8 @@ func Test0024_5(t *testing.T) {
 		{Name: "each kind", Files: map[string]string{"a.css": ".a {\ntransition: top 1s;\nanimation: spin 1s;\nanimation-timeline: scroll();\nscroll-behavior: smooth;\ntransition-duration: 20ms }"}, Want: []string{
 			"a.css:2: transition" + fix, "a.css:3: animation" + fix, "a.css:4: animation-timeline" + fix,
 			"a.css:5: scroll-behavior" + fix, "a.css:6: transition-duration" + fix}},
+		{Name: "a stop for the wrong people", Files: map[string]string{"a.css": slide + "@media screen and (not (prefers-reduced-motion: reduce)) { .a { transition: none } }"}, Want: []string{"a.css:1: transition" + fix}},
+		{Name: "a fade that a later line replaces", Files: map[string]string{"a.css": ".a { transition: opacity; transition-property: top; transition-duration: 1s }"}, Want: []string{"a.css:1: transition-duration" + fix}},
 		{Name: "all that may move", Files: map[string]string{"a.css": ".a { transition: .3s }\n.b { transition: opacity 1s, top 1s }"}, Want: []string{"a.css:1: transition" + fix, "a.css:2: transition" + fix}},
 		{Name: "a query that asks something else too", Files: map[string]string{"a.css": "@media (prefers-reduced-motion: no-preference), print { " + slide + "}\n.b { transition: top 1s }\n@media (prefers-reduced-motion: reduce) and (hover) { .b { transition: none } }"}, Want: []string{
 			"a.css:1: transition" + fix, "a.css:3: transition" + fix}},

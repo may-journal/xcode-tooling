@@ -24,6 +24,7 @@ func spelled(text string, isJSX bool) string {
 func Test0025_7(t *testing.T) {
 	for name, c := range map[string]struct{ text, want string }{
 		"division":               {"a / b / c[0] / (d) / 2 / 'x'", "a / b / c [ 0 ] / ( d ) / 2 / [x]"},
+		"division after a step":  {"i++ / 2; (a)-- / 3; x = ++/[']/.y", "i ++ / 2 ; ( a ) -- / 3 ; x = ++ /[']/ . y"},
 		"a pattern":              {"x = /['\"/]\\/`/g; return /'/", "x = /['\"/]\\/`/g ; return /'/"},
 		"a pattern by a bracket": {"if (a) /'/.test(b); } /'/.test(c)", "if ( a ) /'/ . test ( b ) ; } /'/ . test ( c )"},
 		"a property as keyword":  {"a.return / b / c", "a . return / b / c"},
