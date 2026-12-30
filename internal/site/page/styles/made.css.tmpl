@@ -1,48 +1,52 @@
 /* What this app's own devices, screens and ink decide. */
 {{- with .Ink}}{{if .Light}}
-:root {
-  --ink: {{.Light}};
-}
-
-@media (prefers-color-scheme: dark) {
+@layer tokens {
   :root {
-    --ink: {{.Dark}};
+    --ink: {{.Light}};
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ink: {{.Dark}};
+    }
   }
 }
 {{end}}{{end}}
-:root {
-  --devices: {{len .Devices}};
-}
+@layer devices {
+  :root {
+    --devices: {{len .Devices}};
+  }
 
-/* One device shows at a time: the one the script chose, or without script the one in the address. */
+  /* One device shows at a time: the one the script chose, or without script the one in the address. */
 {{- range $at, $one := .Devices}}
-:root[data-shown="{{.Name}}"],
-:root:not([data-shown]):has([id="{{.Name}}"]:target, [id^="{{.Name}}/"]:target) {
-  --chosen: {{$at}};
-}
+  :root[data-shown="{{.Name}}"],
+  :root:not([data-shown]):has([id="{{.Name}}"]:target, [id^="{{.Name}}/"]:target) {
+    --chosen: {{$at}};
+  }
 
-:root[data-shown="{{.Name}}"] [data-device]:not([data-device="{{.Name}}"]),
-:root:not([data-shown]):has([id="{{.Name}}"]:target, [id^="{{.Name}}/"]:target) [data-device]:not([data-device="{{.Name}}"]) {
-  display: none;
-}
+  :root[data-shown="{{.Name}}"] [data-device]:not([data-device="{{.Name}}"]),
+  :root:not([data-shown]):has([id="{{.Name}}"]:target, [id^="{{.Name}}/"]:target) [data-device]:not([data-device="{{.Name}}"]) {
+    display: none;
+  }
 {{if eq $at 0}}
-:root:not([data-shown]):not(:has([data-device]:target, [data-device] :target, .screen:target)) [data-device]:not([data-device="{{.Name}}"]) {
-  display: none;
-}
+  :root:not([data-shown]):not(:has([data-device]:target, [data-device] :target, .screen:target)) [data-device]:not([data-device="{{.Name}}"]) {
+    display: none;
+  }
 {{end}}{{end}}
 {{- range .Sizes}}
-.{{.Size}} {
-  --across: {{.Width}};
-  --down: {{.Height}};
-}
+  .{{.Size}} {
+    --across: {{.Width}};
+    --down: {{.Height}};
+  }
 {{if .Slim}}
-.node .{{.Size}},
-.way .{{.Size}} {
-  --slim: 0.68;
-}
+  .node .{{.Size}},
+  .way .{{.Size}} {
+    --slim: 0.68;
+  }
 {{end}}{{end}}
 {{- range .Numbers}}
-.{{.Class}} {
-  --{{.Name}}: {{.Value}};
+  .{{.Class}} {
+    --{{.Name}}: {{.Value}};
+  }
+{{end -}}
 }
-{{end}}
