@@ -84,6 +84,10 @@
     "splitlines",
     "gohtml",
     "kittest",
-    "xlink"
+    "xlink",
+    "gotmpl",
+    "cqmin",
+    "cqmax",
+    "rcap"
   ]
 }

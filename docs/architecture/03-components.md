@@ -76,7 +76,7 @@ Numbers on nodes and letters on arrows match the callout table.
 | 10  | `ci_scripts/line-coverage.sh` merges the coverage scope's profiles from a result bundle and prints line coverage. | A sandboxed app's own profile is never read, per [0015](../requirements/0015-line-coverage.md). |
 | 11  | `ci_scripts/icon.sh` runs `ci_scripts/build_icon.py` to rewrite an Icon Composer bundle's `icon.json` from its layers. | One icon script for every app, per [0016](../requirements/0016-icon-build.md). |
 | 12  | This repo's own checks, from `fitness`. | Fitness Runner builds them and runs them on each commit. |
-| 13  | One folder for each check, and `fitness/internal` for what they share. | One rule for each check, per [0019](../requirements/0019-local-checks.md), [0020](../requirements/0020-html-reader.md), [0021](../requirements/0021-html-page.md) and [0022](../requirements/0022-html-elements.md). |
+| 13  | One folder for each check, and `fitness/internal` for what they share. | One rule for each check, per [0019](../requirements/0019-local-checks.md), [0020](../requirements/0020-html-reader.md), [0021](../requirements/0021-html-page.md), [0022](../requirements/0022-html-elements.md), [0023](../requirements/0023-css-structure.md) and [0024](../requirements/0024-css-values.md). |
 | A   | Downloads XcodeGen unless that version is installed. | A fresh cloud machine has none. |
 | B   | Runs a lane through the app's lane file. | The app's Appfile and Gymfile name it. |
 | C   | Reads and starts runs with the team's key. | No lane uploads. |

@@ -50,7 +50,7 @@ flowchart TB
     owner --> coverage
     icon(9 Build the app icon from its layers<br/>Req 0016):::action
     owner --> icon
-    checks[(10 A commit runs the web checks<br/>Req 0019, 0020, 0021, 0022)]:::system
+    checks[(10 A commit runs the web checks<br/>Req 0019, 0020, 0021, 0022, 0023, 0024)]:::system
     owner --> checks
 
     classDef persona fill:#eef2ff,stroke:#6366f1,color:#312e81,stroke-width:2px
@@ -72,4 +72,4 @@ Numbers match the callout table. Components: [03-components.md](03-components.md
 | 7   | Each frame puts the screen in a bezel under the headline, stacked, in a fill row or bled off the bottom. | Screen | One look per app, per [0011](../requirements/0011-frame-layout.md), [0012](../requirements/0012-fill-layout.md) and [0013](../requirements/0013-bleed-template.md). |
 | 8   | `line-coverage.sh` prints the coverage table from a result bundle the app's tests wrote. | Action | One coverage report for every app, per [0015](../requirements/0015-line-coverage.md). |
 | 9   | `icon.sh` rewrites the icon bundle's `icon.json` from its numbered layers. | Action | One icon script for every app, per [0016](../requirements/0016-icon-build.md). |
-| 10  | A commit fails with each line of a web page that breaks a rule. | System | Nobody reviews what a check can find, per [0019](../requirements/0019-local-checks.md), [0020](../requirements/0020-html-reader.md), [0021](../requirements/0021-html-page.md) and [0022](../requirements/0022-html-elements.md). |
+| 10  | A commit fails with each line of a web page that breaks a rule. | System | Nobody reviews what a check can find, per [0019](../requirements/0019-local-checks.md), [0020](../requirements/0020-html-reader.md), [0021](../requirements/0021-html-page.md), [0022](../requirements/0022-html-elements.md), [0023](../requirements/0023-css-structure.md) and [0024](../requirements/0024-css-values.md). |
