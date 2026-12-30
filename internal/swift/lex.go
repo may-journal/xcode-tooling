@@ -2,6 +2,7 @@
 package swift
 
 import (
+	"regexp"
 	"slices"
 	"strings"
 	"unicode"
@@ -65,6 +66,10 @@ func (l *lexer) next() (token, bool) {
 	if l.passComment() {
 		return token{}, false
 	}
+	if name := ticked.FindStringSubmatch(l.source[l.at:]); name != nil {
+		l.at += len(name[0])
+		return token{word, plainName(name)}, true
+	}
 	letter, size := utf8.DecodeRuneInString(l.source[l.at:])
 	if isWord(letter) {
 		return token{word, l.word()}, true
@@ -72,14 +77,25 @@ func (l *lexer) next() (token, bool) {
 	return l.mark(letter, size)
 }
 
-// mark reads one mark, and passes over a space or a backtick, which says nothing around a name.
+// ticked is a name in backticks, which can hold spaces.
+var ticked = regexp.MustCompile("^`([^`\n]+)`")
+
+// plainName leaves out the backticks around a name that needs none, as Swift does.
+func plainName(name []string) string {
+	if strings.ContainsFunc(name[1], func(letter rune) bool { return !isWord(letter) }) {
+		return name[0]
+	}
+	return name[1]
+}
+
+// mark reads one mark, and passes over a space.
 func (l *lexer) mark(letter rune, size int) (token, bool) {
 	if l.starts("->") {
 		l.at += 2
 		return token{mark, "->"}, true
 	}
 	l.at += size
-	return token{mark, string(letter)}, letter != '`' && !unicode.IsSpace(letter)
+	return token{mark, string(letter)}, !unicode.IsSpace(letter)
 }
 
 func (l *lexer) passComment() bool {

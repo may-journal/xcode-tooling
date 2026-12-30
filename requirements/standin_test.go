@@ -87,7 +87,7 @@ func shotsBeside(t *testing.T, leftover, app string, env ...string) (string, int
 	}
 	env = append(env,
 		"PATH="+path, "SHOTS_LOG="+logged,
-		"SHOTS_SIM="+sims, "SCREENSHOTS_LOCK="+filepath.Join(bin, "lock"))
+		"SHOTS_SIM="+sims, "SCREENSHOTS_LOCK="+filepath.Join(bin, "lock"), "SCREENSHOTS_MAC_LOCK="+filepath.Join(bin, "mac"))
 	out, code := runScript(t, app, "screenshots.sh", env...)
 	calls, err := os.ReadFile(logged)
 	mustDo(t, err)

@@ -27,11 +27,17 @@ func takeAll(ctx context.Context, ask asked) error {
 	if list == nil {
 		return failed
 	}
-	if err := run.Save(list); err != nil {
-		return err
+	tells(list.Absent)
+	return errors.Join(saves(run, list), failed, never(list, config))
+}
+
+// saves keeps what arrived. When nothing did, as after a failed build, the last run's folder stays as it is.
+func saves(run *capture.Run, list *capture.List) error {
+	if len(list.Captures) == 0 {
+		return nil
 	}
-	fmt.Printf("capture: wrote %d pictures in %s\n", len(list.Captures), ask.out)
-	return errors.Join(failed, never(list, config))
+	fmt.Printf("capture: wrote %d pictures in %s\n", len(list.Captures), run.Out)
+	return run.Save(list)
 }
 
 // readApp reads the app's config, and finds its tests that name a moment.
@@ -49,7 +55,7 @@ func never(list *capture.List, config *capture.Config) error {
 	var lost []string
 	for _, shot := range list.Missing {
 		fmt.Fprintln(os.Stderr, "capture:", shot)
-		if !has(list, func(one capture.Picture) bool { return one.Name() == shot.Name() }) {
+		if !has(list, func(one capture.Shot) bool { return one.Name() == shot.Name() }) {
 			lost = append(lost, shot.Name())
 		}
 	}
@@ -59,7 +65,7 @@ func never(list *capture.List, config *capture.Config) error {
 // failsWith adds each device with no picture to the moments that never arrived, and fails when there are any.
 func failsWith(lost []string, list *capture.List, config *capture.Config) error {
 	for _, size := range config.Sizes {
-		if !has(list, func(one capture.Picture) bool { return one.Device == size.Folder }) {
+		if !has(list, func(one capture.Shot) bool { return one.Device == size.Folder }) {
 			lost = append(lost, "any on "+size.Folder)
 		}
 	}
@@ -69,8 +75,17 @@ func failsWith(lost []string, list *capture.List, config *capture.Config) error 
 	return fmt.Errorf("no picture of %s", strings.Join(lost, ", "))
 }
 
-func has(list *capture.List, wanted func(capture.Picture) bool) bool {
-	return slices.ContainsFunc(list.Captures, wanted)
+// has is whether a test took such a shot, or said that its device has no such screen.
+func has(list *capture.List, wanted func(capture.Shot) bool) bool {
+	return slices.ContainsFunc(list.Absent, wanted) ||
+		slices.ContainsFunc(list.Captures, func(one capture.Picture) bool { return wanted(one.Shot) })
+}
+
+// tells says which screens a device does not have, which is no fault.
+func tells(absent []capture.Shot) {
+	for _, shot := range absent {
+		fmt.Printf("capture: %s has no %s on %s, in %s, as its test says\n", shot.Requirement, shot.Moment, shot.Device, shot.Look)
+	}
 }
 
 // takeRelease takes a release's moments, light and dark, and frames the ones for the App Store.
@@ -88,28 +103,30 @@ func takeRelease(ctx context.Context, ask asked) error {
 		return err
 	}
 	config = config.ForStore()
-	run := &capture.Run{Config: config, Tests: tests, Looks: []string{"light", "dark"}, Out: ask.out, ByLook: true}
-	if err := takeFeatures(ctx, run, file); err != nil {
+	run := &capture.Run{Config: config, Tests: tests, Looks: []string{"light", "dark"}, Out: ask.out, ByLook: true, Made: file.Pictures()}
+	absent, err := takeFeatures(ctx, run, file)
+	if err != nil {
 		return err
 	}
-	framed, err := file.Frame(ctx, config, filepath.Join(ask.out, "frames"))
+	framed, err := file.Frame(ctx, config, filepath.Join(ask.out, "frames"), absent)
 	fmt.Printf("capture: wrote %d framed pictures in %s\n", framed, file.Pictures())
 	return err
 }
 
-// takeFeatures saves a picture of each feature, or stops with each one that never arrived.
-func takeFeatures(ctx context.Context, run *capture.Run, file *release.File) error {
+// takeFeatures saves a picture of each feature, or stops with each one that never arrived. It gives the ones
+// that a device does not have.
+func takeFeatures(ctx context.Context, run *capture.Run, file *release.File) ([]capture.Shot, error) {
 	wanted := file.Wanted(run.Config, run.Looks)
 	list, failed := run.Take(ctx, wanted)
 	if list == nil {
-		return failed
+		return nil, failed
 	}
 	if err := errors.Join(lost(list), failed); err != nil {
-		return err
+		return nil, err
 	}
 	list.Only(wanted)
-	fmt.Printf("capture: wrote %d pictures in %s\n", len(list.Captures), run.Out)
-	return run.Save(list)
+	tells(list.Absent)
+	return list.Absent, saves(run, list)
 }
 
 // lost names each requirement whose picture a release wants and no test left.

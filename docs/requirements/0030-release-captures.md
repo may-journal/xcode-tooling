@@ -31,6 +31,7 @@ store pictures of a release
       1. WHEN Owner runs `capture release` over it
          1. THEN a picture that shows the same keeps its bytes
          2. THEN the dropped feature's picture is gone
+         3. THEN no picture is left of a device the config lost
 4. Stops when a picture never arrives
    1. GIVEN Owner has a feature whose test leaves no picture
       1. WHEN Owner runs `capture release` over it

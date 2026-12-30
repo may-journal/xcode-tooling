@@ -13,22 +13,45 @@ import (
 	"testing"
 )
 
-// momentStandIn plays the table in SHOTS_PLAY, where each line is a test and the picture it asks for, or "fails".
-// As xcodebuild does, it passes over a test that its target lacks.
+// momentStandIn plays the table in SHOTS_PLAY, whose lines each have a test, a bar and what the test does. Like the
+// real tools it fails a second picture of one name, and passes over a test its target lacks.
 const momentStandIn = `#!/bin/sh
 for last in "$@"; do :; done
 case "$(basename "$0") $*" in
 screencapture*|*" screenshot "*) cp "$SHOTS_PLAY/screen.png" "$last"; exit ;;
+*" build-for-testing "*)
+	case "$*" in *"${SHOTS_NO_BUILD:-no build}"*) exit 65 ;; esac
+	;;
+*" bootstatus "*)
+	grep -q -- "-template-Broken" "$SHOTS_SIM/$3" && exit 1
+	;;
+*" xcresulttool "*) cat "$last/tests.json"; exit ;;
 *" test-without-building "*)
+	bundle=$(printf '%s\n' "$*" | sed 's/.* -resultBundlePath \([^ ]*\).*/\1/')
+	mkdir -p "$bundle"
+	: >"$bundle/nodes"
+	# notes <result> <what the test said>: adds a test to the results, as Xcode saves them.
+	notes() {
+		jq -n --arg id "${test#*/}" --arg result "$1" --arg says "$2" '{nodeType: "Test Case", nodeIdentifier: $id, result: $result,
+			children: [{nodeType: "Arguments", name: "1", children: [{nodeType: "Skip Message", name: $says} | select(.name != "")]}]}' >>"$bundle/nodes"
+	}
 	shutter=$TEST_RUNNER_SCREENSHOT_SHUTTER
 	mkdir -p "$shutter"
 	failed=0
 	for asked in "$@"; do
 		case $asked in -only-testing:*) ;; *) continue ;; esac
 		echo "asked $TEST_RUNNER_SCREENSHOT_LOOK ${asked#-only-testing:}" >>"$SHOTS_LOG"
-		while read -r test name; do
+		while IFS='|' read -r test name; do
 			[ "$test" = "${asked#-only-testing:}" ] || continue
-			[ "$name" != fails ] || { failed=65; continue; }
+			case $name in
+			fails) failed=65; continue ;;
+			cancels) notes Skipped "Test cancelled: no such page"; continue ;;
+			"cancels a case") notes Passed "Test case cancelled: no such page"; continue ;;
+			"cancels late") notes Failed "Test cancelled: late"; failed=65; continue ;;
+			"is off") notes Skipped "Test skipped: off"; continue ;;
+			captures) sh -c "$SHOTS_CAPTURE" >>"$SHOTS_PLAY/beside" 2>&1; echo "beside $?" >>"$SHOTS_LOG"; continue ;;
+			esac
+			[ ! -e "$shutter/$name.taken" ] || { failed=65; continue; }
 			echo '{"taps":[{"action":"tap"}],"parts":[{"label":"Save","x":0.25,"y":0.1,"width":0.5,"height":0.2}]}' >"$shutter/$name.json"
 			printf 42 >"$shutter/part"
 			mv "$shutter/part" "$shutter/$name.wants"
@@ -38,8 +61,10 @@ screencapture*|*" screenshot "*) cp "$SHOTS_PLAY/screen.png" "$last"; exit ;;
 				[ "$tries" -lt 200 ] || exit 66
 				sleep 0.05
 			done
+			notes Passed ""
 		done <"$SHOTS_PLAY/table"
 	done
+	jq -s '{testNodes: [{nodeType: "Test Plan", name: "App", children: .}]}' "$bundle/nodes" >"$bundle/tests.json"
 	exit $failed
 	;;
 "xcrun swift "*) shift 2; exec "$SHOTS_COMPOSE" "$@" ;;
@@ -47,13 +72,14 @@ esac
 ` + shotsStandIn
 
 // momentTests are an app's tests, where one reaches a moment through a function and one names its suite by an alias.
+// The test with arguments has one case, since a second would name its pictures again.
 const momentTests = `import Testing
 
 @Suite struct Requirements {
   @Suite struct Notes {
     /* shutter.moment("no") { */
     @Test func test0101_1() async throws { try await shutter.moment("saved") }
-    @Test(arguments: ["a", "}"])
+    @Test(arguments: ["}"])
     func test0101_2(_ name: String, at place: Int = 1) async throws {
       print("\(name.map { "\($0)" }) {")
       try await shutter.moment("list")
@@ -78,12 +104,14 @@ const momentConfig = `{"project": "App.xcodeproj", "scheme": "App", "bundle": "o
 {"folder": "mac", "platform": "mac", "scheme": "MacApp", "test": "MacTests/Shots", "width": 100, "height": 200}]}`
 
 // momentTable is what each target's tests ask for. The Mac's target has one test alone.
-const momentTable = `AppTests/Requirements/Notes/test0101_1() 0101.1-saved
-AppTests/Requirements/Notes/test0101_2(_:at:) 0101.2-list
-AppTests/Requirements/Notes/test0101_2(_:at:) 0101.2-open
-AppTests/Requirements/test0102_1() 0102.1-dark
-AppTests/Requirements/Notes/test0103_1() 0103.1-shared
-MacTests/Requirements/Notes/test0101_1() 0101.1-saved
+const momentTable = phoneTable + "MacTests/Requirements/Notes/test0101_1()|0101.1-saved\n"
+
+// phoneTable is what the tests in the phone's target ask for.
+const phoneTable = `AppTests/Requirements/Notes/test0101_1()|0101.1-saved
+AppTests/Requirements/Notes/test0101_2(_:at:)|0101.2-list
+AppTests/Requirements/Notes/test0101_2(_:at:)|0101.2-open
+AppTests/Requirements/test0102_1()|0102.1-dark
+AppTests/Requirements/Notes/test0103_1()|0103.1-shared
 `
 
 // momentApp is an app with those tests, committed, and more files in place of its own.
@@ -147,7 +175,8 @@ func plays(t *testing.T, app, table string, env []string, args ...string) played
 	mustDo(t, png.Encode(screen, whiteScreen()))
 	mustDo(t, screen.Close())
 	env = append([]string{"PATH=" + bin + ":" + os.Getenv("PATH"), "HOME=" + t.TempDir(), "SHOTS_LOG=" + logged, "SHOTS_SIM=" + sims,
-		"SHOTS_PLAY=" + bin, "SHOTS_BOOTED=", "SHOTS_CUT_WRITE=", "SCREENSHOTS_LOCK=" + filepath.Join(bin, "lock")}, env...)
+		"SHOTS_PLAY=" + bin, "SHOTS_BOOTED=", "SHOTS_CUT_WRITE=", "SCREENSHOTS_LOCK=" + filepath.Join(bin, "lock"),
+		"SCREENSHOTS_MAC_LOCK=" + filepath.Join(bin, "mac")}, env...)
 	out, code := runTool(t, app, env, compiled(t, "capture"), args...)
 	calls, err := os.ReadFile(logged)
 	mustDo(t, err)
@@ -166,7 +195,7 @@ func framing(t *testing.T) string {
 }
 
 // listed is captures.json, with each entry as its fields.
-type listed struct{ Captures, Missing []map[string]string }
+type listed struct{ Captures, Missing, Absent []map[string]string }
 
 func readsList(t *testing.T, app, folder string) listed {
 	t.Helper()

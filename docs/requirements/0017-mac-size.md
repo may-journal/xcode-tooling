@@ -40,3 +40,9 @@ Mac sizes on a store page
    1. GIVEN Owner has an app whose photos load for a while
       1. WHEN Owner runs a Mac capture
          1. THEN the picture kept is one of three alike in a row
+7. Waits for another checkout's tests
+   1. GIVEN Owner has a Mac app whose tests hold its lock file
+      1. WHEN a capture tests that app
+         1. THEN no other holder of the lock runs meanwhile
+      2. WHEN another checkout holds the lock for too long
+         1. THEN the run fails naming the lock

@@ -31,7 +31,9 @@ type Test struct {
 // Names is whether the test can take a picture of a moment.
 func (t Test) Names(moment string) bool { return t.Open || slices.Contains(t.Moments, moment) }
 
-var testName = regexp.MustCompile(`^test(\d{4})_(\d+)(?:_\w+)?$`)
+// testName is what apple-ui-testing-library reads a requirement from, so any words can follow the number.
+// A name with a space in it has backticks.
+var testName = regexp.MustCompile("^`?test(\\d{4})_(\\d+)(?:\\D.*)?$")
 
 // requirementOf is the number in a test's name, or nothing.
 func requirementOf(name string) string {
@@ -59,13 +61,13 @@ func Tests(root string) ([]Test, error) {
 }
 
 // testsOf is a function as a test, once for each type that its suite stands for, or none when it names no moment.
-func testsOf(one swift.Func, helpers map[string]bool, aliases []swift.Alias) []Test {
+func testsOf(one swift.Func, helpers helpers, aliases []swift.Alias) []Test {
 	test := Test{Requirement: requirementOf(one.Name)}
-	if test.Requirement == "" || !reaches(one, helpers) {
+	if test.Requirement == "" || !helpers.reachedBy(one) {
 		return nil
 	}
-	for _, call := range one.Calls() {
-		test.reads(call, helpers)
+	for _, use := range one.Uses() {
+		test.reads(use, helpers.has(one, use))
 	}
 	var tests []Test
 	for _, types := range standsFor(aliases, one.Types) {
@@ -75,32 +77,72 @@ func testsOf(one swift.Func, helpers map[string]bool, aliases []swift.Alias) []T
 	return tests
 }
 
-// reads adds what a call in the test asks for.
-func (t *Test) reads(call swift.Call, helpers map[string]bool) {
-	if call.Name == asks && call.Text != "" {
-		t.Moments = append(t.Moments, call.Text)
+// reads adds a moment that the test names in plain text. Any other way to a moment leaves it open.
+func (t *Test) reads(use swift.Use, shoots bool) {
+	if names(use) && use.Text != "" {
+		t.Moments = append(t.Moments, use.Text)
 		return
 	}
-	t.Open = t.Open || helpers[call.Name]
+	t.Open = t.Open || shoots
 }
 
-// reaches is whether a function calls one of the helpers.
-func reaches(one swift.Func, helpers map[string]bool) bool {
-	return slices.ContainsFunc(one.Calls(), func(call swift.Call) bool { return helpers[call.Name] })
+// names is whether a use is the call that names a moment.
+func names(use swift.Use) bool { return use.Called && use.Name == asks }
+
+// helper is a function, or a property, that a test can reach a moment through.
+type helper struct {
+	swift.Func
+	shoots bool
 }
 
-// helpersIn names each function that a test can reach a moment through, and the call for a moment itself.
-func helpersIn(all []swift.Func) map[string]bool {
-	helpers := map[string]bool{asks: true}
-	for before := 0; before != len(helpers); {
-		before = len(helpers)
-		for _, one := range all {
-			if requirementOf(one.Name) == "" && reaches(one, helpers) {
-				helpers[one.Name] = true
+// helpers are the app's functions by name. A subscript and an operator are not among them.
+type helpers map[string][]*helper
+
+// helpersIn finds each function that names a moment, or that uses one which does.
+func helpersIn(all []swift.Func) helpers {
+	found := helpers{}
+	for _, one := range all {
+		if requirementOf(one.Name) == "" {
+			found[one.Name] = append(found[one.Name], &helper{Func: one})
+		}
+	}
+	for found.spreads() {
+	}
+	return found
+}
+
+// spreads marks each function that uses a marked one, and says whether there was any.
+func (h helpers) spreads() bool {
+	any := false
+	for _, same := range h {
+		for _, one := range same {
+			if !one.shoots && h.reachedBy(one.Func) {
+				one.shoots, any = true, true
 			}
 		}
 	}
-	return helpers
+	return any
+}
+
+// reachedBy is whether a function can name a moment, by itself or through another.
+func (h helpers) reachedBy(one swift.Func) bool {
+	return slices.ContainsFunc(one.Uses(), func(use swift.Use) bool { return h.has(one, use) })
+}
+
+// has is whether a use in a function can name a moment.
+func (h helpers) has(in swift.Func, use swift.Use) bool {
+	return names(use) || slices.ContainsFunc(h.meant(in, use), func(one *helper) bool { return one.shoots })
+}
+
+// meant is what a use can stand for: the ones of the nearest type around it, or else every one of that name.
+func (h helpers) meant(in swift.Func, use swift.Use) []*helper {
+	for depth := len(in.Types); use.Own && depth > 0; depth-- {
+		isNear := func(one *helper) bool { return slices.Equal(one.Types, in.Types[:depth]) }
+		if slices.ContainsFunc(h[use.Name], isNear) {
+			return slices.DeleteFunc(slices.Clone(h[use.Name]), func(one *helper) bool { return !isNear(one) })
+		}
+	}
+	return h[use.Name]
 }
 
 // pathOf is a test as xcodebuild names it. Swift Testing adds the labels, and XCTest has none.

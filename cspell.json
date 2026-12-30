@@ -32,6 +32,7 @@
     "mmin",
     "pkill",
     "simctl",
+    "lockf",
     "tolower",
     "udid",
     "worktree",

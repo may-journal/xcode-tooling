@@ -9,6 +9,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/may-journal/xcode-tooling/internal/capture"
 )
 
 // asked is what a run's words say.
@@ -65,23 +67,44 @@ func (a *asked) left(word string, rest []string) string {
 	if len(rest) > 0 {
 		return fmt.Sprintf("%s takes no %s; a flag goes before the file", word, rest[0])
 	}
-	if holdsApp(a.out) {
-		return fmt.Sprintf("-out is %s, which holds the app itself, and git would ignore it all", a.out)
+	if why := taken(a.out); why != "" {
+		return fmt.Sprintf("-out is %s, %s", a.out, why)
 	}
 	return ""
 }
 
-// holdsApp is whether the folder is the app's root, or one that it is in.
-func holdsApp(folder string) bool {
-	root, err := os.Getwd()
-	if err != nil {
-		return true
+// taken is why a folder is no place for the pictures, or nothing. Git ignores all of theirs, and a run clears it.
+func taken(folder string) string {
+	switch {
+	case holds(folder, "."):
+		return "which holds the app itself"
+	case holds(folder, capture.RawFolder), holds(capture.RawFolder, folder):
+		return "and the capture script empties " + capture.RawFolder
 	}
+	return foreignTo(folder)
+}
+
+func foreignTo(folder string) string {
+	switch foreign, err := capture.Foreign(folder); {
+	case err != nil:
+		return "which can't be read: " + err.Error()
+	case foreign != "":
+		return "where capture did not write " + foreign
+	}
+	return ""
+}
+
+// holds is whether one path is the other, or a folder that it is in.
+func holds(folder, path string) bool {
 	full, err := filepath.Abs(folder)
 	if err != nil {
 		return true
 	}
-	inside, err := filepath.Rel(full, root)
+	other, err := filepath.Abs(path)
+	if err != nil {
+		return true
+	}
+	inside, err := filepath.Rel(full, other)
 	return err == nil && filepath.IsLocal(inside)
 }
 
@@ -94,9 +117,13 @@ That is saved as 0102.1-open.png, with the place of each named part in 0102.1-op
 A list of them all is in captures.json.
 
 The devices are the sizes in the app's screenshots config. A size with "store": false is a device for capture all
-alone, such as a phone that folds shut, so no store picture is made for it.
+alone, such as a phone that folds shut, so no store picture is made for it. One with "look": "dark" is always dark.
 
-A run exits 64 for a wrong flag, 66 without a file it needs, 69 without jq, 75 while a simulator is busy,
+A run goes on past a device that fails, then fails naming each picture it lacks. That device keeps its last pictures.
+A test that cancels itself on a device, with Test.cancel, says that the device has no such screen, which is no fault.
+The folder for the pictures is one that a run made, or a new one, since git ignores all that is in it.
+
+A run exits 64 for a wrong flag, 66 without a file it needs, 69 without jq, 75 while a simulator or the app is busy,
 78 after naming each fault in a file, and 1 for anything else that is wrong. Under go run, each of these exits 1,
 and go prints the number.
 `)

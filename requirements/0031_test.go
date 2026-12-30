@@ -1,6 +1,7 @@
 package requirements
 
 import (
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -35,4 +36,40 @@ func Test0031_1(t *testing.T) {
 			t.Errorf("a run with frames shot the device the store lacks:\n%s", calls)
 		}
 	})
+}
+
+func Test0031_2(t *testing.T) {
+	t.Parallel()
+	night := strings.Replace(momentConfig, `{"folder": "mac"`, `{"folder": "night", "device": "Phone", "look": "dark", "width": 100, "height": 200},
+{"folder": "mac"`, 1)
+	files := map[string]string{"fastlane/screenshots.json": night, "marketing/releases/1.3.json": releaseFile}
+	t.Run("0031.2.1 every moment", func(t *testing.T) {
+		t.Parallel()
+		app := momentApp(t, files)
+		run := plays(t, app, momentTable, nil, "all")
+		sees(t, run.out, run.code, 0, "wrote 11 pictures")
+		looks := map[string]string{}
+		for _, one := range readsList(t, app, ".build/captures").Captures {
+			looks[one["device"]] = one["look"]
+		}
+		if looks["night"] != "dark" || looks["phone"] != "light" || strings.Count(run.calls, "appearance dark") != 1 {
+			t.Errorf("the looks are %v, want night alone in dark:\n%s", looks, run.calls)
+		}
+	})
+	t.Run("0031.2.2 a release", func(t *testing.T) {
+		t.Parallel()
+		app := momentApp(t, files)
+		run := releases(t, app, releaseTable, framing(t))
+		sees(t, run.out, run.code, 0, "wrote 10 pictures", "wrote 3 framed pictures")
+		if _, err := pictureSize(filepath.Join(app, "marketing/releases/1.3/night/01-0101.2-open.jpg")); err != nil {
+			t.Errorf("the dark device has no framed picture: %v", err)
+		}
+	})
+}
+
+func Test0031_3(t *testing.T) {
+	t.Parallel()
+	night := strings.Replace(momentConfig, `"device": "Phone"`, `"device": "Phone", "look": "dusk"`, 1)
+	run := plays(t, momentApp(t, map[string]string{"fastlane/screenshots.json": night}), momentTable, nil, "all")
+	sees(t, run.out, run.code, 78, "phone has the look dusk")
 }

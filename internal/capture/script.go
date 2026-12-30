@@ -17,8 +17,6 @@ import (
 const (
 	// RawFolder is where the capture script leaves what it shot.
 	RawFolder = ".build/screenshots"
-	// runConfig is the config a run writes for the capture script. The script clears its own folder, so it is not there.
-	runConfig = ".build/capture/screenshots.json"
 	// stopTime is how long the capture script has to delete its simulators once it is told to stop.
 	stopTime = 2 * time.Minute
 )
@@ -75,10 +73,16 @@ func unpack(folder string) error { return os.CopyFS(folder, scripts.Files) }
 
 // shoot runs the tests on every device in each look. The pictures stay in the script's own folder.
 func (r *Run) shoot(ctx context.Context) error {
-	if err := WriteJSON(runConfig, r.Config.forRun(r.Tests, r.Looks)); err != nil {
+	folder, err := os.MkdirTemp("", "capture-")
+	if err != nil {
 		return err
 	}
-	env := []string{"SCREENSHOTS_CONFIG=" + runConfig}
+	defer os.RemoveAll(folder)
+	config := filepath.Join(folder, "screenshots.json")
+	if err := WriteJSON(config, r.Config.forRun(r.Tests, r.Looks)); err != nil {
+		return err
+	}
+	env := []string{"SCREENSHOTS_CONFIG=" + config}
 	if os.Getenv("SCREENSHOTS_TEST_SECONDS") == "" {
 		// One minute for each test, on top of the ten that a run of one test has.
 		env = append(env, "SCREENSHOTS_TEST_SECONDS="+strconv.Itoa(600+60*len(r.Tests)))

@@ -19,7 +19,7 @@ moments a test names
       1. WHEN Owner runs `capture all`
          1. THEN each device has a folder with a picture plus its places by requirement
          2. THEN the list names the commit of each picture
-         3. THEN git ignores the folder
+         3. THEN git ignores every picture as well as every raw one
 2. Finds the tests by itself
    1. GIVEN Owner has tests that name a moment through a function or under another name for their suite
       1. WHEN Owner runs `capture all`

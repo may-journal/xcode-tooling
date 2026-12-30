@@ -2,6 +2,7 @@ package capture
 
 import (
 	"bytes"
+	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -31,8 +32,21 @@ type Size struct {
 	Screen   *Pixels
 	Platform string
 	Test     string
+	// Look is light or dark for a device that is always in that one.
+	Look string
 	// Store is false for a device that the App Store has no pictures of.
 	Store *bool
+}
+
+// LookOf is the look a device has when a run asks for this one.
+func (s Size) LookOf(look string) string { return cmp.Or(s.Look, look) }
+
+func (s Size) looks(asked []string) []string {
+	var all []string
+	for _, look := range asked {
+		all = append(all, s.LookOf(look))
+	}
+	return slices.Compact(all)
 }
 
 // Config is the app's screenshots config, which sets the devices and the brand.
@@ -80,12 +94,21 @@ func (c *Config) fault() string {
 		return "it sets no sizes"
 	}
 	for at, size := range c.Sizes {
-		if !isPlain(size.Folder) {
-			return fmt.Sprintf("size %d needs a folder with a plain name", at+1)
+		if fault := c.faultOf(size, at+1); fault != "" {
+			return fault
 		}
-		if c.target(size) == "" {
-			return fmt.Sprintf("%s has no test, whose first part names the tests' target", size.Folder)
-		}
+	}
+	return ""
+}
+
+func (c *Config) faultOf(size Size, number int) string {
+	switch {
+	case !isPlain(size.Folder):
+		return fmt.Sprintf("size %d needs a folder with a plain name", number)
+	case c.target(size) == "":
+		return fmt.Sprintf("%s has no test, whose first part names the tests' target", size.Folder)
+	case !slices.Contains([]string{"", "light", "dark"}, size.Look):
+		return fmt.Sprintf("%s has the look %s, which is not light or dark", size.Folder, size.Look)
 	}
 	return ""
 }
@@ -125,8 +148,8 @@ func ShotIn(device, look string) string { return device + "." + look }
 // sized is every size of the config in each look, changed by change.
 func (c *Config) sized(looks []string, change func(Size, map[string]any)) []any {
 	var all []any
-	for _, look := range looks {
-		for at, size := range c.Sizes {
+	for at, size := range c.Sizes {
+		for _, look := range size.looks(looks) {
 			one := maps.Clone(c.held["sizes"].([]any)[at].(map[string]any))
 			one["folder"], one["look"] = ShotIn(size.Folder, look), look
 			change(size, one)
@@ -153,19 +176,28 @@ func (c *Config) forRun(tests []Test, looks []string) map[string]any {
 	return run
 }
 
-// asked is the tests as xcodebuild names them in a target, with a space between them.
+// asked is the tests as xcodebuild names them in a target. Each has a line, since a target can have a space in its name.
 func asked(target string, tests []Test) string {
 	names := make([]string, len(tests))
 	for at, test := range tests {
 		names[at] = target + "/" + test.Path
 	}
-	return strings.Join(slices.Compact(names), " ")
+	return strings.Join(slices.Compact(names), "\n")
 }
 
-// ForFrames is the config that puts these frames in the app's brand, from the captures in one look.
-func (c *Config) ForFrames(look string, frames []string) map[string]any {
+// ForFrames is the config that puts these frames in the app's brand, from the captures in one look. A device leaves
+// out each frame that is absent there.
+func (c *Config) ForFrames(look string, frames []string, absent []Shot) map[string]any {
 	run := maps.Clone(c.held)
-	run["sizes"] = c.sized([]string{look}, func(Size, map[string]any) {})
+	run["sizes"] = c.sized([]string{look}, func(size Size, one map[string]any) {
+		skip := []string{}
+		for _, shot := range absent {
+			if shot.place() == (Shot{Device: size.Folder, Look: size.LookOf(look)}) {
+				skip = append(skip, shot.Name())
+			}
+		}
+		one["skip"] = skip
+	})
 	brand, _ := run["brand"].(map[string]any)
 	keywords, _ := brand["keywords"].(map[string]any)
 	if keywords == nil {

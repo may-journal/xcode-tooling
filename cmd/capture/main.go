@@ -30,6 +30,7 @@ var codes = []struct {
 	{flag.ErrHelp, 0},
 	{errUsage, 64},
 	{capture.ErrNoFile, 66},
+	{capture.ErrBusy, 75},
 	{capture.ErrFaults, 78},
 }
 
@@ -66,6 +67,16 @@ func knownCode(err error) int {
 // takes are what each command does, once its flags are read.
 var takes = map[string]func(context.Context, asked) error{"all": takeAll, "release": takeRelease}
 
+// alone takes the pictures while no other run is in the app.
+func alone(ctx context.Context, take func(context.Context, asked) error, ask asked) error {
+	letGo, err := capture.Alone()
+	if err != nil {
+		return err
+	}
+	defer letGo()
+	return take(ctx, ask)
+}
+
 // run does what the first word asks for.
 func run(ctx context.Context, args []string) error {
 	word := strings.Join(args[:min(1, len(args))], "")
@@ -74,7 +85,7 @@ func run(ctx context.Context, args []string) error {
 		if err := ask.read(word, args[1:]); err != nil {
 			return err
 		}
-		return take(ctx, ask)
+		return alone(ctx, take, ask)
 	}
 	switch word {
 	case "help", "-h", "-help", "--help":

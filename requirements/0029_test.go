@@ -3,7 +3,6 @@ package requirements
 import (
 	"bytes"
 	"encoding/json"
-	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -35,7 +34,7 @@ phone/0103.1-shared.png`)
 	if len(list.Captures) != 6 || !sameFields(list.Captures[0], want) {
 		t.Errorf("the list holds %v, want six that start with %v", list.Captures, want)
 	}
-	is(t, "what git would add", gitOut(t, app, "status", "--porcelain", "--", "shots"), "")
+	is(t, "what git would add", gitOut(t, app, "status", "--porcelain", "--untracked-files=all", "--", "shots", ".build"), "?? .build/Other.swift\n")
 }
 
 func sameFields(got, want map[string]string) bool {
@@ -54,14 +53,19 @@ func Test0029_2(t *testing.T) {
 	t.Parallel()
 	run := plays(t, momentApp(t, nil), momentTable, nil, "all")
 	sees(t, run.out, run.code, 0)
-	tests := []string{"Requirements/Notes/test0101_1()", "Requirements/Notes/test0101_2(_:at:)", "Requirements/test0102_1()", "Requirements/Notes/test0103_1()"}
-	want := ""
+	is(t, "what ran", run.ran(), onBoth("Requirements/Notes/test0101_1()", "Requirements/Notes/test0101_2(_:at:)",
+		"Requirements/test0102_1()", "Requirements/Notes/test0103_1()"))
+}
+
+// onBoth is what a light run asks of the phone's target and then of the Mac's.
+func onBoth(tests ...string) string {
+	asked := ""
 	for _, target := range []string{"AppTests/", "MacTests/"} {
 		for _, test := range tests {
-			want += "light " + target + test + "\n"
+			asked += "light " + target + test + "\n"
 		}
 	}
-	is(t, "what ran", run.ran(), want)
+	return asked
 }
 
 func Test0029_3(t *testing.T) {
@@ -102,15 +106,17 @@ func squeezed(t *testing.T, body string) string {
 func Test0029_5(t *testing.T) {
 	t.Parallel()
 	app := momentApp(t, nil)
-	table := strings.Replace(momentTable, "test0101_2(_:at:) 0101.2-list", "test0101_2(_:at:) fails", 1)
+	table := strings.Replace(momentTable, "test0101_2(_:at:)|0101.2-list", "test0101_2(_:at:)|fails", 1)
 	run := plays(t, app, table, nil, "all")
-	sees(t, run.out, run.code, 1, "no picture of 0101.2-list, any on mac")
-	if _, err := os.Stat(filepath.Join(app, ".build/captures/phone/0101.1-saved.png")); err != nil {
-		t.Errorf("the picture that arrived is gone: %v", err)
-	}
+	sees(t, run.out, run.code, 1, "no picture of 0101.2-list")
+	is(t, "the pictures that arrived", picturesIn(t, app, ".build/captures"), `mac/0101.1-saved.png
+phone/0101.1-saved.png
+phone/0101.2-open.png
+phone/0102.1-dark.png
+phone/0103.1-shared.png`)
 	want := map[string]string{"requirement": "0101.2", "moment": "list", "device": "phone", "look": "light"}
-	if list := readsList(t, app, ".build/captures"); len(list.Missing) < 2 || !sameFields(list.Missing[1], want) {
-		t.Errorf("the list misses %v, want %v second", list.Missing, want)
+	if list := readsList(t, app, ".build/captures"); len(list.Missing) != 4 || !sameFields(list.Missing[0], want) {
+		t.Errorf("the list misses %v, want four that start with %v", list.Missing, want)
 	}
 }
 
@@ -138,7 +144,7 @@ func Test0029_6(t *testing.T) {
 
 func Test0029_7(t *testing.T) {
 	t.Parallel()
-	app := momentApp(t, map[string]string{".build/captures/phone/0101.1-saved.png": "the last run's"})
+	app := momentApp(t, map[string]string{".build/captures/.gitignore": "*\n", ".build/captures/phone/0101.1-saved.png": "the last run's"})
 	run := plays(t, app, momentTable, []string{"SHOTS_BOOTED=1"}, "all")
 	sees(t, run.out, run.code, 75, "1 simulators are booted")
 	is(t, "the last run's picture", readsText(t, app, ".build/captures/phone/0101.1-saved.png"), "the last run's")

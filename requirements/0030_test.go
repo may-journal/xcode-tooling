@@ -17,8 +17,8 @@ const releaseFile = `{"release": "1.3", "features": [
 {"requirement": "0101.2", "moment": "open", "headline": "Open, and read.", "show": ["store", "website"], "closeUps": ["Save"]},
 {"requirement": "0101.1", "moment": "saved", "show": ["website"]}]}`
 
-// releaseTable is momentTable with every test in the Mac's target too.
-var releaseTable = momentTable + strings.ReplaceAll(momentTable, "AppTests/", "MacTests/")
+// releaseTable is what the tests ask for when the Mac's target has every one of them too.
+var releaseTable = phoneTable + strings.ReplaceAll(phoneTable, "AppTests/", "MacTests/")
 
 func releasedApp(t *testing.T, file string) string {
 	t.Helper()
@@ -99,7 +99,7 @@ func Test0030_2(t *testing.T) {
 		t.Errorf("the corner is %v, want the config's blue behind the headline", drawn.At(2, 2))
 	}
 	is(t, "the frames the compose tool had", readsText(t, app, ".build/releases/1.3/frames/frames.tsv"), "0101.2-open\t01-0101.2-open\tOpen, and read.\n")
-	is(t, "what git would add", gitOut(t, app, "status", "--porcelain", "--untracked-files=all", "--", ".build/releases", ".build/captures"), "")
+	is(t, "what git would add", gitOut(t, app, "status", "--porcelain", "--untracked-files=all", "--", ".build"), "?? .build/Other.swift\n")
 }
 
 func Test0030_3(t *testing.T) {
@@ -108,6 +108,8 @@ func Test0030_3(t *testing.T) {
 	first := releases(t, app, releaseTable, framing(t))
 	sees(t, first.out, first.code, 0, "4 framed pictures")
 	const kept = "marketing/releases/1.3/phone/01-0101.2-open.jpg"
+	writesText(t, app, "marketing/releases/1.3/tablet/01-0101.2-open.jpg", "from a size the config had")
+	writesText(t, app, "marketing/releases/1.3/tablet/notes.txt", "words")
 	before, err := os.Stat(filepath.Join(app, kept))
 	mustDo(t, err)
 	writesText(t, app, "marketing/releases/1.3.json", releaseFile)
@@ -119,7 +121,7 @@ func Test0030_3(t *testing.T) {
 	if !after.ModTime().Equal(before.ModTime()) {
 		t.Error("a picture that shows the same was written again")
 	}
-	is(t, "the release's folder", treeOf(t, app, "marketing/releases/1.3"), "mac/01-0101.2-open.jpg\nphone/01-0101.2-open.jpg")
+	is(t, "the release's folder", treeOf(t, app, "marketing/releases/1.3"), "mac/01-0101.2-open.jpg\nphone/01-0101.2-open.jpg\ntablet/notes.txt")
 	changed := strings.Replace(releaseFile, "Open, and read.", "WWWWWWWW", 1)
 	writesText(t, app, "marketing/releases/1.3.json", changed)
 	third := releases(t, app, releaseTable, framing(t))

@@ -16,7 +16,9 @@
 # Keys frames, output and background hold the scenes, the image folder and the color behind each headline.
 
 # Key bare, when true, stops after the captures, so a run needs no frames and draws none.
-# Test can hold several tests with a space between them, each of which runs.
+# It goes on past a size that fails, and fails at its end.
+
+# Test can hold several tests, one to a line, each of which runs.
 
 # Config key requirement is optional, a doc of the scenes that is read only when there is no frames key.
 # Key tokens is a design tokens stylesheet, by path or https URL, that colors and type steps can name.
@@ -44,6 +46,9 @@
 
 # The Mac test makes the shutter folder, in the app's container, and each .wants file holds the window's number.
 # The app that runs the capture needs Screen Recording, in System Settings under Privacy and Security.
+
+# A Mac runs one copy of an app at a time, so its test waits for a lock that another checkout can share.
+# It is /tmp/<bundle>.requirements.lock, held with lockf, or the file SCREENSHOTS_MAC_LOCK names.
 
 # Two runs always differ by a few pixels, so a change under 0.02% of an image keeps the old file.
 
@@ -89,6 +94,8 @@ jobs=${SCREENSHOTS_JOBS:-$(value '.jobs // 1')}
 clone_seconds=${SCREENSHOTS_CLONE_SECONDS:-120}
 # How long the tests of one size may take before that try gives up.
 test_seconds=${SCREENSHOTS_TEST_SECONDS:-600}
+# How long a Mac test waits for another checkout's to end.
+lock_seconds=${SCREENSHOTS_MAC_LOCK_SECONDS:-1800}
 # One lock for every app, since one agent drives a simulator at a time.
 lock=${SCREENSHOTS_LOCK:-$HOME/Library/Caches/org.may-journal.screenshots.lock}
 
@@ -199,7 +206,7 @@ makes_template() {
 # One template per device type, one first boot at a time, so they stay light beside the build.
 makes_templates() {
 	for device in $(cut -f 2 "$raw/sizes.tsv" | sort -u); do
-		makes_template "$device" || return 1
+		makes_template "$device" || goes_on || return 1
 	done
 }
 
@@ -215,9 +222,23 @@ clones_for() {
 	return $cloned
 }
 
-# Prints the flag that runs each test of a list, one to a line.
-only() {
-	printf -- "-only-testing:%s\n" $1
+# runs_tests <tests, one to a line> <command and its words>: runs each test of the list, in bounded time.
+# A target's name can have a space in it.
+runs_tests() {
+	tests=$1
+	shift
+	while IFS= read -r one; do
+		set -- "$@" "-only-testing:$one"
+	done <<-END
+		$tests
+	END
+	within "$test_seconds" "$@"
+}
+
+# A bare run goes on past what failed, and fails at its end. A run with frames stops there.
+goes_on() {
+	missed=1
+	[ "$bare" = true ]
 }
 
 # shoots_once <folder> <device type> <window size or nothing> <look or nothing>, in the size's own child.
@@ -238,13 +259,13 @@ shoots_once() {
 	watcher=$!
 	# SwiftUI's render thread can run a test library's main-actor closure.
 	# These two settings stop Swift trapping on that during a capture.
-	within "$test_seconds" env TEST_RUNNER_SWIFT_IS_CURRENT_EXECUTOR_LEGACY_MODE_OVERRIDE=legacy \
+	runs_tests "$(value .test)" env TEST_RUNNER_SWIFT_IS_CURRENT_EXECUTOR_LEGACY_MODE_OVERRIDE=legacy \
 		TEST_RUNNER_SWIFT_UNEXPECTED_EXECUTOR_LOG_LEVEL=0 \
 		TEST_RUNNER_SCREENSHOT_SHUTTER="$folder" TEST_RUNNER_SCREENSHOT_WINDOW="$3" \
 		TEST_RUNNER_SCREENSHOT_LOOK="${4:-${TEST_RUNNER_SCREENSHOT_LOOK:-light}}" xcodebuild \
 		test-without-building -scheme "$(value .scheme)" -project "$(value .project)" \
 		-destination "id=$udid" -derivedDataPath $data -collect-test-diagnostics never \
-		-resultBundlePath "$raw/$1.xcresult" $(only "$(value .test)") >>"$raw/$1.log" 2>&1
+		-resultBundlePath "$raw/$1.xcresult" >>"$raw/$1.log" 2>&1
 	result=$?
 	kill "$watcher" 2>/dev/null
 	xcrun simctl shutdown "$udid" 2>/dev/null
@@ -252,8 +273,9 @@ shoots_once() {
 	return $result
 }
 
-# A simulator run can crash, so each size gets three tries.
+# A simulator run can crash, so each size gets three tries. A device that never booted gets none.
 shoot() {
+	[ -e "$raw/$2.template" ] || return 1
 	for attempt in 1 2 3; do
 		shoots_once "$@" && return 0
 	done
@@ -303,11 +325,11 @@ shoots_mac_once() {
 	mkdir -p "$raw/$1"
 	watches_windows "$shutter" "$raw/$1" &
 	watcher=$!
-	within "$test_seconds" env TEST_RUNNER_SCREENSHOT_SHUTTER="$shutter" TEST_RUNNER_SCREENSHOT_WINDOW="$2" \
+	runs_tests "$4" env TEST_RUNNER_SCREENSHOT_SHUTTER="$shutter" TEST_RUNNER_SCREENSHOT_WINDOW="$2" \
 		TEST_RUNNER_SCREENSHOT_LOOK="${6:-${TEST_RUNNER_SCREENSHOT_LOOK:-light}}" xcodebuild \
 		test-without-building -scheme "$3" -project "$(value .project)" -destination 'platform=macOS' \
 		-derivedDataPath $data -collect-test-diagnostics never -resultBundlePath "$raw/$1.xcresult" \
-		$(only "$4") >>"$raw/$1.log" 2>&1
+		>>"$raw/$1.log" 2>&1
 	result=$?
 	kill "$watcher" 2>/dev/null
 	wait "$watcher" 2>/dev/null
@@ -317,11 +339,40 @@ shoots_mac_once() {
 	return $result
 }
 
-# Builds the Mac app and shoots it, in three tries at most.
-# A Mac that allows no picture of a window refuses every try alike.
+# with_mac_lock <bundle> <command and its words>: runs a command while no other checkout tests that Mac app.
+# The wait has a bound, and a Mac whose lockf takes no open file goes on without the lock.
+with_mac_lock() {
+	held=${SCREENSHOTS_MAC_LOCK:-/tmp/$1.requirements.lock}
+	shift
+	touch "$held" 2>/dev/null
+	[ -r "$held" ] && command -v lockf >/dev/null || {
+		"$@"
+		return
+	}
+	waited=0
+	locked=0
+	exec 8<"$held"
+	lockf -s -t "$lock_seconds" 8 || waited=$?
+	if [ "$waited" = 75 ]; then
+		echo "screenshots: another checkout still tests this Mac app, and holds $held" >&2
+		locked=1
+	else
+		# What the command starts holds no part of the lock, so none of it can keep the lock.
+		"$@" 8<&- || locked=$?
+	fi
+	exec 8<&-
+	return "$locked"
+}
+
+# Builds the Mac app and shoots it.
 shoot_mac() {
 	xcodebuild build-for-testing -scheme "$3" -project "$(value .project)" -destination 'platform=macOS' \
 		-derivedDataPath $data -quiet || return 1
+	with_mac_lock "$5" tries_mac "$@"
+}
+
+# Shoots the Mac app in three tries at most. A Mac that allows no picture of a window refuses every try alike.
+tries_mac() {
 	for attempt in 1 2 3; do
 		shot=0
 		shoots_mac_once "$@" || shot=1
@@ -340,14 +391,15 @@ shoot_mac() {
 shoot_macs() {
 	while IFS="$(printf '\t')" read -r folder window scheme tests bundle look; do
 		[ "$window" != "-" ] || window=
-		shoot_mac "$folder" "$window" "$scheme" "$tests" "$bundle" "$look" </dev/null || return 1
+		# The list is one line of the file, where jq wrote each new line as \n.
+		shoot_mac "$folder" "$window" "$scheme" "$(printf %b "$tests")" "$bundle" "$look" </dev/null || goes_on || return 1
 	done <"$raw/macs.tsv"
 }
 
 # Runs the sizes on one queue, at most $jobs together, each on its own simulator.
 # Each size starts as soon as another hands back its slot on the slots pipe.
 shoot_sizes() {
-	mkfifo "$raw/slots"
+	mkfifo "$raw/slots" || return 1
 	exec 3<>"$raw/slots"
 	slot=0
 	while [ "$slot" -lt "$jobs" ]; do
@@ -384,7 +436,7 @@ shoot_simulators() {
 		stop_tree "$templates"
 		return 1
 	}
-	wait "$templates"
+	wait "$templates" || return 1
 	shoot_sizes
 }
 
@@ -392,6 +444,9 @@ capture() {
 	set -e
 	rm -rf "$raw"
 	mkdir -p "$raw"
+	# No raw picture is ever a file that git would add.
+	echo '*' >"$raw/.gitignore"
+	missed=0
 	if [ "$bare" != true ]; then
 		sh "$tools/screenshots-frames.sh" "$config" >"$raw/frames.tsv"
 		jq '.sizes |= map(select(.store != false))' "$config" >"$raw/store.json"
@@ -403,9 +458,10 @@ capture() {
 		| [.folder, .window // "-", .scheme // $app.scheme, .test // $app.test, .bundle // $app.bundle, .look // ""] | @tsv' \
 		"$config" >"$raw/macs.tsv"
 	if [ -s "$raw/sizes.tsv" ]; then
-		shoot_simulators
+		shoot_simulators || goes_on
 	fi
 	shoot_macs
+	[ "$missed" = 0 ]
 	[ "$bare" = true ] || sh "$tools/screenshots-compose.sh" "$config" "$raw/frames.tsv" "$raw" "$(value .output)"
 }
 

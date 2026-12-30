@@ -5,7 +5,7 @@ import (
 	"strings"
 )
 
-// Func is a function with a body.
+// Func is a function with a body, or a property that has one. The start of a type has the type's name.
 type Func struct {
 	Name string
 	// Types are the ones it is in, from the outside in.
@@ -30,28 +30,40 @@ type File struct {
 	Aliases []Alias
 }
 
-// Call is one call in a body, with the text it gives first. Text is blank when it is not plain text.
-type Call struct{ Name, Text string }
-
-// Calls are what the body calls, in order.
-func (f Func) Calls() []Call {
-	var calls []Call
-	for at, one := range f.body {
-		if one.kind != word || !tokenAt(f.body, at+1).is("(") {
-			continue
-		}
-		call := Call{Name: one.says}
-		if first := tokenAt(f.body, at+2); first.kind == text {
-			call.Text = first.says
-		}
-		calls = append(calls, call)
-	}
-	return calls
+// Use is one name in a body.
+type Use struct {
+	Name string
+	// Text is what a call gives first, or blank when that is not plain text.
+	Text string
+	// Called is whether a bracket follows the name. A property, or a call with a closure alone, has none.
+	Called bool
+	// Own is whether the name is said of nothing or of self, so it is first looked for in the types around it.
+	Own bool
 }
 
-// tokenAt is a token by its place, or a blank one past the end.
+// Uses are the names in the body, in order.
+func (f Func) Uses() []Use {
+	var uses []Use
+	for at, one := range f.body {
+		if one.kind == word {
+			uses = append(uses, f.useAt(at))
+		}
+	}
+	return uses
+}
+
+func (f Func) useAt(at int) Use {
+	use := Use{Name: f.body[at].says, Called: tokenAt(f.body, at+1).is("(")}
+	use.Own = !tokenAt(f.body, at-1).is(".") || tokenAt(f.body, at-2).is("self")
+	if first := tokenAt(f.body, at+2); use.Called && first.kind == text {
+		use.Text = first.says
+	}
+	return use
+}
+
+// tokenAt is a token by its place, or a blank one outside of them.
 func tokenAt(tokens []token, at int) token {
-	if at < len(tokens) {
+	if at >= 0 && at < len(tokens) {
 		return tokens[at]
 	}
 	return token{}
@@ -74,6 +86,9 @@ var reads = map[string]func(*parser){
 	"@":         (*parser).attribute,
 	"func":      (*parser).function,
 	"typealias": (*parser).alias,
+	"var":       (*parser).property,
+	"let":       (*parser).property,
+	"init":      (*parser).start,
 	"struct":    (*parser).named,
 	"class":     (*parser).named,
 	"enum":      (*parser).named,
@@ -133,14 +148,19 @@ func (p *parser) alias() {
 	}
 }
 
+// declares are the words that start a declaration.
+var declares = []string{"func", "var", "let", "init", "deinit", "subscript", "case", "struct", "class", "enum", "actor",
+	"extension", "protocol", "typealias", "import"}
+
 // passTo stops at a mark that is in no brackets, and says whether it is there before the next declaration.
 func (p *parser) passTo(want string) bool {
 	for depth := 0; p.at < len(p.tokens); p.at++ {
 		one := p.tokens[p.at]
-		if depth == 0 && one.is(want, "}", "func") {
+		if depth == 0 && (one.is(want, "}") || one.is(declares...)) {
 			return one.is(want)
 		}
-		depth += one.turn([]string{"(", "["}, []string{")", "]"})
+		// A bracket that opened before this shuts nothing here, as after let (a, b).
+		depth = max(depth+one.turn([]string{"(", "["}, []string{")", "]"}), 0)
 	}
 	return false
 }
@@ -154,11 +174,31 @@ func (p *parser) function() {
 		return
 	}
 	one.Labels = labels(p.group("(", ")"))
-	if !p.passTo("{") {
-		return
+	p.bodyOf(one)
+}
+
+// property reads a property that has a body or holds a closure.
+func (p *parser) property() {
+	one := Func{Name: p.peek(0).says, Types: slices.Concat(p.open...)}
+	p.at++
+	p.bodyOf(one)
+}
+
+// start reads how a type starts, by the type's name.
+func (p *parser) start() {
+	types := slices.Concat(p.open...)
+	if len(types) > 0 && p.passTo("(") {
+		p.group("(", ")")
+		p.bodyOf(Func{Name: types[len(types)-1], Types: types[:len(types)-1]})
 	}
-	one.body = p.group("{", "}")
-	p.found.Funcs = append(p.found.Funcs, one)
+}
+
+// bodyOf adds a function with the body ahead, when it has one.
+func (p *parser) bodyOf(one Func) {
+	if p.passTo("{") {
+		one.body = p.group("{", "}")
+		p.found.Funcs = append(p.found.Funcs, one)
+	}
 }
 
 // group reads what is between a mark here and the one that closes it, and passes both.
