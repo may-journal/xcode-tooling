@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <title>{{title}}</title>
+    <meta name="description" content="{{says}}" />
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="journey.css" />
+  </head>
+  <body>
+    <header class="bar">
+      <a class="name" href="#">{{app}}</a>
+      <nav class="tabs" aria-label="Maps" hidden></nav>
+      <nav class="parts" aria-label="Parts of the map"></nav>
+      <nav class="switch" aria-label="Device"></nav>
+    </header>
+    <main id="map"></main>
+    <div id="close" hidden></div>
+    <noscript><p class="plain">This map needs JavaScript.</p></noscript>
+    <script src="data.js"></script>
+    <script src="journey.js"></script>
+  </body>
+</html>

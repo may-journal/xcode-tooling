@@ -50,6 +50,8 @@ flowchart TB
     owner --> coverage
     icon(9 Build the app icon from its layers<br/>Req 0016):::action
     owner --> icon
+    journey(10 Build a map of the app's screens<br/>Req 0018):::action
+    owner --> journey
 
     classDef persona fill:#eef2ff,stroke:#6366f1,color:#312e81,stroke-width:2px
     classDef screen fill:#f8fafc,stroke:#64748b,color:#1e293b,stroke-width:2px
@@ -70,3 +72,4 @@ Numbers match the callout table. Components: [03-components.md](03-components.md
 | 7   | Each frame puts the screen in a bezel under the headline, stacked, in a fill row or bled off the bottom. | Screen | One look per app, per [0011](../requirements/0011-frame-layout.md), [0012](../requirements/0012-fill-layout.md) and [0013](../requirements/0013-bleed-template.md). |
 | 8   | `line-coverage.sh` prints the coverage table from a result bundle the app's tests wrote. | Action | One coverage report for every app, per [0015](../requirements/0015-line-coverage.md). |
 | 9   | `icon.sh` rewrites the icon bundle's `icon.json` from its numbered layers. | Action | One icon script for every app, per [0016](../requirements/0016-icon-build.md). |
+| 10  | `journey.sh` writes a page for each screen and a map of them all, from the app's pictures and words. | Action | One map design for every app, per [0018](../requirements/0018-journey-map.md). |
