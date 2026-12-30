@@ -83,7 +83,7 @@
 
     .hero__screen .frame,
     .hero__screen.look--low .frame {
-      --wide: var(--narrow-hero);
+      --wide: min(var(--narrow-hero), var(--fits) / var(--edge));
     }
   }
 

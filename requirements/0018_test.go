@@ -217,7 +217,7 @@ func Test0018_5(t *testing.T) {
 			t.Skip("the check needs Playwright's Chromium, which this machine lacks")
 		}
 		out, code := runScript(t, app, "journey-check.sh")
-		sees(t, out, code, 0, "1440x900: 18 screens", "1024x768: 18 screens", "768x1024: 18 screens", "390x844: 18 screens", "0 faults")
+		sees(t, out, code, 0, "1440x900: 18 screens", "1024x768: 18 screens", "768x1024: 18 screens", "390x844: 18 screens", "320x640: 18 screens", "0 faults")
 	})
 	t.Run("0018.5.2 no browser", func(t *testing.T) {
 		t.Parallel()

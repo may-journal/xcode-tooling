@@ -40,6 +40,14 @@
     block-size: 100%;
   }
 
+  /* A device is drawn with backgrounds, which a browser leaves off paper unless it is asked. */
+  @media print {
+    .frame {
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+  }
+
   @media (forced-colors: active) {
     .frame {
       border: 1px solid CanvasText;

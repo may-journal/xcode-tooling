@@ -56,7 +56,7 @@
   @media (width < 47.5rem) {
     .ways {
       --shown: calc(var(--narrow-way) / var(--edge));
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--narrow-way)), 1fr));
       gap: 2rem 1.25rem;
     }
   }

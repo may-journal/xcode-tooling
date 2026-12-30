@@ -41,4 +41,17 @@
     inset-inline: 0;
     pointer-events: none;
   }
+
+  /* On paper, a screen that is open is all there is, and runs on to the next sheet. */
+  @media print {
+    .screens {
+      position: static;
+      overflow: visible;
+      padding-block-start: 0;
+    }
+
+    .screens__shade {
+      display: none;
+    }
+  }
 }

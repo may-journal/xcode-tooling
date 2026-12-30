@@ -80,6 +80,12 @@
     }
   }
 
+  @media print {
+    .bar {
+      display: none;
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .bar::after,
     .bar__parts,

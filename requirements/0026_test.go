@@ -75,6 +75,20 @@ func Test0026_2(t *testing.T) {
 	})
 }
 
+func Test0026_4(t *testing.T) {
+	t.Parallel()
+	t.Run("a page wider than its window", func(t *testing.T) {
+		catches(t, harm{"320x640", mapStyle, "repeat(auto-fill, minmax(min(100%, var(--narrow-way)), 1fr))", "1fr 1fr", "scrolls sideways"})
+	})
+	t.Run("words past the edge", func(t *testing.T) {
+		catches(t, harm{"320x640", mapStyle, "min(var(--narrow-map), 29vw)", "70vw", "runs out of its place"})
+	})
+}
+
+func Test0026_5(t *testing.T) {
+	catches(t, harm{"1440x900", mapStyle, "@media screen", "@media all", "is not on paper"})
+}
+
 func Test0026_3(t *testing.T) {
 	t.Parallel()
 	needsBrowser(t)

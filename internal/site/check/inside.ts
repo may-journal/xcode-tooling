@@ -86,6 +86,9 @@ export async function readScreens({
       faults.push(`${device}: ${part.textContent?.trim()} leaves the window`);
   }
   overlaps(device, parts);
+  for (const words of all('.node__title, .node__tap, .part__title, .switch__device').filter(shown))
+    if (words.scrollWidth > words.clientWidth + 1)
+      faults.push(`${device}: ${words.textContent?.trim()} runs out of its place`);
 
   const addresses = [
     ...new Set(all('.map [data-screen]').map((item) => item.dataset.screen ?? '')),
@@ -245,4 +248,20 @@ export function addressesIn(names: Names): string[] {
     const nodes = [...device.querySelectorAll<HTMLElement>(names.node)].slice(0, 2);
     return [device.id, ...nodes.flatMap((node) => [node.dataset.screen ?? '', device.id])];
   });
+}
+
+/** What would be missing from the map on paper, wherever the reader has got to. */
+export function onPaper(names: Names): string[] {
+  const shown = (selector: string): HTMLElement[] =>
+    [...document.querySelectorAll<HTMLElement>(selector)].filter(
+      (item) => item.getClientRects().length > 0
+    );
+  const clear = (item: Element | null): number =>
+    item ? Number(getComputedStyle(item).opacity) * clear(item.parentElement) : 1;
+  const faults = shown(`${names.node} ${names.frame}, ${names.partTitle}`)
+    .filter((item) => clear(item) < 1)
+    .map((item) => `${item.closest(names.node)?.textContent?.trim()} is not on paper`);
+  for (const extra of [names.skip, names.bar, '.lines'])
+    if (shown(extra).length > 0) faults.push(`${extra} is on every sheet of paper`);
+  return faults;
 }

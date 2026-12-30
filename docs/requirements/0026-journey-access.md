@@ -34,3 +34,12 @@ ways readers have
    1. GIVEN Owner has an app whose first screen leads to every other one
       1. WHEN Owner runs `journey-check.sh`
          1. THEN it finds no fault
+4. Fits a small window
+   1. GIVEN Owner has a map in a window 320 pixels wide
+      1. WHEN a reader opens each screen
+         1. THEN none of them scrolls sideways
+         2. THEN no words run out of their place
+5. Prints every screen
+   1. GIVEN Owner has a map nobody has scrolled yet
+      1. WHEN a reader prints it
+         1. THEN each screen is on paper

@@ -59,6 +59,12 @@
     }
   }
 
+  @media (width < 22.5rem) {
+    .switch__device {
+      font-size: 0.625rem;
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .switch__list::before {
       transition: none;

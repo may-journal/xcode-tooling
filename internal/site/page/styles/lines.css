@@ -87,6 +87,13 @@
     opacity: 0;
   }
 
+  /* A sheet of paper lays the map out again, where a line drawn for the window would lead nowhere. */
+  @media print {
+    .lines {
+      display: none;
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .line__layer--ink,
     .stretch,

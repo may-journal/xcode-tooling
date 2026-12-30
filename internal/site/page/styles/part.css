@@ -65,6 +65,12 @@
     }
   }
 
+  @media print {
+    .part__words {
+      break-after: avoid;
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .part__words {
       transition: none;

@@ -63,15 +63,17 @@
     transition: opacity var(--speak) 0.1s;
   }
 
-  /* A screen the reader has not reached yet */
-  .node.is-off .node__picture,
-  .node.is-off .node__title {
-    opacity: 0;
-    translate: 0 1.125rem;
-  }
+  /* A screen the reader has not reached yet. On paper, every one is there. */
+  @media screen {
+    .node.is-off .node__picture,
+    .node.is-off .node__title {
+      opacity: 0;
+      translate: 0 1.125rem;
+    }
 
-  .node.is-off .node__tap {
-    opacity: 0;
+    .node.is-off .node__tap {
+      opacity: 0;
+    }
   }
 
   /* The screen that grew into its own page leaves its place empty. */
@@ -97,7 +99,7 @@
   /* A narrow screen shows the tree as an outline, with the words beside each picture. */
   @media (width < 47.5rem) {
     .node {
-      --wide: var(--narrow-map);
+      --wide: min(var(--narrow-map), 44vw);
       grid-row: auto;
       display: grid;
       grid-template-columns: var(--outer) minmax(0, 1fr);
@@ -137,6 +139,21 @@
     .node.is-off .node__tap {
       opacity: 1;
       translate: none;
+    }
+  }
+
+  /* The smallest windows, or a small one with large text, leave the words more room than the picture. */
+  @media (width < 22.5rem) {
+    .node {
+      --wide: min(var(--narrow-map), 29vw);
+      column-gap: var(--space-3);
+      margin-inline-start: calc(var(--depth) * 1.375rem);
+    }
+  }
+
+  @media print {
+    .node {
+      break-inside: avoid;
     }
   }
 

@@ -102,12 +102,22 @@
     }
 
     .screen__stage .frame {
-      --wide: var(--narrow-alone);
+      --wide: min(var(--narrow-alone), var(--fits) / var(--edge));
       margin-inline: auto;
     }
 
     .screen__words {
       padding-block-start: var(--space-6);
+    }
+  }
+
+  @media print {
+    .screen__close {
+      display: none;
+    }
+
+    .screen__heading {
+      break-after: avoid;
     }
   }
 

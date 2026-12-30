@@ -100,6 +100,12 @@
     display: none;
   }
 
+  @media print {
+    .skip {
+      display: none;
+    }
+  }
+
   @media (prefers-reduced-motion: no-preference) {
     :root:not([data-shown]) {
       scroll-behavior: smooth;

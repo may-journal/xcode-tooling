@@ -10,4 +10,12 @@
   :root:not([data-shown]):has(.screen:target) .map {
     visibility: hidden;
   }
+
+  /* On paper, a screen that is open is all there is. */
+  @media print {
+    .is-looking .map,
+    :root:not([data-shown]):has(.screen:target) .map {
+      display: none;
+    }
+  }
 }

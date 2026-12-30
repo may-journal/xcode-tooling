@@ -44,7 +44,7 @@ screens the app has
 5. Opens every screen before a reader does
    1. GIVEN Owner has an app whose map is ready
       1. WHEN Owner runs `journey-check.sh`
-         1. THEN it opens every screen at four window sizes
+         1. THEN it opens every screen at each window size
       2. WHEN the Mac has no browser for it
          1. THEN the run stops naming what to install
       3. WHEN its Node is too old

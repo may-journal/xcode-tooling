@@ -1,25 +1,28 @@
 // Opens every screen of a built map in Chromium, at each window size, and stops on a fault.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { setTimeout as wait } from 'node:timers/promises';
 import { NAMES } from '../page/scripts/names.ts';
 import type { Names } from '../page/scripts/names.ts';
 import { findChromium, start } from './browser.ts';
 import type { Browser, Size, Tab } from './browser.ts';
-import { addressesIn, afterTurn, readScreens, tryMotion } from './inside.ts';
+import { addressesIn, afterTurn, onPaper, readScreens, tryMotion } from './inside.ts';
 import type { Found } from './inside.ts';
 import { checkKeys, checkPartAddress } from './keys.ts';
 import { checkPlain } from './plain.ts';
 import { readFound, readTexts } from './reads.ts';
 import { serve } from './server.ts';
 
-/** The window sizes, or the ones JOURNEY_SIZES names, such as "390x844". */
-const SIZES = (process.env.JOURNEY_SIZES || '1440x900 1024x768 768x1024 390x844')
+/** The window sizes, or the ones JOURNEY_SIZES names, such as "390x844 320x640". */
+const SIZES = (process.env.JOURNEY_SIZES || '1440x900 1024x768 768x1024 390x844 320x640')
   .split(' ')
   .map((size): Size => {
     const [width, height] = size.split('x').map(Number);
     if (!width || !height) throw new Error(`JOURNEY_SIZES has ${size}, which is no size`);
     return [width, height];
   });
+/** The longest fade on the page, in milliseconds. */
+const FADE = 1000;
 const NARROW: Size = [390, 844];
 /** The run ends after this many milliseconds, twenty minutes unless JOURNEY_LIMIT says less. */
 const LIMIT = Number(process.env.JOURNEY_LIMIT ?? 1_200_000);
@@ -42,6 +45,11 @@ async function checkSize(browser: Browser, address: string, size: Size): Promise
   await shoot(calm, size);
   await calm.close();
 
+  const moving = await browser.open(address, { size, motion: true, script: true });
+  await moving.send('Emulation.setEmulatedMedia', { media: 'print' });
+  await wait(FADE);
+  total.faults.push(...(await moving.run(onPaper, NAMES, readTexts)));
+  await moving.close();
   total.faults.push(...(await tryPaths(browser, address, size)));
   return total;
 }
