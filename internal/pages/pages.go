@@ -42,7 +42,7 @@ type firstPage struct {
 func New(c *config.Config) (*Set, error) {
 	s := &Set{
 		config: c,
-		tree:   journey.Grow(screens(c)),
+		tree:   journey.Grow(journey.OnDevice(c, c.Devices[0])),
 		made:   fmt.Sprintf("<!-- Written by journey.sh from %s. Edit that file. -->", c.Path),
 		ready:  map[string][]byte{},
 	}
@@ -52,17 +52,6 @@ func New(c *config.Config) (*Set, error) {
 		}
 	}
 	return s, s.fill("README", "first.md.tmpl", s.first())
-}
-
-// screens are the config's own that have a picture.
-func screens(c *config.Config) []config.Screen {
-	var pictured []config.Screen
-	for _, screen := range c.Screens {
-		if !screen.Missing {
-			pictured = append(pictured, screen)
-		}
-	}
-	return pictured
 }
 
 func (s *Set) fill(name, page string, with any) error {

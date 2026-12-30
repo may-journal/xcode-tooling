@@ -19,6 +19,8 @@ type thing struct {
 	*reader
 	name string
 	held *object
+	// asked are the keys read so far.
+	asked map[string]bool
 }
 
 func (r *reader) thing(name string, value any) thing {
@@ -26,7 +28,7 @@ func (r *reader) thing(name string, value any) thing {
 	if !ok {
 		r.fault("%s is not an object", name)
 	}
-	return thing{reader: r, name: name, held: held}
+	return thing{r, name, held, map[string]bool{}}
 }
 
 // kind is one kind of value: what a fault calls it, and how to read it.
@@ -67,6 +69,7 @@ func may[T any](t thing, key string, of kind[T]) T {
 }
 
 func (t thing) has(key string) bool {
+	t.asked[key] = true
 	if t.held == nil {
 		return false
 	}
@@ -74,14 +77,28 @@ func (t thing) has(key string) bool {
 	return held
 }
 
-// each reads every value of an object in the thing, in order, with read.
+// rest names each key that nothing read, such as a misspelled one.
+func (t thing) rest() {
+	if t.held == nil {
+		return
+	}
+	for _, key := range t.held.keys {
+		if !t.asked[key] {
+			t.fault("%s has %s, which nothing reads", t.name, key)
+		}
+	}
+}
+
+// each reads every value of an object in the thing, in order, with read, and names the keys it left.
 func each[T any](t thing, held *object, named func(string) string, read func(string, thing) T) []T {
 	if held == nil {
 		return nil
 	}
 	all := make([]T, 0, len(held.keys))
 	for _, key := range held.keys {
-		all = append(all, read(key, t.thing(named(key), held.values[key])))
+		one := t.thing(named(key), held.values[key])
+		all = append(all, read(key, one))
+		one.rest()
 	}
 	return all
 }

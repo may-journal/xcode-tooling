@@ -1,14 +1,19 @@
 package config
 
-import "fmt"
+import (
+	"cmp"
+	"fmt"
+	"path/filepath"
+)
 
 func readConfig(t thing) *Config {
+	defer t.rest()
 	return &Config{
 		App:     must(t, "app", text),
 		Title:   must(t, "title", text),
 		Says:    must(t, "says", text),
-		Paths:   readPaths(must(t, "paths", ways)),
-		Labels:  readLabels(may(t, "labels", ways)),
+		Paths:   readPaths(t.thing("paths", must(t, "paths", inside))),
+		Labels:  readLabels(t.thing("labels", may(t, "labels", inside))),
 		Devices: each(t, must(t, "devices", inside), itself, readDevice),
 		Layouts: each(t, may(t, "layouts", inside), itself, readLayout),
 		Parts:   readParts(t, "part", must(t, "parts", anyList), "screens"),
@@ -22,32 +27,34 @@ func readConfig(t thing) *Config {
 // itself names a thing by its own key.
 func itself(key string) string { return key }
 
-func readPaths(told Ways) Paths {
+func readPaths(t thing) Paths {
+	defer t.rest()
+	for _, key := range []string{"pages", "requirements"} {
+		if place := may(t, key, text); place != "" && !filepath.IsLocal(place) {
+			t.fault("paths has a %s that is outside the app", key)
+		}
+	}
 	return Paths{
-		Pages:        orElse(told, "pages", "docs/journey"),
-		Requirements: orElse(told, "requirements", "docs/requirements"),
-		Site:         orElse(told, "site", ".build/journey"),
+		Pages:        orElse(t, "pages", "docs/journey"),
+		Requirements: orElse(t, "requirements", "docs/requirements"),
+		Site:         orElse(t, "site", ".build/journey"),
 	}
 }
 
-func readLabels(told Ways) Labels {
+func readLabels(t thing) Labels {
+	defer t.rest()
 	return Labels{
-		Back:        orElse(told, "back", "Back to the map"),
-		Choose:      orElse(told, "choose", "Choose a screen to look closer."),
-		Missing:     orElse(told, "missing", "No picture yet"),
-		Next:        orElse(told, "next", "Where to next"),
-		Others:      orElse(told, "others", "On other devices"),
-		Requirement: orElse(told, "requirement", "Requirement"),
-		Where:       orElse(told, "where", "Where this is"),
+		Back:        orElse(t, "back", "Back to the map"),
+		Choose:      orElse(t, "choose", "Choose a screen to look closer."),
+		Missing:     orElse(t, "missing", "No picture yet"),
+		Next:        orElse(t, "next", "Where to next"),
+		Others:      orElse(t, "others", "On other devices"),
+		Requirement: orElse(t, "requirement", "Requirement"),
+		Where:       orElse(t, "where", "Where this is"),
 	}
 }
 
-func orElse(told Ways, key, usual string) string {
-	if says, ok := told.Find(key); ok {
-		return says
-	}
-	return usual
-}
+func orElse(t thing, key, usual string) string { return cmp.Or(may(t, key, text), usual) }
 
 func readWords(t thing) Words {
 	return Words{Title: must(t, "title", text), Says: must(t, "says", text)}
@@ -128,6 +135,7 @@ func readParts(t thing, name string, parts []any, holds string) []Part {
 	for place, part := range parts {
 		one := t.thing(fmt.Sprintf("%s %d", name, place+1), part)
 		read[place] = Part{Words: readWords(one), Names: must(one, holds, names)}
+		one.rest()
 	}
 	return read
 }
@@ -137,14 +145,18 @@ func readMap(t thing, held *object) Map {
 		return Map{}
 	}
 	one := t.thing("map", held)
+	defer one.rest()
 	read := Map{Headline: must(one, "headline", text), Says: must(one, "says", text)}
 	read.Parts = readParts(t, "map part", must(one, "parts", anyList), "branches")
 	if ink := may(one, "ink", inside); ink != nil {
 		colors := t.thing("ink", ink)
 		read.Ink = Ink{Light: must(colors, "light", text), Dark: must(colors, "dark", text)}
+		colors.rest()
 	}
 	if outside := may(one, "outside", inside); outside != nil {
-		read.Outside = readWords(t.thing("outside", outside))
+		words := t.thing("outside", outside)
+		read.Outside = readWords(words)
+		words.rest()
 	}
 	return read
 }

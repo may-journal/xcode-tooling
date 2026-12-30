@@ -2,6 +2,7 @@ package journey
 
 import (
 	"fmt"
+	"regexp"
 	"slices"
 	"sort"
 	"strings"
@@ -26,6 +27,8 @@ func Faults(c *config.Config) []string {
 	if len(c.Screens) == 0 || len(c.Devices) == 0 {
 		return f.found
 	}
+	f.names()
+	f.changes()
 	f.ways()
 	f.deadEnds()
 	f.parts()
@@ -57,6 +60,57 @@ func (f *faults) empty() {
 	}
 }
 
+// plain is a name that is safe as a file, as an address and in the style.
+var plain = regexp.MustCompile(`^[A-Za-z0-9][\w-]*$`)
+
+// names looks for a name that can't be a file of its own, and for a screen that is told twice.
+func (f *faults) names() {
+	for _, screen := range f.Screens {
+		f.name(screen.Name)
+		if strings.EqualFold(screen.Name, "readme") {
+			f.add("%s is the name of the first page; give the screen another", screen.Name)
+		}
+	}
+	for _, device := range f.Devices {
+		f.name(device.Name)
+	}
+	f.twice()
+}
+
+func (f *faults) name(name string) {
+	if !plain.MatchString(name) {
+		f.add("%s is no plain name; use letters, digits, - and _", name)
+	}
+}
+
+// twice looks for a screen with a picture that is still on the list of the ones without.
+func (f *faults) twice() {
+	pictured := f.pictured()
+	for _, screen := range f.Screens {
+		if screen.Missing && slices.Contains(pictured, screen.Name) {
+			f.add("%s is in both screens and missing", screen.Name)
+		}
+	}
+}
+
+// changes looks for a layout or a device that changes a screen nobody told of.
+func (f *faults) changes() {
+	for _, layout := range f.Layouts {
+		f.changesOf(layout.Name, layout.Changes)
+	}
+	for _, device := range f.Devices {
+		f.changesOf(device.Name, device.Changes)
+	}
+}
+
+func (f *faults) changesOf(name string, changes []config.Screen) {
+	for _, screen := range changes {
+		if place(f.Screens, screen.Name) < 0 {
+			f.add("%s changes %s, which does not exist", name, screen.Name)
+		}
+	}
+}
+
 // pictured are the names of the screens that have a picture.
 func (f *faults) pictured() []string {
 	var names []string
@@ -68,7 +122,7 @@ func (f *faults) pictured() []string {
 	return names
 }
 
-// ways looks for a way to nowhere, a screen that nothing leads to and one that leads nowhere.
+// ways looks for a way to nowhere, and for a screen that nothing leads to.
 func (f *faults) ways() {
 	names, ledTo := f.pictured(), map[string]bool{}
 	for _, screen := range f.Screens {
@@ -146,15 +200,24 @@ func (f *faults) devices() {
 	}
 }
 
+// layouts looks for a screen a layout replaces, or puts in its place, that is not there.
 func (f *faults) layouts() {
 	names := f.pictured()
 	for _, layout := range f.Layouts {
 		for _, pair := range layout.Instead {
-			for _, name := range []string{pair.To, pair.Says} {
-				if !slices.Contains(names, name) {
-					f.add("%s puts %s for another, but it does not exist", layout.Name, name)
-				}
-			}
+			f.replaced(names, layout.Name, pair)
+		}
+	}
+	first := f.Devices[0]
+	for _, pair := range f.LayoutOf(first).Instead {
+		f.add("%s is the first device, whose screens the pages show, so %s can't put another in place of %s", first.Name, first.Layout, pair.To)
+	}
+}
+
+func (f *faults) replaced(names []string, layout string, pair config.Way) {
+	for _, name := range []string{pair.To, pair.Says} {
+		if !slices.Contains(names, name) {
+			f.add("%s puts %s for another, but it does not exist", layout, name)
 		}
 	}
 }

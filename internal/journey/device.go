@@ -61,7 +61,11 @@ func moved(screen config.Screen, instead config.Ways) config.Screen {
 }
 
 func movedNames(screen config.Screen, instead config.Ways) []string {
-	var branches []string
+	if screen.Branches == nil {
+		return nil
+	}
+	// A list with nothing left in it draws nothing, and no list at all draws every way.
+	branches := []string{}
 	for _, name := range screen.Branches {
 		name = standsIn(instead, name)
 		if name != screen.Name && !slices.Contains(branches, name) {

@@ -86,3 +86,50 @@ func namesFault(t *testing.T, body, want string) {
 		t.Errorf("faults are %q, want %q among them", faults, want)
 	}
 }
+
+// nameCases are swaps in the sample's config that give a name nothing answers to, and how a run names each.
+var nameCases = map[string]struct {
+	swaps []string
+	want  string
+}{
+	"a screen with a picture that is missing too": {
+		[]string{`"missing": {`, `"missing": { "paper": { "title": "Paper", "says": "Three.", "requirement": "0101.7" },`},
+		"paper is in both screens and missing",
+	},
+	"a layout that changes no screen": {
+		[]string{"\"screens\": {\n        \"list\": {\n          \"says\"", "\"screens\": {\n        \"find\": {\n          \"says\""},
+		"wide changes find, which does not exist",
+	},
+	"a key nothing reads":             {[]string{`"layout": "wide"`, `"layouts": "wide"`}, "computer has layouts, which nothing reads"},
+	"a label nothing reads":           {[]string{`"devices": {`, `"labels": { "bak": "Back" }, "devices": {`}, "labels has bak, which nothing reads"},
+	"a screen that is a path":         {[]string{`"paper"`, `"settings/paper"`}, "settings/paper is no plain name"},
+	"a screen that is the first page": {[]string{`"paper"`, `"readme"`}, "readme is the name of the first page"},
+	"a device that is a path":         {[]string{`"computer": {`, `"../computer": {`}, "../computer is no plain name"},
+	"pages outside the app":           {[]string{`"docs/journey"`, `"/tmp/pages"`}, "paths has a pages that is outside the app"},
+	"a first device that lacks a screen": {
+		[]string{`"frame": "phone", "width": 804`, `"frame": "phone", "layout": "small", "width": 804`,
+			`"layouts": {`, `"layouts": { "small": { "title": "Small", "says": "No search.", "instead": { "search": "list" } },`},
+		"phone is the first device, whose screens the pages show, so small can't put another in place of search",
+	},
+}
+
+// branchCases are the branches of a screen on a device whose layout puts write in place of note.
+var branchCases = map[string][]string{
+	"a branch to the screen itself": {"note"},
+	"a list with nothing in it":     {},
+}
+
+// drawsNoBranch fails the test when a screen that lists no branch it can use still has one on the map.
+func drawsNoBranch(t *testing.T, branches []string) {
+	t.Helper()
+	leads := config.Ways{{To: "note", Says: "Tap Done"}, {To: "list", Says: "Go back"}, {To: "paper", Says: "Tap Paper"}}
+	list, write := screen("list", "write"), config.Screen{Name: "write", Leads: leads, Branches: branches}
+	c := &config.Config{
+		Screens: []config.Screen{list, write, screen("note"), screen("paper")},
+		Layouts: []config.Layout{{Name: "wide", Instead: config.Ways{{To: "note", Says: "write"}}}},
+	}
+	tree := journey.Grow(journey.OnDevice(c, config.Device{Name: "computer", Layout: "wide"}))
+	if children := tree.Find("write").Children; len(children) > 0 {
+		t.Errorf("the map draws %s under write, which lists no branch to it", children[0].Name)
+	}
+}
