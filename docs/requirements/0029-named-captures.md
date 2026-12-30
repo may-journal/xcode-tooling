@@ -40,7 +40,7 @@ moments a test names
       1. WHEN Owner runs `capture all`
          1. THEN the run fails naming what no device has
          2. THEN the picture that arrived is in its folder
-         3. THEN the list names what is missing
+         3. THEN the list names what each device is missing
 6. Stops on a wrong word
    1. GIVEN Owner has the compiled command without its source
       1. WHEN Owner gives it a word or a folder it cannot use

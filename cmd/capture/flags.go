@@ -120,7 +120,8 @@ The devices are the sizes in the app's screenshots config. A size with "store": 
 alone, such as a phone that folds shut, so no store picture is made for it. One with "look": "dark" is always dark.
 
 A run goes on past a device that fails, then fails naming each picture it lacks. That device keeps its last pictures.
-A test that cancels itself on a device, with Test.cancel, says that the device has no such screen, which is no fault.
+A moment is absent from a device when its test passed there without it and another device has it. That is no fault, and
+the run ends with a list of them. A device with no picture at all is a fault.
 A test that no device ran never matched, and fails the run. One that only some targets have is no fault.
 The folder for the pictures is one that a run made, or a new one, since git ignores all that is in it.
 

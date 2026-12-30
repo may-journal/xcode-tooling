@@ -115,8 +115,8 @@ phone/0101.2-open.png
 phone/0102.1-dark.png
 phone/0103.1-shared.png`)
 	want := map[string]string{"requirement": "0101.2", "moment": "list", "device": "phone", "look": "light"}
-	if list := readsList(t, app, ".build/captures"); len(list.Missing) != 4 || !sameFields(list.Missing[0], want) {
-		t.Errorf("the list misses %v, want four that start with %v", list.Missing, want)
+	if list := readsList(t, app, ".build/captures"); len(list.Missing) != 5 || !sameFields(list.Missing[0], want) {
+		t.Errorf("the list misses %v, want five that start with %v", list.Missing, want)
 	}
 }
 

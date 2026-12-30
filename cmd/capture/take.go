@@ -23,11 +23,11 @@ func takeAll(ctx context.Context, ask asked) error {
 		return errors.New("no requirement test names a moment, such as shutter.moment(\"open\") in test0102_1")
 	}
 	run := &capture.Run{Config: config, Tests: tests, Looks: []string{"light"}, Out: ask.out}
-	list, failed := run.Take(ctx, run.Wanted())
+	list, failed := run.Take(ctx, nil)
 	if list == nil {
 		return failed
 	}
-	tells(list.Absent)
+	defer tells(list.Absent, config)
 	return errors.Join(saves(run, list), failed, never(list, config))
 }
 
@@ -75,17 +75,30 @@ func failsWith(lost []string, list *capture.List, config *capture.Config) error 
 	return fmt.Errorf("no picture of %s", strings.Join(lost, ", "))
 }
 
-// has is whether a test took such a shot, or said that its device has no such screen.
 func has(list *capture.List, wanted func(capture.Shot) bool) bool {
-	return slices.ContainsFunc(list.Absent, wanted) ||
-		slices.ContainsFunc(list.Captures, func(one capture.Picture) bool { return wanted(one.Shot) })
+	return slices.ContainsFunc(list.Captures, func(one capture.Picture) bool { return wanted(one.Shot) })
 }
 
-// tells says which screens a device does not have, which is no fault.
-func tells(absent []capture.Shot) {
-	for _, shot := range absent {
-		fmt.Printf("capture: %s has no %s on %s, in %s, as its test says\n", shot.Requirement, shot.Moment, shot.Device, shot.Look)
+// tells ends a run with what is absent from each device, so somebody sees when a test no longer reaches a screen.
+func tells(absent []capture.Shot, config *capture.Config) {
+	if len(absent) > 0 {
+		fmt.Println("capture: absent, where a test passed without a moment that another device has:")
 	}
+	for _, size := range config.Sizes {
+		if names := absentOn(size.Folder, absent); names != nil {
+			fmt.Printf("  %s: %s\n", size.Folder, strings.Join(names, ", "))
+		}
+	}
+}
+
+func absentOn(device string, absent []capture.Shot) []string {
+	var names []string
+	for _, shot := range absent {
+		if shot.Device == device {
+			names = append(names, shot.Name()+" in "+shot.Look)
+		}
+	}
+	return names
 }
 
 // takeRelease takes a release's moments, light and dark, and frames the ones for the App Store.
@@ -104,29 +117,34 @@ func takeRelease(ctx context.Context, ask asked) error {
 	}
 	config = config.ForStore()
 	run := &capture.Run{Config: config, Tests: tests, Looks: []string{"light", "dark"}, Out: ask.out, ByLook: true, Made: file.Pictures()}
-	absent, err := takeFeatures(ctx, run, file)
+	return takeAndFrame(ctx, run, file)
+}
+
+func takeAndFrame(ctx context.Context, run *capture.Run, file *release.File) error {
+	list, err := takeFeatures(ctx, run, file)
+	if list != nil {
+		defer tells(list.Absent, run.Config)
+	}
 	if err != nil {
 		return err
 	}
-	framed, err := file.Frame(ctx, config, filepath.Join(ask.out, "frames"), absent)
+	framed, err := file.Frame(ctx, run.Config, filepath.Join(run.Out, "frames"), list.Absent)
 	fmt.Printf("capture: wrote %d framed pictures in %s\n", framed, file.Pictures())
 	return err
 }
 
-// takeFeatures saves a picture of each feature, or stops with each one that never arrived. It gives the ones
-// that a device does not have.
-func takeFeatures(ctx context.Context, run *capture.Run, file *release.File) ([]capture.Shot, error) {
+// takeFeatures saves a picture of each feature, or stops with each one that never arrived.
+func takeFeatures(ctx context.Context, run *capture.Run, file *release.File) (*capture.List, error) {
 	wanted := file.Wanted(run.Config, run.Looks)
 	list, failed := run.Take(ctx, wanted)
 	if list == nil {
 		return nil, failed
 	}
 	if err := errors.Join(lost(list), failed); err != nil {
-		return nil, err
+		return list, err
 	}
 	list.Only(wanted)
-	tells(list.Absent)
-	return list.Absent, saves(run, list)
+	return list, saves(run, list)
 }
 
 // lost names each requirement whose picture a release wants and no test left.

@@ -38,9 +38,20 @@ func (n node) all() []node {
 	return found
 }
 
-// cancelled is whether the test, or a case of it, left through Swift Testing's Test.cancel. One that also failed did not.
+// passed is whether the test and each case of it passed, or left through Swift Testing's Test.cancel.
+func (n node) passed() bool {
+	return !slices.ContainsFunc(n.all(), func(one node) bool {
+		switch one.Result {
+		case "", "Passed", "Expected Failure":
+			return false
+		}
+		return one.Result != "Skipped" || !one.cancelled()
+	})
+}
+
+// cancelled is whether a skipped test says that it cancelled itself. One that was turned off says something else.
 func (n node) cancelled() bool {
-	return n.Result != "Failed" && slices.ContainsFunc(n.all(), func(one node) bool {
+	return slices.ContainsFunc(n.all(), func(one node) bool {
 		return one.Type == "Skip Message" && (strings.HasPrefix(one.Name, "Test cancelled") || strings.HasPrefix(one.Name, "Test case cancelled"))
 	})
 }
@@ -94,15 +105,58 @@ func (r *Run) judge(ctx context.Context, list *List, wanted []Shot) error {
 	return errors.Join(append(faults, r.match(list, ran))...)
 }
 
-// sort lists the shots that never arrived from one place: absent where the test cancelled itself, or else missing.
+// sort lists the shots that never arrived from one place.
 func (r *Run) sort(list *List, wanted []Shot, at Shot, read results) error {
 	var faults []error
 	for _, shot := range wanted {
 		if shot.place() == at && !list.Has(shot) {
-			faults = append(faults, list.lacks(shot, r.resultsOf(shot, read)))
+			faults = append(faults, r.lacks(list, shot, read))
 		}
 	}
 	return errors.Join(faults...)
+}
+
+// lacks lists a shot as absent when another device took it, and every test of its requirement that ran here passed
+// without it. Any other is missing.
+func (r *Run) lacks(list *List, shot Shot, read results) error {
+	if list.isElsewhere(shot) && r.passed(shot.Requirement, read) {
+		list.Absent = append(list.Absent, shot)
+		return nil
+	}
+	list.Missing = append(list.Missing, shot)
+	return r.off(shot, read)
+}
+
+// isElsewhere is whether another device took the same moment.
+func (l *List) isElsewhere(shot Shot) bool {
+	return slices.ContainsFunc(l.Captures, func(one Picture) bool { return one.Name() == shot.Name() && one.Device != shot.Device })
+}
+
+// resultsOf are the results of each test here that is one of these.
+func (r *Run) resultsOf(read results, isOne func(Test) bool) []node {
+	var found []node
+	for _, test := range r.Tests {
+		if one, ran := read[keyOf(test.Path)]; ran && isOne(test) {
+			found = append(found, one)
+		}
+	}
+	return found
+}
+
+// passed is whether a requirement has a test here, and none that did not pass.
+func (r *Run) passed(requirement string, read results) bool {
+	found := r.resultsOf(read, func(test Test) bool { return test.Requirement == requirement })
+	return len(found) > 0 && !slices.ContainsFunc(found, func(one node) bool { return !one.passed() })
+}
+
+// off names a test for a missing shot that was turned off, or nothing.
+func (r *Run) off(shot Shot, read results) error {
+	found := r.resultsOf(read, func(test Test) bool { return test.Requirement == shot.Requirement && test.Names(shot.Moment) })
+	at := slices.IndexFunc(found, func(one node) bool { return one.Result == "Skipped" && !one.cancelled() })
+	if at < 0 {
+		return nil
+	}
+	return fmt.Errorf("%s %w on %s", found[at].Identifier, ErrNeverRan, shot.Device)
 }
 
 // match lists each test that no device ran. One that some target lacks is fine once another device ran it.
@@ -116,29 +170,4 @@ func (r *Run) match(list *List, ran results) error {
 		}
 	}
 	return errors.Join(faults...)
-}
-
-// resultsOf are the results of each test that can take a shot. A target that lacks a test has none of it.
-func (r *Run) resultsOf(shot Shot, read results) []node {
-	var found []node
-	for _, test := range r.Tests {
-		if one, ran := read[keyOf(test.Path)]; ran && test.Requirement == shot.Requirement && test.Names(shot.Moment) {
-			found = append(found, one)
-		}
-	}
-	return found
-}
-
-// lacks adds a shot that never arrived, by the results of the tests that can take it.
-func (l *List) lacks(shot Shot, tests []node) error {
-	if slices.ContainsFunc(tests, node.cancelled) {
-		l.Absent = append(l.Absent, shot)
-		return nil
-	}
-	l.Missing = append(l.Missing, shot)
-	isOff := func(one node) bool { return one.Result == "Skipped" }
-	if at := slices.IndexFunc(tests, isOff); at >= 0 {
-		return fmt.Errorf("%s %w on %s", tests[at].Identifier, ErrNeverRan, shot.Device)
-	}
-	return nil
 }

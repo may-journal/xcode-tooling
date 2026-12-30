@@ -34,7 +34,7 @@ screencapture*|*" screenshot "*) cp "$SHOTS_PLAY/screen.png" "$last"; exit ;;
 	notes() {
 		id=${test#*/}
 		jq -n --arg id "${id%"()"}$(expr "$id" : '.*(.*:)$' >/dev/null || echo "()")" --arg result "$1" --arg says "$2" '{nodeType: "Test Case", nodeIdentifier: $id, result: $result,
-			children: [{nodeType: "Arguments", name: "1", children: [{nodeType: "Skip Message", name: $says} | select(.name != "")]}]}' >>"$bundle/nodes"
+			children: [{nodeType: "Arguments", name: "1", result: $result, children: [{nodeType: "Skip Message", name: $says} | select(.name != "")]}]}' >>"$bundle/nodes"
 	}
 	shutter=$TEST_RUNNER_SCREENSHOT_SHUTTER
 	mkdir -p "$shutter"
@@ -45,9 +45,10 @@ screencapture*|*" screenshot "*) cp "$SHOTS_PLAY/screen.png" "$last"; exit ;;
 		while IFS='|' read -r test name; do
 			[ "$test" = "${asked#-only-testing:}" ] || continue
 			case $name in
-			fails) failed=65; continue ;;
+			passes) notes Passed ""; continue ;;
+			fails) notes Failed ""; failed=65; continue ;;
 			cancels) notes Skipped "Test cancelled: no such page"; continue ;;
-			"cancels a case") notes Passed "Test case cancelled: no such page"; continue ;;
+			"cancels a case") notes Skipped "Test case cancelled: no such page"; continue ;;
 			"cancels late") notes Failed "Test cancelled: late"; failed=65; continue ;;
 			"is off") notes Skipped "Test skipped: off"; continue ;;
 			captures) sh -c "$SHOTS_CAPTURE" >>"$SHOTS_PLAY/beside" 2>&1; echo "beside $?" >>"$SHOTS_LOG"; continue ;;
@@ -65,7 +66,9 @@ screencapture*|*" screenshot "*) cp "$SHOTS_PLAY/screen.png" "$last"; exit ;;
 			notes Passed ""
 		done <"$SHOTS_PLAY/table"
 	done
-	jq -s '{testNodes: [{nodeType: "Test Plan", name: "App", children: .}]}' "$bundle/nodes" >"$bundle/tests.json"
+	# Each row was one case, so a test passed when a case did and none failed.
+	jq -s 'def worst: map(.result) | if index("Failed") then "Failed" elif index("Passed") then "Passed" else "Skipped" end;
+		{testNodes: [{nodeType: "Test Plan", name: "App", children: (group_by(.nodeIdentifier) | map(.[0] + {result: worst, children: map(.children[])}))}]}' "$bundle/nodes" >"$bundle/tests.json"
 	exit $failed
 	;;
 "xcrun swift "*) shift 2; exec "$SHOTS_COMPOSE" "$@" ;;

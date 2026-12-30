@@ -23,15 +23,21 @@ gaps in a list
       3. WHEN the pictures of a release are the one thing that is new
          1. THEN the list names the commit alone
 2. Knows a screen that a device does not have
-   1. GIVEN Owner has a test that cancels itself on a phone
-      1. WHEN Owner runs `capture all`
-         1. THEN the run passes with that moment listed as absent
-         2. THEN it is not among the missing ones
-      2. WHEN the test cancels itself on every device
-         1. THEN the run passes too
-      3. WHEN another test fails
-         1. THEN the run fails
-      4. WHEN a release shows it in the store
+   1. GIVEN Owner has a moment that only some devices take
+      1. WHEN its test passes on another device or cancels itself there
+         1. THEN the moment is absent from that device
+         2. THEN the run passes
+      2. WHEN one case of the test fails there
+         1. THEN the moment is missing
+      3. WHEN the whole test fails there
+         1. THEN the run fails with the moment missing
+      4. WHEN no device takes the moment
+         1. THEN the run fails naming it
+      5. WHEN a device has no picture at all
+         1. THEN the run fails naming that device
+      6. WHEN the run ends
+         1. THEN its last lines name what is absent by device
+      7. WHEN a release shows the moment in the store
          1. THEN every other device has its framed picture
 3. Fails for a test that was turned off
    1. GIVEN Owner has a disabled test that names a moment

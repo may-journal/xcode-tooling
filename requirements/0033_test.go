@@ -56,16 +56,22 @@ func turns(table, test, does string) string {
 func Test0033_2(t *testing.T) {
 	t.Parallel()
 	const phone, mac = "AppTests/Requirements/Notes/test0101_1()", "MacTests/Requirements/Notes/test0101_1()"
-	const cases = "AppTests/Requirements/Notes/test0101_2(_:at:)"
+	const cases, open = "AppTests/Requirements/Notes/test0101_2(_:at:)", "MacTests/Requirements/Notes/test0101_2(_:at:)|0101.2-open\n"
+	both := momentTable + open
 	for name, test := range map[string]struct {
 		table, absent string
 		code          int
 	}{
-		"0033.2.1 the test":          {turns(momentTable, phone, "cancels"), "phone 0101.1-saved", 0},
-		"0033.2.1 a case of it":      {turns(momentTable, cases, "cancels a case"), "phone 0101.2-list, phone 0101.2-open", 0},
-		"0033.2.2 on every device":   {turns(turns(momentTable, phone, "cancels"), mac, "cancels"), "mac 0101.1-saved, phone 0101.1-saved", 0},
-		"0033.2.3 beside a failure":  {turns(turns(momentTable, phone, "cancels"), mac, "fails"), "phone 0101.1-saved", 1},
-		"0033.2.3 after its failure": {turns(momentTable, phone, "cancels late"), "", 1},
+		"0033.2.1 it passed":               {turns(both, phone, "passes"), "mac 0101.2-list, phone 0101.1-saved", 0},
+		"0033.2.1 it cancelled itself":     {turns(both, phone, "cancels"), "mac 0101.2-list, phone 0101.1-saved", 0},
+		"0033.2.1 a function names it":     {both + "MacTests/Requirements/test0102_1()|passes\n", "mac 0101.2-list, mac 0102.1-dark", 0},
+		"0033.2.2 a case cancelled":        {turns(both, cases, "0101.2-list") + cases + "|cancels a case\n", "mac 0101.2-list, phone 0101.2-open", 0},
+		"0033.2.2 a case failed":           {turns(both, cases, "0101.2-list") + cases + "|fails\n", "mac 0101.2-list", 1},
+		"0033.2.3 it failed":               {turns(both, phone, "fails"), "mac 0101.2-list", 1},
+		"0033.2.3 it failed, then left":    {turns(both, phone, "cancels late"), "mac 0101.2-list", 1},
+		"0033.2.4 no device has it":        {turns(turns(both, phone, "passes"), mac, "passes"), "mac 0101.2-list", 1},
+		"0033.2.4 each cancelled itself":   {turns(turns(both, phone, "cancels"), mac, "cancels"), "mac 0101.2-list", 1},
+		"0033.2.5 a device has no picture": {momentTable[:strings.Index(momentTable, mac)] + mac + "|passes\n", "mac 0101.1-saved", 1},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
@@ -81,11 +87,18 @@ func Test0033_2(t *testing.T) {
 			}
 		})
 	}
-	t.Run("0033.2.4 a release", func(t *testing.T) {
+	t.Run("0033.2.6 the end of a run", func(t *testing.T) {
+		t.Parallel()
+		run := plays(t, momentApp(t, nil), turns(both, phone, "passes"), nil, "all")
+		if want := "  phone: 0101.1-saved in light\n  mac: 0101.2-list in light\n"; !strings.HasSuffix(run.out, want) {
+			t.Errorf("want the run to end with:\n%s\nit says:\n%s", want, run.out)
+		}
+	})
+	t.Run("0033.2.7 a release", func(t *testing.T) {
 		t.Parallel()
 		app := releasedApp(t, releaseFile)
-		run := releases(t, app, turns(releaseTable, cases, "cancels"), framing(t))
-		sees(t, run.out, run.code, 0, "wrote 6 pictures", "wrote 1 framed pictures", "0101.2 has no open on phone, in light")
+		run := releases(t, app, turns(releaseTable, cases, "passes"), framing(t))
+		sees(t, run.out, run.code, 0, "wrote 6 pictures", "wrote 1 framed pictures", "phone: 0101.2-open in light, 0101.2-open in dark")
 		is(t, "the release's folder", treeOf(t, app, "marketing/releases/1.3"), "mac/01-0101.2-open.jpg")
 	})
 }

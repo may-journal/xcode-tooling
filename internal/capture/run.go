@@ -56,7 +56,7 @@ type Picture struct {
 type List struct {
 	Captures []Picture `json:"captures"`
 	Missing  []Shot    `json:"missing"`
-	// Absent are the ones whose test cancelled itself, since that device has no such screen.
+	// Absent are the ones that another device took, and that no test here reached though it passed.
 	Absent []Shot `json:"absent"`
 	// NeverMatched are the paths of the tests that no device ran, though the run asked for them.
 	NeverMatched []string `json:"neverMatched"`
@@ -72,8 +72,8 @@ func (l *List) Only(shots []Shot) {
 	l.Captures = slices.DeleteFunc(l.Captures, func(one Picture) bool { return !slices.Contains(shots, one.Shot) })
 }
 
-// Take runs the tests, then lists what arrived, with each wanted shot that did not. A failed run still has a list,
-// unless it never started.
+// Take runs the tests, then lists what arrived and which wanted shots did not. None wanted means each moment that a
+// test names or a device took, and only a run that never started has no list.
 func (r *Run) Take(ctx context.Context, wanted []Shot) (*List, error) {
 	commit, err := commitOf(ctx, r.Made)
 	if err != nil {
@@ -87,6 +87,9 @@ func (r *Run) Take(ctx context.Context, wanted []Shot) (*List, error) {
 	if err != nil {
 		return nil, err
 	}
+	if wanted == nil {
+		wanted = r.everywhere(list)
+	}
 	return list, errors.Join(failed, r.judge(ctx, list, wanted))
 }
 
@@ -95,9 +98,12 @@ func neverRan(err error) bool {
 	return err != nil && (!errors.As(err, &script) || script.Refused())
 }
 
-// Wanted is every moment the tests name in plain text, on each device in each look.
-func (r *Run) Wanted() []Shot {
+// everywhere is every moment that a test names in plain text or a device took, on each device in each look.
+func (r *Run) everywhere(list *List) []Shot {
 	var named []Shot
+	for _, one := range list.Captures {
+		named = append(named, Shot{Requirement: one.Requirement, Moment: one.Moment})
+	}
 	for _, test := range r.Tests {
 		for _, moment := range test.Moments {
 			named = append(named, Shot{Requirement: test.Requirement, Moment: moment})
