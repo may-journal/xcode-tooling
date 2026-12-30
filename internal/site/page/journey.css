@@ -75,7 +75,7 @@ body {
   margin: 0;
   color: var(--text);
   font:
-    17px/1.47 -apple-system,
+    1.0625rem/1.47 -apple-system,
     BlinkMacSystemFont,
     'SF Pro Text',
     system-ui,
@@ -146,7 +146,7 @@ a {
   opacity: 1;
 }
 .name {
-  font-size: 19px;
+  font-size: 1.1875rem;
   font-weight: 600;
 }
 .switch {
@@ -175,7 +175,7 @@ a {
   position: relative;
   z-index: 1;
   padding: 0 16px;
-  font-size: 13px;
+  font-size: 0.8125rem;
   line-height: 28px;
   font-weight: 500;
   letter-spacing: -0.01em;
@@ -189,7 +189,7 @@ a {
   display: flex;
   gap: 24px;
   margin-right: auto;
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .tabs[hidden] {
   display: none;
@@ -215,7 +215,7 @@ a {
   background: none;
   color: var(--quiet);
   font: inherit;
-  font-size: 13px;
+  font-size: 0.8125rem;
   letter-spacing: -0.01em;
   cursor: pointer;
   transition: color 0.25s;
@@ -404,7 +404,7 @@ a {
 .frame.blank .glass span {
   padding: 8%;
   color: var(--quiet);
-  font-size: 14px;
+  font-size: 0.875rem;
   line-height: 1.3;
   letter-spacing: -0.01em;
   text-align: center;
@@ -415,7 +415,7 @@ a {
 .part header p,
 .words p {
   color: var(--quiet);
-  font-size: 21px;
+  font-size: 1.3125rem;
   line-height: 1.38;
   letter-spacing: -0.012em;
 }
@@ -438,7 +438,7 @@ a {
   padding-left: 48px;
 }
 .hero h1 {
-  font-size: clamp(52px, 6.6vw, 104px);
+  font-size: clamp(3.25rem, 6.6vw, 6.5rem);
   line-height: 1.03;
   letter-spacing: -0.035em;
 }
@@ -461,7 +461,7 @@ a {
   padding: 110px var(--side) 0 calc(var(--side) + 48px);
 }
 .part h2 {
-  font-size: clamp(38px, 4.4vw, 64px);
+  font-size: clamp(2.375rem, 4.4vw, 4rem);
   line-height: 1.06;
   letter-spacing: -0.028em;
 }
@@ -498,7 +498,7 @@ a {
 .node b {
   display: block;
   margin-top: 18px;
-  font-size: 17px;
+  font-size: 1.0625rem;
   line-height: 1.24;
   font-weight: 600;
   text-align: center;
@@ -511,7 +511,7 @@ a {
 .tap {
   position: absolute;
   color: var(--text);
-  font-size: 14px;
+  font-size: 0.875rem;
   line-height: 1.29;
   letter-spacing: -0.01em;
   text-wrap: balance;
@@ -665,7 +665,7 @@ a {
   flex-wrap: wrap;
   align-items: center;
   list-style: none;
-  font-size: 14px;
+  font-size: 0.875rem;
   line-height: 1.4;
   letter-spacing: -0.01em;
 }
@@ -725,7 +725,7 @@ a {
   padding-top: 28px;
 }
 .words h1 {
-  font-size: clamp(40px, 4.7vw, 68px);
+  font-size: clamp(2.5rem, 4.7vw, 4.25rem);
   line-height: 1.05;
   letter-spacing: -0.03em;
 }
@@ -735,14 +735,14 @@ a {
 }
 .words .requirement {
   margin-top: 10px;
-  font-size: 14px;
+  font-size: 0.875rem;
   letter-spacing: -0.01em;
 }
 .on-from {
   padding-top: 44px;
 }
 .on-from h2 {
-  font-size: 24px;
+  font-size: 1.5rem;
   letter-spacing: -0.02em;
 }
 .ways {
@@ -760,7 +760,7 @@ a {
 .way b,
 .way span.to {
   display: block;
-  font-size: 15px;
+  font-size: 0.9375rem;
   line-height: 1.3;
   font-weight: 600;
   letter-spacing: -0.014em;
@@ -772,7 +772,7 @@ a {
 .way span.to {
   margin-top: 3px;
   color: var(--quiet);
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 400;
 }
 .way:focus-visible {
@@ -813,7 +813,7 @@ a {
   }
   .switch a {
     padding: 0;
-    font-size: 12px;
+    font-size: 0.75rem;
     line-height: 30px;
     letter-spacing: -0.03em;
   }
@@ -826,11 +826,11 @@ a {
     padding-left: 0;
   }
   .hero h1 {
-    font-size: 50px;
+    font-size: 3.125rem;
   }
   .hero p {
     margin-top: 16px;
-    font-size: 19px;
+    font-size: 1.1875rem;
   }
   .hero p + p {
     margin-top: 8px;
@@ -845,7 +845,7 @@ a {
     padding: 88px 20px 0 52px;
   }
   .part header p {
-    font-size: 19px;
+    font-size: 1.1875rem;
   }
   .tree .node {
     display: grid;
@@ -868,7 +868,7 @@ a {
   }
   .beside b {
     margin: 4px 0 0;
-    font-size: 19px;
+    font-size: 1.1875rem;
     text-align: left;
   }
   .beside .tap {
@@ -897,7 +897,7 @@ a {
     padding-top: 40px;
   }
   .words p {
-    font-size: 19px;
+    font-size: 1.1875rem;
   }
   .ways {
     grid-template-columns: 1fr 1fr;
