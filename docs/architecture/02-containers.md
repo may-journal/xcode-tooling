@@ -5,6 +5,10 @@ C4Container
     title xcode-tooling
 
     Person(owner, "1 Owner")
+    System_Boundary(own, "This repo") {
+        Container(checks, "6 Repo checks", "Go", "fitness/*")
+    }
+
     System_Ext(fastlaneRun, "2 An app's fastlane run", "Its lane file imports the shared lanes at the tag it names")
     System_Ext(cloudRun, "3 An app's Xcode Cloud run", "Its shim clones the tag it names and runs the cloud scripts")
     System_Ext(asc, "4 App Store Connect API", "REST")
@@ -14,8 +18,10 @@ C4Container
     Rel(fastlaneRun, asc, "B")
     Rel(fastlaneRun, xcodegen, "C")
     Rel(cloudRun, xcodegen, "D")
+    Rel(owner, checks, "E")
 
     UpdateElementStyle(owner, $bgColor="#334155", $borderColor="#1e293b", $fontColor="#ffffff")
+    UpdateElementStyle(checks, $bgColor="#0f766e", $borderColor="#115e59", $fontColor="#ffffff")
     UpdateElementStyle(fastlaneRun, $bgColor="#64748b", $borderColor="#475569", $fontColor="#ffffff")
     UpdateElementStyle(cloudRun, $bgColor="#64748b", $borderColor="#475569", $fontColor="#ffffff")
     UpdateElementStyle(asc, $bgColor="#64748b", $borderColor="#475569", $fontColor="#ffffff")
@@ -27,13 +33,17 @@ C4Container
     title Legend
 
     Person(actor, "Person", "Owner who runs a lane")
+    System_Boundary(inside, "System boundary") {
+        Container(built, "Container", "Tech", "Program this repo builds")
+    }
     System_Ext(outside, "External", "App file or API that calls in or is called")
 
     UpdateElementStyle(actor, $bgColor="#334155", $borderColor="#1e293b", $fontColor="#ffffff")
+    UpdateElementStyle(built, $bgColor="#0f766e", $borderColor="#115e59", $fontColor="#ffffff")
     UpdateElementStyle(outside, $bgColor="#64748b", $borderColor="#475569", $fontColor="#ffffff")
 ```
 
-Numbers on nodes and letters on arrows match the callout table. This repo ships no container: its scripts and lanes run inside each app's runs, from the tag the app names, `v1` today. [03-components.md](03-components.md) shows their files.
+Numbers on nodes and letters on arrows match the callout table. This repo ships no container: its scripts and lanes run inside each app's runs, from the tag the app names, `v1` today. Its own checks are programs that only its commits run. [03-components.md](03-components.md) shows their files.
 
 | #   | Description | Why |
 | --- | --- | --- |
@@ -42,7 +52,9 @@ Numbers on nodes and letters on arrows match the callout table. This repo ships 
 | 3   | Xcode Cloud building an app, whose shim fetches the cloud scripts. | Each app runs the release its tag points at when the run starts. |
 | 4   | Builds, tester groups and Xcode Cloud runs. | The team's API key signs each call. |
 | 5   | The XcodeGen release the post-clone script downloads. | One generator version for every app. |
+| 6   | This repo's own checks in `fitness/`, each a Go program that Fitness Runner builds. | A rule fails a commit before anyone reviews it. |
 | A   | Runs `fastlane archive` or a status lane. | A Mac proves a build without uploading it. |
 | B   | The shared lanes read builds and groups, and start a run on main. | Nothing here uploads a build. |
 | C   | `archive` runs the post-clone script, which fetches XcodeGen. | Local and cloud projects match. |
 | D   | The post-clone script fetches XcodeGen unless that version is installed. | A fresh cloud machine has none. |
+| E   | A commit runs every check. | The web pages here meet one standard. |

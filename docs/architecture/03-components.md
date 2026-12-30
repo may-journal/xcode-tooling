@@ -13,11 +13,15 @@ C4Component
         Component(notes, "4 Tester notes", "sh", "ci_scripts/ci_post_xcodebuild.sh")
         Component(shots, "9 Screenshots", "sh, Swift", "ci_scripts/screenshots.sh ci_scripts/screenshots-frames.sh ci_scripts/screenshots-compose.sh ci_scripts/screenshots-compose.swift ci_scripts/screenshots-compose/main.swift ci_scripts/screenshots-compose/Config.swift ci_scripts/screenshots-compose/Brand.swift ci_scripts/screenshots-compose/Layout.swift ci_scripts/screenshots-agent.sh ci_scripts/screenshots-watch.sh ci_scripts/screenshots-release.sh")
         Component(coverage, "10 Line coverage", "sh", "ci_scripts/line-coverage.sh")
-        Component(icon, "11 Icon build", "sh, Python", "ci_scripts/icon.sh ci_scripts/build_icon.py")
+        Component(icon, "11 Icon build", "sh, Swift", "ci_scripts/icon.sh ci_scripts/build_icon.sh ci_scripts/build-icon/main.swift ci_scripts/build-icon/Usage.swift ci_scripts/build-icon/Arguments.swift ci_scripts/build-icon/Layers.swift ci_scripts/build-icon/Values.swift ci_scripts/build-icon/XML.swift ci_scripts/build-icon/Manifest.swift ci_scripts/build-icon/JSON.swift ci_scripts/build-icon/Compiler.swift ci_scripts/build-icon/Files.swift ci_scripts/build-icon/Text.swift")
     }
 
     Container_Boundary(lanes, "5 Shared lanes (fastlane)") {
         Component(fastfile, "6 Lanes", "fastlane", "fastlane/Fastfile")
+    }
+
+    Container_Boundary(checks, "12 Repo checks (fitness)") {
+        Component(rules, "13 Web checks", "Go", "fitness/*")
     }
 
     Rel(clone, xcodegen, "A")
@@ -27,6 +31,7 @@ C4Component
     Rel(fastfile, shots, "E")
     Rel(owner, coverage, "F")
     Rel(owner, icon, "G")
+    Rel(owner, rules, "H")
 
     UpdateElementStyle(owner, $bgColor="#334155", $borderColor="#1e293b", $fontColor="#ffffff")
     UpdateElementStyle(clone, $bgColor="#b45309", $borderColor="#92400e", $fontColor="#ffffff")
@@ -34,6 +39,7 @@ C4Component
     UpdateElementStyle(shots, $bgColor="#b45309", $borderColor="#92400e", $fontColor="#ffffff")
     UpdateElementStyle(coverage, $bgColor="#b45309", $borderColor="#92400e", $fontColor="#ffffff")
     UpdateElementStyle(icon, $bgColor="#b45309", $borderColor="#92400e", $fontColor="#ffffff")
+    UpdateElementStyle(rules, $bgColor="#b45309", $borderColor="#92400e", $fontColor="#ffffff")
     UpdateElementStyle(fastfile, $bgColor="#b45309", $borderColor="#92400e", $fontColor="#ffffff")
     UpdateElementStyle(xcodegen, $bgColor="#64748b", $borderColor="#475569", $fontColor="#ffffff")
     UpdateElementStyle(asc, $bgColor="#64748b", $borderColor="#475569", $fontColor="#ffffff")
@@ -68,7 +74,9 @@ Numbers on nodes and letters on arrows match the callout table.
 | 8   | The App Store Connect REST API. | Builds, groups and cloud runs live there. |
 | 9   | `ci_scripts/screenshots.sh` and its frames, compose, agent, watch and release scripts capture store images. | One tool for every app, per [0003](../requirements/0003-screenshots.md) and [0010](../requirements/0010-branded-frames.md), [0011](../requirements/0011-frame-layout.md), [0012](../requirements/0012-fill-layout.md), [0013](../requirements/0013-bleed-template.md) and [0017](../requirements/0017-mac-size.md). |
 | 10  | `ci_scripts/line-coverage.sh` merges the coverage scope's profiles from a result bundle and prints line coverage. | A sandboxed app's own profile is never read, per [0015](../requirements/0015-line-coverage.md). |
-| 11  | `ci_scripts/icon.sh` runs `ci_scripts/build_icon.py` to rewrite an Icon Composer bundle's `icon.json` from its layers. | One icon script for every app, per [0016](../requirements/0016-icon-build.md). |
+| 11  | `ci_scripts/icon.sh` runs `ci_scripts/build_icon.sh`, whose Swift files in `ci_scripts/build-icon` rewrite an Icon Composer bundle's `icon.json` from its layers. | One icon script for every app, per [0016](../requirements/0016-icon-build.md). |
+| 12  | This repo's own checks, from `fitness`. | Fitness Runner builds them and runs them on each commit. |
+| 13  | One folder for each check, and `fitness/internal` for what they share. | One rule for each check, per [0019](../requirements/0019-local-checks.md), [0020](../requirements/0020-html-reader.md), [0021](../requirements/0021-html-page.md), [0022](../requirements/0022-html-elements.md), [0023](../requirements/0023-css-structure.md), [0024](../requirements/0024-css-values.md) and [0025](../requirements/0025-script-languages.md). |
 | A   | Downloads XcodeGen unless that version is installed. | A fresh cloud machine has none. |
 | B   | Runs a lane through the app's lane file. | The app's Appfile and Gymfile name it. |
 | C   | Reads and starts runs with the team's key. | No lane uploads. |
@@ -76,3 +84,4 @@ Numbers on nodes and letters on arrows match the callout table.
 | E   | `screenshots` runs the capture through the app's shim. | The tag the app names picks the script. |
 | F   | Runs the script over a result bundle from the app's own test run. | The app keeps how it runs its tests. |
 | G   | Runs `icon.sh` on the app's icon bundle through the app's shim. | The moved tag brings each fix to every app. |
+| H   | `fitness` starts each program with the files that changed. | A mistake is named before review. |
