@@ -15,6 +15,9 @@
 # Config key grant lists privacy services to allow, so no system prompt covers a frame.
 # Keys frames, output and background hold the scenes, the image folder and the color behind each headline.
 
+# Key bare, when true, stops after the captures, so a run needs no frames and draws none.
+# Test can hold several tests with a space between them, each of which runs.
+
 # Config key requirement is optional, a doc of the scenes that is read only when there is no frames key.
 # Key tokens is a design tokens stylesheet, by path or https URL, that colors and type steps can name.
 
@@ -26,6 +29,8 @@
 
 # Config key sizes lists each folder, simulator device, final width and height, and optional window, capture, screen and datedStatusBar.
 # Each size picks the newest runtime that supports its device.
+
+# A size with a look, light or dark, shows the simulator in it and tells the test in SCREENSHOT_LOOK.
 
 # A size can shoot a window on a larger simulator, where capture is that simulator's pixels.
 # Its screen is the corner the window fills.
@@ -74,11 +79,14 @@ for key in project scheme test output; do
 	[ -n "$(value ".$key // empty" 2>/dev/null)" ] || stops 78 "$config sets no .$key"
 done
 [ "$(value '.sizes | length' 2>/dev/null)" -gt 0 ] 2>/dev/null || stops 78 "$config sets no .sizes"
-[ "$(value 'has("frames") or ((.requirement // "") != "")' 2>/dev/null)" = true ] || stops 78 "$config sets no .frames"
+bare=$(value ".bare // false")
+[ "$bare" = true ] || [ "$(value 'has("frames") or ((.requirement // "") != "")' 2>/dev/null)" = true ] || stops 78 "$config sets no .frames"
 
 jobs=${SCREENSHOTS_JOBS:-$(value '.jobs // 1')}
 # How long one clone may take before that try gives up.
 clone_seconds=${SCREENSHOTS_CLONE_SECONDS:-120}
+# How long the tests of one size may take before that try gives up.
+test_seconds=${SCREENSHOTS_TEST_SECONDS:-600}
 # One lock for every app, since one agent drives a simulator at a time.
 lock=${SCREENSHOTS_LOCK:-$HOME/Library/Caches/org.may-journal.screenshots.lock}
 
@@ -204,16 +212,22 @@ clones_for() {
 	return $cloned
 }
 
-# shoots_once <folder> <device type> <window size or nothing>, in the size's own child.
+# Prints the flag that runs each test of a list, one to a line.
+only() {
+	printf -- "-only-testing:%s\n" $1
+}
+
+# shoots_once <folder> <device type> <window size or nothing> <look or nothing>, in the size's own child.
+# It starts with an empty folder, so a failed last try leaves the pictures it took.
 shoots_once() {
 	folder=$raw/$1
-	rm -rf "$raw/$1.xcresult"
+	rm -rf "$raw/$1.xcresult" "${raw:?}/$1"
 	mkdir -p "$folder"
 	udid=$(clones_for "$2" "$prefix-$1" "$raw/$1.log") || return 1
 	within 180 xcrun simctl bootstatus "$udid" -b >/dev/null
 	xcrun simctl status_bar "$udid" override --time 9:41 --dataNetwork wifi --wifiMode active \
 		--wifiBars 3 --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
-	xcrun simctl ui "$udid" appearance light
+	xcrun simctl ui "$udid" appearance "${4:-light}"
 	for service in $(value '.grant[]?'); do
 		xcrun simctl privacy "$udid" grant "$service" "$(value .bundle)"
 	done
@@ -221,12 +235,13 @@ shoots_once() {
 	watcher=$!
 	# SwiftUI's render thread can run a test library's main-actor closure.
 	# These two settings stop Swift trapping on that during a capture.
-	within 600 env TEST_RUNNER_SWIFT_IS_CURRENT_EXECUTOR_LEGACY_MODE_OVERRIDE=legacy \
+	within "$test_seconds" env TEST_RUNNER_SWIFT_IS_CURRENT_EXECUTOR_LEGACY_MODE_OVERRIDE=legacy \
 		TEST_RUNNER_SWIFT_UNEXPECTED_EXECUTOR_LOG_LEVEL=0 \
-		TEST_RUNNER_SCREENSHOT_SHUTTER="$folder" TEST_RUNNER_SCREENSHOT_WINDOW="$3" xcodebuild \
+		TEST_RUNNER_SCREENSHOT_SHUTTER="$folder" TEST_RUNNER_SCREENSHOT_WINDOW="$3" \
+		TEST_RUNNER_SCREENSHOT_LOOK="${4:-${TEST_RUNNER_SCREENSHOT_LOOK:-light}}" xcodebuild \
 		test-without-building -scheme "$(value .scheme)" -project "$(value .project)" \
 		-destination "id=$udid" -derivedDataPath $data -collect-test-diagnostics never \
-		-resultBundlePath "$raw/$1.xcresult" -only-testing:"$(value .test)" >>"$raw/$1.log" 2>&1
+		-resultBundlePath "$raw/$1.xcresult" $(only "$(value .test)") >>"$raw/$1.log" 2>&1
 	result=$?
 	kill "$watcher" 2>/dev/null
 	xcrun simctl shutdown "$udid" 2>/dev/null
@@ -237,8 +252,7 @@ shoots_once() {
 # A simulator run can crash, so each size gets three tries.
 shoot() {
 	for attempt in 1 2 3; do
-		shoots_once "$1" "$2" "$3" && return 0
-		rm -rf "${raw:?}/$1"
+		shoots_once "$@" && return 0
 	done
 	tail -n 20 "$raw/$1.log" >&2
 	return 1
@@ -278,7 +292,7 @@ watches_windows() {
 	done
 }
 
-# shoots_mac_once <folder> <window size or nothing> <scheme> <test> <bundle>, which runs the Mac app's test.
+# shoots_mac_once <folder> <window size or nothing> <scheme> <test> <bundle> <look or nothing>, which runs the Mac app's test.
 shoots_mac_once() {
 	# A sandboxed app writes only inside its own container.
 	shutter=$HOME/Library/Containers/$5/Data/tmp/screenshots
@@ -286,13 +300,16 @@ shoots_mac_once() {
 	mkdir -p "$raw/$1"
 	watches_windows "$shutter" "$raw/$1" &
 	watcher=$!
-	within 600 env TEST_RUNNER_SCREENSHOT_SHUTTER="$shutter" TEST_RUNNER_SCREENSHOT_WINDOW="$2" xcodebuild \
+	within "$test_seconds" env TEST_RUNNER_SCREENSHOT_SHUTTER="$shutter" TEST_RUNNER_SCREENSHOT_WINDOW="$2" \
+		TEST_RUNNER_SCREENSHOT_LOOK="${6:-${TEST_RUNNER_SCREENSHOT_LOOK:-light}}" xcodebuild \
 		test-without-building -scheme "$3" -project "$(value .project)" -destination 'platform=macOS' \
 		-derivedDataPath $data -collect-test-diagnostics never -resultBundlePath "$raw/$1.xcresult" \
-		-only-testing:"$4" >>"$raw/$1.log" 2>&1
+		$(only "$4") >>"$raw/$1.log" 2>&1
 	result=$?
 	kill "$watcher" 2>/dev/null
 	wait "$watcher" 2>/dev/null
+	# The places a test saves beside its pictures come out of the container too.
+	cp "$shutter"/*.json "$raw/$1" 2>/dev/null
 	rm -rf "$shutter"
 	return $result
 }
@@ -318,9 +335,9 @@ shoot_mac() {
 
 # The Mac sizes go one at a time, since they share this Mac's screen.
 shoot_macs() {
-	while IFS="$(printf '\t')" read -r folder window scheme only bundle; do
+	while IFS="$(printf '\t')" read -r folder window scheme tests bundle look; do
 		[ "$window" != "-" ] || window=
-		shoot_mac "$folder" "$window" "$scheme" "$only" "$bundle" </dev/null || return 1
+		shoot_mac "$folder" "$window" "$scheme" "$tests" "$bundle" "$look" </dev/null || return 1
 	done <"$raw/macs.tsv"
 }
 
@@ -335,12 +352,12 @@ shoot_sizes() {
 		slot=$((slot + 1))
 	done
 	running=
-	while IFS="$(printf '\t')" read -r folder device window; do
+	while IFS="$(printf '\t')" read -r folder device window look; do
 		[ "$window" != "-" ] || window=
 		read -r _ <&3
 		(
 			shot=0
-			shoot "$folder" "$device" "$window" || shot=1
+			shoot "$folder" "$device" "$window" "$look" || shot=1
 			echo >&3
 			exit "$shot"
 		) &
@@ -372,17 +389,17 @@ capture() {
 	set -e
 	rm -rf "$raw"
 	mkdir -p "$raw"
-	sh "$tools/screenshots-frames.sh" "$config" >"$raw/frames.tsv"
+	[ "$bare" = true ] || sh "$tools/screenshots-frames.sh" "$config" >"$raw/frames.tsv"
 	sh "$tools/ci_post_clone.sh"
-	jq -r '.sizes[] | select(.platform != "mac") | [.folder, .device, .window // "-"] | @tsv' "$config" >"$raw/sizes.tsv"
+	jq -r '.sizes[] | select(.platform != "mac") | [.folder, .device, .window // "-", .look // ""] | @tsv' "$config" >"$raw/sizes.tsv"
 	jq -r '. as $app | .sizes[] | select(.platform == "mac")
-		| [.folder, .window // "-", .scheme // $app.scheme, .test // $app.test, .bundle // $app.bundle] | @tsv' \
+		| [.folder, .window // "-", .scheme // $app.scheme, .test // $app.test, .bundle // $app.bundle, .look // ""] | @tsv' \
 		"$config" >"$raw/macs.tsv"
 	if [ -s "$raw/sizes.tsv" ]; then
 		shoot_simulators
 	fi
 	shoot_macs
-	sh "$tools/screenshots-compose.sh" "$config" "$raw/frames.tsv" "$raw" "$(value .output)"
+	[ "$bare" = true ] || sh "$tools/screenshots-compose.sh" "$config" "$raw/frames.tsv" "$raw" "$(value .output)"
 }
 
 holds_lock

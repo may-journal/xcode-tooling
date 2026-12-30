@@ -52,7 +52,7 @@ func Test0028_3(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			app, temporary := pebbles(t), t.TempDir()
-			check := exec.Command(compiled(t), "check")
+			check := exec.Command(compiled(t, "journey"), "check")
 			check.Dir, check.Env = app, append(os.Environ(), "TMPDIR="+temporary)
 			var said strings.Builder
 			check.Stderr = &said

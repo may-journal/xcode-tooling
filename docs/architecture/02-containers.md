@@ -8,6 +8,7 @@ C4Container
     System_Boundary(own, "This repo") {
         Container(checks, "6 Repo checks", "Go", "fitness/*")
         Container(journey, "7 Journey map", "Go", "cmd/journey")
+        Container(capture, "8 Named captures", "Go", "cmd/capture")
     }
 
     System_Ext(fastlaneRun, "2 An app's fastlane run", "Its lane file imports the shared lanes at the tag it names")
@@ -21,10 +22,12 @@ C4Container
     Rel(cloudRun, xcodegen, "D")
     Rel(owner, checks, "E")
     Rel(owner, journey, "F")
+    Rel(owner, capture, "G")
 
     UpdateElementStyle(owner, $bgColor="#334155", $borderColor="#1e293b", $fontColor="#ffffff")
     UpdateElementStyle(checks, $bgColor="#0f766e", $borderColor="#115e59", $fontColor="#ffffff")
     UpdateElementStyle(journey, $bgColor="#0f766e", $borderColor="#115e59", $fontColor="#ffffff")
+    UpdateElementStyle(capture, $bgColor="#0f766e", $borderColor="#115e59", $fontColor="#ffffff")
     UpdateElementStyle(fastlaneRun, $bgColor="#64748b", $borderColor="#475569", $fontColor="#ffffff")
     UpdateElementStyle(cloudRun, $bgColor="#64748b", $borderColor="#475569", $fontColor="#ffffff")
     UpdateElementStyle(asc, $bgColor="#64748b", $borderColor="#475569", $fontColor="#ffffff")
@@ -57,9 +60,11 @@ Numbers on nodes and letters on arrows match the callout table. The scripts and 
 | 5   | The XcodeGen release the post-clone script downloads. | One generator version for every app. |
 | 6   | This repo's own checks in `fitness/`, each a Go program that Fitness Runner builds. | A rule fails a commit before anyone reviews it. |
 | 7   | `cmd/journey`, which writes an app's screens as pages and as a map. | `go run` compiles and keeps the release an app names, so no release holds a binary. |
+| 8   | `cmd/capture`, which takes a picture of each moment that the app's tests name. | It embeds the capture scripts, so an app needs no clone of them. |
 | A   | Runs `fastlane archive` or a status lane. | A Mac proves a build without uploading it. |
 | B   | The shared lanes read builds and groups, and start a run on main. | Nothing here uploads a build. |
 | C   | `archive` runs the post-clone script, which fetches XcodeGen. | Local and cloud projects match. |
 | D   | The post-clone script fetches XcodeGen unless that version is installed. | A fresh cloud machine has none. |
 | E   | A commit runs every check. | The web pages here meet one standard. |
 | F   | Runs `journey build` or `journey check` from the app's Makefile. | The app's config names its screens. |
+| G   | Runs `capture all`, or `capture release` over a release file. | One run of the tests gives every picture. |
