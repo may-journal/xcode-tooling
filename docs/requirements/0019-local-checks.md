@@ -20,6 +20,7 @@ checks in this repo's folder
          1. THEN it names the line that breaks the rule
          2. THEN it says what to do instead
          3. THEN a file git does not track is left out
+         4. THEN a link to a folder is left out
 2. Shows its settings
    1. GIVEN Owner has a check with settings
       1. WHEN Fitness asks the check about itself

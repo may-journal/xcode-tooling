@@ -44,20 +44,51 @@ type component struct {
 
 // components lists the groups of classes in a file, without its utilities.
 func components(file *css.File) []*component {
+	pageStates := statesOfPage(file)
 	var groups []*component
 	for _, rule := range file.Rules() {
 		for _, selector := range rule.Selectors() {
-			groups = join(groups, read(selector, rule.Line))
+			groups = join(groups, read(selector, rule.Line, pageStates))
 		}
 	}
 	return slices.DeleteFunc(groups, func(c *component) bool { return !c.hasParts })
 }
 
-// read makes a component of one selector. One that names no class styles bare elements, and is
-// no component.
-func read(selector []css.Token, line int) *component {
+// statesOfPage are the classes that sit on the page itself, as in html.is-loading. Such a class
+// says how the page is, and one component after another may answer to it.
+func statesOfPage(file *css.File) map[string]bool {
+	states := map[string]bool{}
+	for _, rule := range file.Rules() {
+		for _, selector := range rule.Selectors() {
+			for _, element := range css.Elements(selector) {
+				addStates(states, element.Own)
+			}
+		}
+	}
+	return states
+}
+
+// addStates adds the classes of one element, when it is the page.
+func addStates(states map[string]bool, element []css.Token) {
+	if len(element) == 0 || !(element[0].IsAny("html", "body") || css.HasState(element, "root")) {
+		return
+	}
+	for _, class := range classes(element) {
+		states[class] = true
+	}
+}
+
+// isState reports whether a class names a state by its first word.
+func isState(class string) bool {
+	return strings.HasPrefix(class, "is-") || strings.HasPrefix(class, "has-")
+}
+
+// read makes a component of one selector. One that names no class but a state
+// styles bare elements, and is no component.
+func read(selector []css.Token, line int, pageStates map[string]bool) *component {
 	one := &component{line: line, classes: map[string]bool{}}
-	for _, class := range classes(selector) {
+	own := slices.DeleteFunc(classes(selector), func(class string) bool { return pageStates[class] || isState(class) })
+	for _, class := range own {
 		block, part, _ := strings.Cut(class, "__")
 		block, _, _ = strings.Cut(block, "--")
 		one.classes[block] = true

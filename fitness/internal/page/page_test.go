@@ -68,7 +68,7 @@ func Test0020_1(t *testing.T) {
 func Test0020_2(t *testing.T) {
 	for name, c := range map[string]struct{ html, want string }{
 		"output":               {`<p>{{ .Name }}</p>`, `p({{ .Name }})`},
-		"silent":               {"<p>{{/* <b> }} */}}{{- $x := 1 -}}{{$x = 2}}{{break}}</p>", `p()`},
+		"silent":               {"<p>{{/* <b> }} */}}{{- $x := 1 -}}{{$x = 2}}{{$x:=3}}{{break}}</p>", `p()`},
 		"braces in a string":   {"<p>{{print \"}}\\\"\" `}}`}}</p>", "p({{print \"}}\\\"\" `}}`}})"},
 		"never closed":         {`<p>{{ a</p>`, `p({{ a)`},
 		"another language":     {`<p>{{ it's }}</p>`, `p({{ it's }})`},

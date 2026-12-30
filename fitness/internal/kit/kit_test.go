@@ -66,9 +66,11 @@ func Test0019_2(t *testing.T) {
 }
 
 func Test0019_1(t *testing.T) {
-	root := gitRepo(t, map[string]string{"web/é.css": "a\nb\n", "gone.css": "a\nb\n", "a.txt": "a\nb\n"})
-	untracked := os.WriteFile(filepath.Join(root, "new.css"), []byte("a\nb\n"), 0o644)
-	if err := errors.Join(untracked, os.Remove(filepath.Join(root, "gone.css"))); err != nil {
+	root := gitRepo(t, map[string]string{"web/é.css": "a\nb\n", "gone.css": "a\nb\n", "linked.css": "a\nb\n", "a.txt": "a\nb\n"})
+	at := func(name string) string { return filepath.Join(root, name) }
+	untracked := os.WriteFile(at("new.css"), []byte("a\nb\n"), 0o644)
+	linked := errors.Join(os.Remove(at("linked.css")), os.Symlink("web", at("linked.css")))
+	if err := errors.Join(untracked, linked, os.Remove(at("gone.css"))); err != nil {
 		t.Fatal(err)
 	}
 	prints(t, short(), 1, `{"ok":false,"errors":["web/é.css:2: is long; split it"],"filesChecked":1,"findings":[{"file":"web/é.css","line":2,"rule":"short-files","message":"is long","fix":"split it"}]}`, "--root", root)

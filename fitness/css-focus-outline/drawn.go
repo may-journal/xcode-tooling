@@ -67,10 +67,19 @@ func isVisible(decl css.Decl) bool {
 	if css.IsWide(top) {
 		return decl.Name == "outline" && top[0].IsAny("revert", "revert-layer")
 	}
-	return !css.Has(top, "none", "transparent") && !isZero(top)
+	return !css.Has(top, "none", "transparent") && !isEmpty(top) && !isThin(decl.Name, top)
 }
 
-func isZero(top []css.Token) bool { return len(top) == 0 || len(top) == 1 && top[0].IsZero() }
+// isEmpty reports whether a value holds nothing, or a lone zero.
+func isEmpty(top []css.Token) bool { return len(top) == 0 || len(top) == 1 && top[0].IsZero() }
+
+// isThin reports whether every number of a value is zero, as in 0 solid blue. In a background they place
+// the picture, so they say nothing there.
+func isThin(name string, top []css.Token) bool {
+	numbers := slices.DeleteFunc(slices.Clone(top), func(t css.Token) bool { return t.Kind != css.Number })
+	return len(numbers) > 0 && !strings.HasPrefix(name, "background") &&
+		!slices.ContainsFunc(numbers, func(t css.Token) bool { return !t.IsZero() })
+}
 
 // replaces reports whether a drawing shows focus on every element that lost its outline. An outline
 // on the element itself must also win over the one that is gone.

@@ -16,6 +16,9 @@ func Test0022_3(t *testing.T) {
 		{Name: "a main for a script to fill", Files: map[string]string{"a.html": "<body>\n<main><div id=app> </div><p hidden>x</p><noscript>Turn it on</noscript><script type=module>x</script><!-- x --></main>"}, Want: []string{
 			"a.html:2: <main> has no content until a script fills it; write the content into the page, and let a script add to it",
 		}},
+		{Name: "a main that only sets a variable", Files: map[string]string{"a.html": `<main>{{$x:=1}}</main>`}, Want: []string{
+			"a.html:1: <main> has no content until a script fills it; write the content into the page, and let a script add to it",
+		}},
 		{Name: "scripts that block", Files: map[string]string{"a.html": "<script src=a.js></script>\n<script src=b.js></script>\n<script async>x</script>\n<script src=a.js {{if .Slow}}defer{{end}}></script>"}, Want: []string{
 			"a.html:1: a <script> with no defer or async blocks the page; add defer, async or type=\"module\"",
 			"a.html:2: a <script> with no defer or async blocks the page; add defer, async or type=\"module\"",

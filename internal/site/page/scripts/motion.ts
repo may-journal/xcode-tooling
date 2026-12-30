@@ -4,7 +4,7 @@ import { calm } from './dom.ts';
 const EASE = 'cubic-bezier(0.32, 0.72, 0, 1)';
 const SHORT = 160;
 /** The transform of an item where the style puts it. */
-export const REST = 'none';
+export const REST = 'translate(0)';
 
 /** How long a move takes, which is short for a reader who asked for less motion. */
 export const lasting = (time: number): number => (calm.matches ? SHORT : time);

@@ -11,9 +11,9 @@ const START = 30_000;
 
 type Fields = Record<string, unknown>;
 
-/** Reads one field of an answer, whatever it holds. */
-function field(value: unknown, ...names: string[]): unknown {
-  return names.reduce<unknown>((held, name) => (isFields(held) ? held[name] : undefined), value);
+/** Reads one field of an answer by its path, as in result.value, whatever the answer holds. */
+function field(value: unknown, path: string): unknown {
+  return path.split('.').reduce<unknown>((held, name) => (isFields(held) ? held[name] : undefined), value);
 }
 
 const isFields = (value: unknown): value is Fields => typeof value === 'object' && value !== null;
@@ -60,9 +60,9 @@ export class Tab {
       awaitPromise: true,
       returnByValue: true,
     });
-    const fault = field(answer, 'exceptionDetails', 'exception', 'description');
+    const fault = field(answer, 'exceptionDetails.exception.description');
     if (fault !== undefined) throw new Error(String(fault));
-    return reads(field(answer, 'result', 'value'));
+    return reads(field(answer, 'result.value'));
   }
 
   async picture(): Promise<Buffer> {
@@ -148,9 +148,9 @@ export class Browser {
 function errorIn(message: unknown): string | null {
   const method = field(message, 'method');
   if (method === 'Runtime.exceptionThrown')
-    return String(field(message, 'params', 'exceptionDetails', 'exception', 'description'));
-  if (method === 'Log.entryAdded' && field(message, 'params', 'entry', 'level') === 'error') {
-    return `${field(message, 'params', 'entry', 'text')} ${field(message, 'params', 'entry', 'url') ?? ''}`;
+    return String(field(message, 'params', 'exceptionDetails.exception.description'));
+  if (method === 'Log.entryAdded' && field(message, 'params.entry.level') === 'error') {
+    return `${field(message, 'params.entry.text')} ${field(message, 'params.entry.url') ?? ''}`;
   }
   return null;
 }

@@ -13,6 +13,7 @@ package main
 
 import (
 	"slices"
+	"strings"
 
 	"github.com/may-journal/xcode-tooling/fitness/internal/css"
 	"github.com/may-journal/xcode-tooling/fitness/internal/kit"
@@ -56,8 +57,27 @@ type signs struct {
 }
 
 func (s signs) replace(removed css.Placed) bool {
-	return slices.ContainsFunc(s.drawn, func(d drawing) bool { return d.replaces(removed) }) ||
-		slices.ContainsFunc(s.rings, func(r ring) bool { return r.replaces(removed) })
+	return slices.ContainsFunc(s.drawn, func(d drawing) bool { return showsWhere(d.Placed, removed) && d.replaces(removed) }) ||
+		slices.ContainsFunc(s.rings, func(r ring) bool { return showsWhere(r.Placed, removed) && r.replaces(removed) })
+}
+
+// showsWhere reports whether a drawing is there on every screen that loses the outline. One in a media
+// query is there for some, unless the outline goes in that query too.
+func showsWhere(drawn, removed css.Placed) bool {
+	lost := queries(removed.In)
+	return !slices.ContainsFunc(queries(drawn.In), func(query string) bool { return !slices.Contains(lost, query) })
+}
+
+// queries lists the media queries around a rule, apart from those that every screen meets.
+func queries(rule *css.Rule) []string {
+	var found []string
+	for ; rule != nil; rule = rule.Parent {
+		query := strings.ToLower(css.Text(rule.Prelude))
+		if rule.At == "media" && !slices.Contains([]string{"all", "screen", "only screen"}, query) {
+			found = append(found, query)
+		}
+	}
+	return found
 }
 
 // removal is the declaration that leaves a rule with no outline, or nil. The last one counts.

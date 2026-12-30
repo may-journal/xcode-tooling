@@ -26,7 +26,7 @@ pages in the repo
 3. Keeps a page whole without its scripts
    1. GIVEN Owner has a page whose content comes from a script
       1. WHEN a commit runs `html-no-script-needed`
-         1. THEN the commit fails at the empty `<main>`
+         1. THEN the commit fails at a `<main>` that shows nothing
          2. THEN a script that blocks the page fails too
          3. THEN a link that leads nowhere fails too
          4. THEN a script with `defer` or `async` passes

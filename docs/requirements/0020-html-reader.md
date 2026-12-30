@@ -23,6 +23,7 @@ pages in the repo
       1. WHEN a check reads the template
          1. THEN each attribute is known to be there always or only sometimes
          2. THEN an action written with no space reads the same
+         3. THEN an action that only sets a variable shows nothing
 3. Puts each partial in its place
    1. GIVEN Owner has a layout that several files fill
       1. WHEN a check reads the layout

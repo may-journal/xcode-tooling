@@ -8,7 +8,7 @@ import (
 
 // ring is something visible that a parent draws while a field inside it has focus.
 type ring struct {
-	file *css.File
+	css.Placed
 	// field is what the parent's :has() says of the field, which is nothing in :focus-within.
 	field css.Element
 }
@@ -19,7 +19,7 @@ func rings(page []css.Placed) []ring {
 	for _, one := range page {
 		for _, element := range css.Elements(one.Selector) {
 			for _, field := range fieldsIn(element) {
-				found = append(found, ring{one.File, field})
+				found = append(found, ring{one, field})
 			}
 		}
 	}
@@ -60,7 +60,7 @@ func (r ring) replaces(removed css.Placed) bool {
 	if isField(own) {
 		return r.waitsFor(own)
 	}
-	return r.file == removed.File && isClass(own) && (isField(r.field.Own) || r.waitsFor(own))
+	return r.File == removed.File && isClass(own) && (isField(r.field.Own) || r.waitsFor(own))
 }
 
 // waitsFor reports whether the parent asks for nothing of the field that its selector does not say.

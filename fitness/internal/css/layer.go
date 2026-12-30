@@ -46,25 +46,36 @@ func (f *File) LayerNames() []string {
 // ones nearest in the folder tree. Two pages in folders of their own so keep orders of their own.
 func (f *File) OrderedBy() []*File {
 	var nearest []*File
-	most := -1
+	most := 0
 	for _, other := range f.Set {
-		if len(other.Orders()) == 0 {
-			continue
+		near := f.nearness(other)
+		if near > most {
+			nearest, most = nil, near
 		}
-		shared := sharedFolders(f.Path, other.Path)
-		if shared > most {
-			nearest, most = nil, shared
-		}
-		if shared == most {
+		if near == most && near > 0 {
 			nearest = append(nearest, other)
 		}
 	}
 	return nearest
 }
 
+// nearness is how close a file's layer order stands, or 0 when it has none. An order in this file's
+// folder or one above it comes before any in a folder beside or below.
+func (f *File) nearness(other *File) int {
+	if len(other.Orders()) == 0 {
+		return 0
+	}
+	folder, shared := foldersOf(other.Path), sharedFolders(f.Path, other.Path)
+	if shared == len(folder) {
+		return 1 + shared + len(foldersOf(f.Path))
+	}
+	return 1 + shared
+}
+
+func foldersOf(file string) []string { return strings.Split(path.Dir("/"+file), "/") }
+
 func sharedFolders(one, other string) int {
-	a := strings.Split(path.Dir(one), "/")
-	b := strings.Split(path.Dir(other), "/")
+	a, b := foldersOf(one), foldersOf(other)
 	shared := 0
 	for shared < min(len(a), len(b)) && a[shared] == b[shared] {
 		shared++
