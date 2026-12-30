@@ -1,0 +1,17 @@
+{{.Made}}
+
+# {{.Title}}
+
+{{.Crumbs}}
+
+{{.Says}}
+{{- range .Tables}}
+
+{{.}}
+{{- end}}
+{{- with .Elsewhere}}
+
+## {{$.Others}}
+
+{{.}}
+{{- end}}

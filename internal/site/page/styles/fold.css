@@ -1,0 +1,42 @@
+/* A phone that folds, closed and open */
+@layer frame {
+  .frame--fold-closed {
+    --round: 0.075;
+    --metal-share: 0.01;
+    --black-share: 0.024;
+  }
+
+  /* The hinge, down the closed side */
+  .frame--fold-closed::before {
+    content: '';
+    position: absolute;
+    z-index: var(--level-behind);
+    inset-block: 4%;
+    inset-inline-start: calc(var(--glass) * -0.012);
+    inline-size: calc(var(--glass) * 0.03);
+    border-radius: calc(var(--glass) * 0.012);
+    background: var(--hinge);
+  }
+
+  .frame--fold-open {
+    --round: 0.035;
+    --metal-share: 0.006;
+    --black-share: 0.016;
+  }
+
+  /* The hinge, at the top and the bottom of the fold */
+  .frame--fold-open::before {
+    --cut: calc(var(--glass) * 0.006);
+    content: '';
+    position: absolute;
+    z-index: var(--level-lines);
+    inset: 0;
+    margin: auto;
+    inline-size: 4.6%;
+    background: linear-gradient(
+      var(--crease) var(--cut),
+      transparent 0 calc(100% - var(--cut)),
+      var(--crease) 0
+    );
+  }
+}

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="color-scheme" content="light dark">
+    <title>{{.Name}}</title>
+    <meta name="description" content="{{.Says}}">
+    <link rel="icon" href="data:,">
+    {{.Assets}}
+  </head>
+  <body>
+    {{- with .Pictures}}
+    <svg class="unseen" aria-hidden="true">
+      {{- range .}}
+      <symbol id="{{.ID}}" viewBox="0 0 {{.Size.Width}} {{.Size.Height}}"><image href="{{.Source}}" width="{{.Size.Width}}" height="{{.Size.Height}}" preserveAspectRatio="none"/></symbol>
+      {{- end}}
+    </svg>
+    {{- end}}
+    {{- range .Devices}}
+    <a class="skip" href="{{.Top}}" data-device="{{.Name}}">{{.Labels.Choose}}</a>
+    {{- end}}
+    {{template "bar" .}}
+    <main tabindex="-1">
+      <div class="map">
+        {{template "hero" .}}
+        {{- range .Devices}}
+        {{template "device" .}}
+        {{- end}}
+      </div>
+      <div class="screens">
+        <div class="screens__shade"></div>
+        {{- range .Devices}}
+        {{- range .Screens}}
+        {{template "screen" .}}
+        {{- end}}
+        {{- end}}
+      </div>
+    </main>
+  </body>
+</html>

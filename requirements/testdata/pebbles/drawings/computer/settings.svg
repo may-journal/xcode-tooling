@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="1160" viewBox="0 0 480 580" font-family="Helvetica" font-size="15" fill="#2d2823">
+  <rect width="480" height="580" fill="#f7f2ea"/>
+  <circle cx="24" cy="24" r="6.5" fill="#ec6a5e"/>
+  <circle cx="45" cy="24" r="6.5" fill="#d8cdbd"/>
+  <circle cx="66" cy="24" r="6.5" fill="#d8cdbd"/>
+  <text x="240" y="29" font-weight="500" text-anchor="middle">Settings</text>
+  <rect x="24" y="64" width="432" height="162" rx="14" fill="#ffffff"/>
+  <text x="44" y="96">Paper</text>
+  <text x="390" y="96" fill="#8c8278">Cream</text>
+  <path d="M44 118h412" stroke="#efe7db" stroke-width="1"/>
+  <text x="44" y="150">Text size</text>
+  <text x="380" y="150" fill="#8c8278">Medium</text>
+  <path d="M44 172h412" stroke="#efe7db" stroke-width="1"/>
+  <text x="44" y="204">Newest note first</text>
+  <rect x="400" y="187" width="38" height="23" rx="11.5" fill="#b4532a"/>
+  <circle cx="426" cy="198.500" r="9.500" fill="#ffffff"/>
+  <rect x="24" y="250" width="432" height="108" rx="14" fill="#ffffff"/>
+  <text x="44" y="282">Lock with my password</text>
+  <rect x="400" y="265" width="38" height="23" rx="11.5" fill="#ddd3c5"/>
+  <circle cx="412" cy="276.500" r="9.500" fill="#ffffff"/>
+  <path d="M44 304h412" stroke="#efe7db" stroke-width="1"/>
+  <text x="44" y="336" fill="#b4532a">Show Me Around</text>
+  <text x="240" y="396" font-size="13" fill="#8c8278" text-anchor="middle">My notes stay on this computer.</text>
+</svg>

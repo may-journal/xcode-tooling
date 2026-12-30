@@ -1,0 +1,56 @@
+/* A device, drawn from the width of its glass, so it looks the same at any size */
+@layer frame {
+  .frame {
+    --glass: calc(var(--wide) * var(--slim, 1));
+    --body: calc(var(--round) + var(--metal-share) + var(--black-share));
+    position: relative;
+    display: block;
+    inline-size: calc(var(--glass) * (1 + 2 * var(--metal-share) + 2 * var(--black-share)));
+    padding: calc(var(--glass) * var(--metal-share));
+    border-radius: calc(var(--glass) * var(--body));
+    background: var(--metal);
+    box-shadow:
+      0 0 0 var(--rim-width, 0) var(--rim),
+      0 calc(var(--glass) * var(--near-drop, 0.012)) calc(var(--glass) * var(--near-blur, 0.035))
+        var(--shadow-near),
+      0 calc(var(--glass) * var(--far-drop, 0.13)) calc(var(--glass) * var(--far-blur, 0.24))
+        calc(var(--glass) * var(--far-shrink, -0.09)) var(--shadow-far);
+  }
+
+  .frame__edge {
+    position: relative;
+    display: block;
+    padding: calc(var(--glass) * var(--black-share));
+    border-radius: calc(var(--glass) * (var(--round) + var(--black-share)));
+    background: var(--glass-rim);
+  }
+
+  .frame__glass {
+    position: relative;
+    display: block;
+    overflow: hidden;
+    inline-size: var(--glass);
+    aspect-ratio: var(--across) / var(--down);
+    border-radius: calc(var(--glass) * var(--round));
+    background: var(--glass-off);
+  }
+
+  .frame__picture {
+    inline-size: 100%;
+    block-size: 100%;
+  }
+
+  /* A device is drawn with backgrounds, which a browser leaves off paper unless it is asked. */
+  @media print {
+    .frame {
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .frame {
+      border: 1px solid CanvasText;
+    }
+  }
+}

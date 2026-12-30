@@ -1,0 +1,100 @@
+@layer hero {
+  .hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 5vw;
+    min-block-size: min(var(--view), 61.25rem);
+    padding: calc(var(--bar) + var(--space-5)) var(--side) var(--space-7);
+  }
+
+  .hero__words {
+    padding-inline-start: var(--space-7);
+  }
+
+  .hero__title {
+    font-size: clamp(3.25rem, 6.6vw, 6.5rem);
+    line-height: 1.03;
+    letter-spacing: -0.035em;
+  }
+
+  .hero__says,
+  .hero__choose {
+    max-inline-size: 21em;
+  }
+
+  .hero__says {
+    margin-block-start: 3.25rem;
+  }
+
+  .hero__choose {
+    margin-block-start: 0.875rem;
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  .hero__screen {
+    display: block;
+    transition: opacity var(--step-back);
+  }
+
+  .hero__screen .frame {
+    --wide: min(var(--hero), 36vw, (var(--view) - 10.25rem) * var(--across) / var(--down));
+    transition: transform var(--lift) var(--ease);
+  }
+
+  .hero__screen.look--low .frame {
+    --wide: min(var(--hero), 42vw, (var(--view) - 10.25rem) * var(--across) / var(--down));
+  }
+
+  @media (hover: hover) {
+    .hero__screen:hover .frame {
+      transform: translateY(-6px);
+    }
+  }
+
+  @media (width < 47.5rem) {
+    .hero {
+      display: block;
+      min-block-size: 0;
+      padding-block-start: calc(var(--bar) + 2rem);
+    }
+
+    .hero__words {
+      padding-inline-start: 0;
+    }
+
+    .hero__title {
+      font-size: 3.125rem;
+    }
+
+    .hero__says {
+      margin-block-start: var(--space-4);
+    }
+
+    .hero__choose {
+      margin-block-start: var(--space-2);
+    }
+
+    .hero__screen {
+      inline-size: fit-content;
+      margin: var(--space-6) auto 0;
+    }
+
+    .hero__screen .frame,
+    .hero__screen.look--low .frame {
+      --wide: min(var(--narrow-hero), var(--fits) / var(--edge));
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hero__screen,
+    .hero__screen .frame {
+      transition: none;
+    }
+
+    .hero__screen:hover .frame {
+      transform: none;
+    }
+  }
+}

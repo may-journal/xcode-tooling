@@ -49,6 +49,7 @@ scripts in the repo
       1. WHEN a commit runs a TypeScript check
          1. THEN the code after that quote is still judged
          2. THEN the code after a division is still judged
+         3. THEN the code after an empty call is still judged
 8. Reads elements as text
    1. GIVEN Owner has a TSX file with an apostrophe in an element
       1. WHEN a commit runs a TypeScript check

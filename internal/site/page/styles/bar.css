@@ -1,0 +1,106 @@
+/* The bar over every page: the name of the app, the parts of the map and the devices */
+@layer bar {
+  .bar {
+    position: fixed;
+    z-index: var(--level-bar);
+    inset-block-start: 0;
+    inset-inline: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-5);
+    block-size: var(--bar);
+    padding-inline: var(--side);
+    background: var(--paper);
+  }
+
+  .bar::after {
+    content: '';
+    position: absolute;
+    inset-block-end: 0;
+    inset-inline: 0;
+    block-size: 1px;
+    background: var(--hair);
+    opacity: 0;
+    transition: opacity var(--quick);
+  }
+
+  .is-scrolled .bar::after,
+  .is-looking .bar::after {
+    opacity: 1;
+  }
+
+  .bar__name {
+    font-size: 1.1875rem;
+    font-weight: 600;
+  }
+
+  .bar__parts {
+    margin-inline-start: auto;
+    transition:
+      opacity var(--quick),
+      visibility var(--quick);
+  }
+
+  .is-looking .bar__parts {
+    visibility: hidden;
+    opacity: 0;
+  }
+
+  .bar__list {
+    display: flex;
+    gap: var(--space-1);
+  }
+
+  .bar__part {
+    display: block;
+    padding: 0.375rem var(--space-3);
+    color: var(--quiet);
+    font-size: var(--text-tiny);
+    letter-spacing: -0.01em;
+    transition: color var(--quick);
+  }
+
+  .bar__part:hover,
+  .bar__part[aria-current] {
+    color: var(--text);
+  }
+
+  @media (width <= 77.5rem) {
+    .bar__parts {
+      display: none;
+    }
+  }
+
+  @media (width < 47.5rem) {
+    .bar {
+      flex-wrap: wrap;
+      align-content: center;
+      gap: 0.375rem;
+    }
+  }
+
+  @media print {
+    .bar {
+      display: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .bar::after,
+    .bar__parts,
+    .bar__part {
+      transition: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .bar::after {
+      background: CanvasText;
+    }
+
+    .bar__part[aria-current] {
+      text-decoration: underline;
+    }
+  }
+}

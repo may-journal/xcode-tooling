@@ -7,6 +7,7 @@ C4Container
     Person(owner, "1 Owner")
     System_Boundary(own, "This repo") {
         Container(checks, "6 Repo checks", "Go", "fitness/*")
+        Container(journey, "7 Journey map", "Go", "cmd/journey")
     }
 
     System_Ext(fastlaneRun, "2 An app's fastlane run", "Its lane file imports the shared lanes at the tag it names")
@@ -19,9 +20,11 @@ C4Container
     Rel(fastlaneRun, xcodegen, "C")
     Rel(cloudRun, xcodegen, "D")
     Rel(owner, checks, "E")
+    Rel(owner, journey, "F")
 
     UpdateElementStyle(owner, $bgColor="#334155", $borderColor="#1e293b", $fontColor="#ffffff")
     UpdateElementStyle(checks, $bgColor="#0f766e", $borderColor="#115e59", $fontColor="#ffffff")
+    UpdateElementStyle(journey, $bgColor="#0f766e", $borderColor="#115e59", $fontColor="#ffffff")
     UpdateElementStyle(fastlaneRun, $bgColor="#64748b", $borderColor="#475569", $fontColor="#ffffff")
     UpdateElementStyle(cloudRun, $bgColor="#64748b", $borderColor="#475569", $fontColor="#ffffff")
     UpdateElementStyle(asc, $bgColor="#64748b", $borderColor="#475569", $fontColor="#ffffff")
@@ -43,7 +46,7 @@ C4Container
     UpdateElementStyle(outside, $bgColor="#64748b", $borderColor="#475569", $fontColor="#ffffff")
 ```
 
-Numbers on nodes and letters on arrows match the callout table. This repo ships no container: its scripts and lanes run inside each app's runs, from the tag the app names, `v1` today. Its own checks are programs that only its commits run. [03-components.md](03-components.md) shows their files.
+Numbers on nodes and letters on arrows match the callout table. The scripts and lanes run inside each app's runs, from the tag the app names, `v1` today. This repo's own checks are programs that only its commits run. [03-components.md](03-components.md) shows their files.
 
 | #   | Description | Why |
 | --- | --- | --- |
@@ -53,8 +56,10 @@ Numbers on nodes and letters on arrows match the callout table. This repo ships 
 | 4   | Builds, tester groups and Xcode Cloud runs. | The team's API key signs each call. |
 | 5   | The XcodeGen release the post-clone script downloads. | One generator version for every app. |
 | 6   | This repo's own checks in `fitness/`, each a Go program that Fitness Runner builds. | A rule fails a commit before anyone reviews it. |
+| 7   | `cmd/journey`, which writes an app's screens as pages and as a map. | `go run` compiles and keeps the release an app names, so no release holds a binary. |
 | A   | Runs `fastlane archive` or a status lane. | A Mac proves a build without uploading it. |
 | B   | The shared lanes read builds and groups, and start a run on main. | Nothing here uploads a build. |
 | C   | `archive` runs the post-clone script, which fetches XcodeGen. | Local and cloud projects match. |
 | D   | The post-clone script fetches XcodeGen unless that version is installed. | A fresh cloud machine has none. |
 | E   | A commit runs every check. | The web pages here meet one standard. |
+| F   | Runs `journey build` or `journey check` from the app's Makefile. | The app's config names its screens. |

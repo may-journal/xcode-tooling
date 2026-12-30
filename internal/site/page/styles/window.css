@@ -1,0 +1,31 @@
+/* A window has a hairline edge and a deeper shadow, and its title bar is in the picture. */
+@layer frame {
+  .frame--window {
+    --round: 0.014;
+    --metal-share: 0;
+    --black-share: 0;
+    --rim-width: 1px;
+    --near-drop: 0.006;
+    --near-blur: 0.02;
+    --far-drop: 0.05;
+    --far-blur: 0.11;
+    --far-shrink: -0.03;
+    border-radius: max(5px, var(--glass) * var(--round));
+    background: none;
+  }
+
+  .frame--window .frame__edge,
+  .frame--window .frame__glass {
+    padding: 0;
+    border-radius: inherit;
+  }
+
+  .frame--window .frame__glass {
+    background: var(--paper);
+  }
+
+  /* A window much taller than the rest, such as one of settings */
+  .frame--slim {
+    --round: 0.034;
+  }
+}

@@ -1,0 +1,21 @@
+{{define "bar" -}}
+<header class="bar">
+      <a class="bar__name" href="{{(index .Devices 0).Link}}">{{.App}}</a>
+      {{- range .Devices}}
+      <nav class="bar__parts" aria-label="Parts on {{.Title}}" data-device="{{.Name}}">
+        <ul class="bar__list">
+          {{- range .Parts}}
+          <li><a class="bar__part" href="{{.Link}}">{{.Name}}</a></li>
+          {{- end}}
+        </ul>
+      </nav>
+      {{- end}}
+      <nav class="switch" aria-label="Device">
+        <ul class="switch__list">
+          {{- range .Devices}}
+          <li><a class="switch__device" href="{{.Link}}" data-name="{{.Name}}" data-instead="{{.Instead}}">{{.Title}}</a></li>
+          {{- end}}
+        </ul>
+      </nav>
+    </header>
+{{- end}}

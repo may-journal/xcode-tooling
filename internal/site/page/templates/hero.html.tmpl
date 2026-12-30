@@ -1,0 +1,18 @@
+{{define "hero" -}}
+<div class="hero">
+          <div class="hero__words">
+            <h1 class="hero__title">{{.Headline}}</h1>
+            {{- range .Devices}}
+            <div class="hero__device" id="{{.Name}}/parts/0" data-device="{{.Name}}">
+              <p class="lead hero__says">{{.Says}}</p>
+              <p class="lead hero__choose">{{.Labels.Choose}}</p>
+            </div>
+            {{- end}}
+          </div>
+          {{- range .Devices}}
+          <a class="hero__screen {{.Look}}" href="{{.First.Link}}" data-device="{{.Name}}" data-screen="{{.First.Address}}">
+            {{template "frame" .First.Large}}
+          </a>
+          {{- end}}
+        </div>
+{{- end}}

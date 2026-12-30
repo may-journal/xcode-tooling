@@ -1,0 +1,57 @@
+/* The sheet the pages stand on, over the map. Without script, the address alone opens one. */
+@layer screen {
+  .screens {
+    position: fixed;
+    z-index: var(--level-sheet);
+    inset: 0;
+    display: none;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    padding-block-start: var(--bar);
+    /* An address puts its screen at the top of what can be seen, which starts under the bar. */
+    scroll-padding-block-start: var(--bar);
+  }
+
+  .screens.is-open,
+  :root:not([data-shown]) .screens:has(.screen:target) {
+    display: block;
+  }
+
+  .screens__shade {
+    position: fixed;
+    inset: 0;
+    background: var(--paper);
+  }
+
+  .screen {
+    position: relative;
+    display: none;
+    padding: 0 var(--side) 5rem;
+  }
+
+  .screen.is-open,
+  .screen.is-leaving,
+  :root:not([data-shown]) .screen:target {
+    display: block;
+  }
+
+  .screen.is-leaving {
+    position: absolute;
+    inset-block-start: calc(var(--bar) - var(--scrolled, 0px));
+    inset-inline: 0;
+    pointer-events: none;
+  }
+
+  /* On paper, a screen that is open is all there is, and runs on to the next sheet. */
+  @media print {
+    .screens {
+      position: static;
+      overflow: visible;
+      padding-block-start: 0;
+    }
+
+    .screens__shade {
+      display: none;
+    }
+  }
+}

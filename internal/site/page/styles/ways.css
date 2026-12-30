@@ -1,0 +1,73 @@
+/* The ways on from a screen, each with what to tap */
+@layer screen {
+  .ways {
+    --shown: var(--way);
+    display: grid;
+    grid-template-columns: repeat(auto-fill, calc(var(--shown) * var(--edge)));
+    gap: var(--space-6) 2rem;
+    margin-block-start: var(--space-5);
+  }
+
+  .way {
+    --wide: var(--shown);
+    display: block;
+  }
+
+  .way .frame {
+    transition: transform var(--lift) var(--ease);
+  }
+
+  .way__tap,
+  .way__title {
+    display: block;
+    line-height: 1.3;
+    letter-spacing: -0.014em;
+    text-wrap: balance;
+  }
+
+  .way__tap {
+    margin-block-start: var(--space-4);
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+
+  .way__title {
+    margin-block-start: 0.1875rem;
+    color: var(--quiet);
+    font-size: var(--text-small);
+  }
+
+  .is-gone .frame {
+    visibility: hidden;
+  }
+
+  @media (hover: hover) {
+    .way:hover .frame {
+      transform: translateY(-5px);
+    }
+  }
+
+  @media (width < 68.75rem) {
+    .ways {
+      --shown: calc(var(--way) * 0.9);
+    }
+  }
+
+  @media (width < 47.5rem) {
+    .ways {
+      --shown: calc(var(--narrow-way) / var(--edge));
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--narrow-way)), 1fr));
+      gap: 2rem 1.25rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .way .frame {
+      transition: none;
+    }
+
+    .way:hover .frame {
+      transform: none;
+    }
+  }
+}

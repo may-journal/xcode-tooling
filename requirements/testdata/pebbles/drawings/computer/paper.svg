@@ -1,0 +1,12 @@
+{{template "computer"}}{{template "list"}}{{template "open note"}}
+  <rect x="399" y="199" width="482" height="302" rx="20" fill="#d8cdbd"/>
+  <rect x="400" y="200" width="480" height="300" rx="19" fill="#f7f2ea"/>
+  <text x="430" y="248" font-family="Georgia" font-size="26">Paper</text>
+  <text x="430" y="274" font-size="14" fill="#8c8278">Dark paper is easier at night.</text>
+  <rect x="430" y="298" width="130" height="170" rx="16" fill="#ffffff" stroke="#b4532a" stroke-width="3"/>
+  <text x="495" y="388" font-family="Georgia" font-size="18" text-anchor="middle">Cream</text>
+  <rect x="575" y="298" width="130" height="170" rx="16" fill="#dfe6df"/>
+  <text x="640" y="388" font-family="Georgia" font-size="18" text-anchor="middle">Moss</text>
+  <rect x="720" y="298" width="130" height="170" rx="16" fill="#38322c"/>
+  <text x="785" y="388" font-family="Georgia" font-size="18" fill="#f3ebdf" text-anchor="middle">Night</text>
+</svg>

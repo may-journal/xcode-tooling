@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="804" height="1748" viewBox="0 0 402 874" font-family="Helvetica" font-size="16" fill="#f3ebdf">
+  <rect width="402" height="874" fill="#221e1a"/>
+  <text x="50" y="40" font-weight="500">9:41</text>
+  <rect x="318" y="28" width="26" height="13" rx="4" fill="#f3ebdf"/>
+  <path d="M30 78l-9 9 9 9" fill="none" stroke="#f0a27c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="38" y="93" fill="#f0a27c">Settings</text>
+  <text x="20" y="148" font-family="Georgia" font-size="36">Paper</text>
+  <text x="20" y="176" font-size="15" fill="#a59a8d">Dark paper is easier at night.</text>
+  <rect x="16" y="200" width="114" height="170" rx="18" fill="#f7f2ea"/>
+  <text x="73" y="292" font-family="Georgia" font-size="18" fill="#2d2823" text-anchor="middle">Cream</text>
+  <rect x="144" y="200" width="114" height="170" rx="18" fill="#dfe6df"/>
+  <text x="201" y="292" font-family="Georgia" font-size="18" fill="#2d2823" text-anchor="middle">Moss</text>
+  <rect x="272" y="200" width="114" height="170" rx="18" fill="#38322c" stroke="#f0a27c" stroke-width="3"/>
+  <text x="329" y="292" font-family="Georgia" font-size="18" text-anchor="middle">Night</text>
+  <rect x="16" y="400" width="370" height="190" rx="18" fill="#38322c"/>
+  <ellipse cx="46" cy="436" rx="14" ry="11" fill="#d19a7c"/>
+  <text x="72" y="443" font-family="Georgia" font-size="20">Bread, second try</text>
+  <text x="34" y="484" font-family="Georgia" font-size="16" fill="#cfc4b6">The first loaf was flat, so this one gets</text>
+  <text x="34" y="510" font-family="Georgia" font-size="16" fill="#cfc4b6">less water and a whole night to rest.</text>
+  <text x="34" y="560" font-size="14" fill="#a59a8d">This is how a note looks.</text>
+</svg>

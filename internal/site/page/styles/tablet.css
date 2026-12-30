@@ -1,0 +1,20 @@
+/* A tablet, with its camera */
+@layer frame {
+  .frame--tablet {
+    --round: 0.03;
+    --metal-share: 0.006;
+    --black-share: 0.028;
+  }
+
+  /* The camera */
+  .frame--tablet .frame__edge::before {
+    content: '';
+    position: absolute;
+    inset-block-start: calc(var(--glass) * 0.011);
+    inset-inline-start: 50%;
+    inline-size: calc(var(--glass) * 0.006);
+    block-size: calc(var(--glass) * 0.006);
+    border-radius: 50%;
+    background: var(--lens);
+  }
+}

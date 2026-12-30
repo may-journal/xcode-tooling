@@ -1,0 +1,12 @@
+{{template "computer"}}{{template "list"}}
+  <text x="1194" y="38" font-weight="500" fill="#b4532a">Done</text>
+  <text x="610" y="156" font-family="Georgia" font-size="34" fill="#c9beb0">Give it a title</text>
+  <rect x="610" y="182" width="2.500" height="26" fill="#b4532a"/>
+  <text x="620" y="202" font-family="Georgia" font-size="18" fill="#c9beb0">Write anything. It saves as I type.</text>
+  <text x="610" y="708" font-size="14" font-weight="500" fill="#8c8278">Pick a pebble</text>
+  <ellipse cx="636" cy="742" rx="24" ry="19" fill="none" stroke="#b4532a" stroke-width="2.500"/>
+  <ellipse cx="636" cy="742" rx="18" ry="13" fill="#d19a7c"/>
+  <ellipse cx="696" cy="742" rx="18" ry="13" fill="#9db39a"/>
+  <ellipse cx="756" cy="742" rx="18" ry="13" fill="#93a3b1"/>
+  <ellipse cx="816" cy="742" rx="18" ry="13" fill="#d9c08f"/>
+</svg>
