@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.12.0](https://github.com/may-journal/xcode-tooling/compare/v1.11.0...v1.12.0) (2026-12-30)
+
+
+### Features
+
+* **fitness:** hold web code to best practice and build icons in Swift ([#118](https://github.com/may-journal/xcode-tooling/issues/118)) ([305aded](https://github.com/may-journal/xcode-tooling/commit/305adedfb173c2cbb072f9cefbf91a7ee3286391))
+
 ## [1.11.0](https://github.com/may-journal/xcode-tooling/compare/v1.10.0...v1.11.0) (2026-12-28)
 
 
