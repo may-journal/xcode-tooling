@@ -4,3 +4,5 @@
 *.log
 # per-checkout build output when agents build in parallel
 .build/
+# compiled TypeScript, which nothing here writes: Node takes the types out as it runs a file
+dist

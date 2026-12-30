@@ -213,4 +213,11 @@ func Test0018_5(t *testing.T) {
 		out, code := runScript(t, pebbles(t), "journey-check.sh", "HOME="+t.TempDir(), "GOCACHE="+strings.TrimSpace(kept))
 		sees(t, out, code, 69, "playwright install chromium")
 	})
+	t.Run("0018.5.3 an old Node", func(t *testing.T) {
+		t.Parallel()
+		old := t.TempDir()
+		mustDo(t, os.WriteFile(filepath.Join(old, "node"), []byte("#!/bin/sh\nexit 1\n"), 0o755))
+		out, code := runScript(t, pebbles(t), "journey-check.sh", "PATH="+old+":"+os.Getenv("PATH"))
+		sees(t, out, code, 69, "needs Node 22.18 or later")
+	})
 }

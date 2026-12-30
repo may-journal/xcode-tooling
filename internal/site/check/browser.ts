@@ -1,0 +1,203 @@
+// Starts Chromium without a window and speaks its DevTools protocol, with nothing but what Node has.
+import { spawn } from 'node:child_process';
+import type { ChildProcess } from 'node:child_process';
+import { globSync, mkdtempSync, rmSync } from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+const CHROMIUM = 'Library/Caches/ms-playwright/chromium-*/*/*.app/Contents/MacOS/*';
+/** Chromium has this many milliseconds to start. */
+const START = 30_000;
+
+type Fields = Record<string, unknown>;
+
+/** Reads one field of an answer, whatever it holds. */
+function field(value: unknown, ...names: string[]): unknown {
+  return names.reduce<unknown>((held, name) => (isFields(held) ? held[name] : undefined), value);
+}
+
+const isFields = (value: unknown): value is Fields => typeof value === 'object' && value !== null;
+
+export type Size = [width: number, height: number];
+
+/** How a tab is opened: its window, and what its reader asked for. */
+export interface Look {
+  size: Size;
+  motion: boolean;
+  script: boolean;
+}
+
+export class Tab {
+  readonly #browser: Browser;
+  readonly #session: string;
+
+  constructor(browser: Browser, session: string) {
+    this.#browser = browser;
+    this.#session = session;
+  }
+
+  send(method: string, params: Fields = {}): Promise<unknown> {
+    return this.#browser.send(method, params, this.#session);
+  }
+
+  resize([width, height]: Size): Promise<unknown> {
+    return this.send('Emulation.setDeviceMetricsOverride', {
+      width,
+      height,
+      deviceScaleFactor: 1,
+      mobile: false,
+    });
+  }
+
+  /** Runs a function in the page and gives back what it returns. It can use nothing from outside itself. */
+  async run<Given, T>(
+    inside: (given: Given) => T | Promise<T>,
+    given: Given,
+    reads: (value: unknown) => T
+  ): Promise<T> {
+    const answer = await this.send('Runtime.evaluate', {
+      expression: `(${inside})(${JSON.stringify(given)})`,
+      awaitPromise: true,
+      returnByValue: true,
+    });
+    const fault = field(answer, 'exceptionDetails', 'exception', 'description');
+    if (fault !== undefined) throw new Error(String(fault));
+    return reads(field(answer, 'result', 'value'));
+  }
+
+  async picture(): Promise<Buffer> {
+    return Buffer.from(
+      String(field(await this.send('Page.captureScreenshot', { format: 'png' }), 'data')),
+      'base64'
+    );
+  }
+
+  close(): Promise<unknown> {
+    return this.send('Page.close');
+  }
+}
+
+export class Browser {
+  /** What pages logged as errors. */
+  readonly errors: string[] = [];
+  readonly #waiting = new Map<number, (answer: unknown) => void>();
+  readonly #loads = new Map<string, () => void>();
+  readonly #socket: WebSocket;
+  readonly #end: () => void;
+  #asked = 0;
+
+  constructor(socket: WebSocket, end: () => void) {
+    this.#socket = socket;
+    this.#end = end;
+    socket.addEventListener('message', ({ data }) => this.#hear(JSON.parse(String(data))));
+  }
+
+  send(method: string, params: Fields = {}, sessionId?: string): Promise<unknown> {
+    this.#asked += 1;
+    const id = this.#asked;
+    this.#socket.send(JSON.stringify({ id, method, params, sessionId }));
+    return new Promise((done) => this.#waiting.set(id, done));
+  }
+
+  #hear(message: unknown): void {
+    const id = field(message, 'id');
+    if (typeof id === 'number') {
+      this.#waiting.get(id)?.(field(message, 'result') ?? message);
+      this.#waiting.delete(id);
+      return;
+    }
+    if (field(message, 'method') === 'Page.loadEventFired')
+      this.#loads.get(String(field(message, 'sessionId')))?.();
+    const error = errorIn(message);
+    if (error) this.errors.push(error);
+  }
+
+  async open(address: string, { size, motion, script }: Look): Promise<Tab> {
+    const target = field(
+      await this.send('Target.createTarget', { url: 'about:blank' }),
+      'targetId'
+    );
+    const session = String(
+      field(
+        await this.send('Target.attachToTarget', { targetId: target, flatten: true }),
+        'sessionId'
+      )
+    );
+    const tab = new Tab(this, session);
+    await Promise.all(
+      ['Runtime.enable', 'Log.enable', 'Page.enable'].map((method) => tab.send(method))
+    );
+    await tab.resize(size);
+    await tab.send('Emulation.setEmulatedMedia', {
+      features: [{ name: 'prefers-reduced-motion', value: motion ? 'no-preference' : 'reduce' }],
+    });
+    await tab.send('Emulation.setScriptExecutionDisabled', { value: !script });
+    const loaded = new Promise<void>((done) => this.#loads.set(session, done));
+    await tab.send('Page.navigate', { url: address });
+    await loaded;
+    return tab;
+  }
+
+  close(): void {
+    this.#socket.close();
+    this.#end();
+  }
+}
+
+/** The words of an event that tells of an error, if it does. */
+function errorIn(message: unknown): string | null {
+  const method = field(message, 'method');
+  if (method === 'Runtime.exceptionThrown')
+    return String(field(message, 'params', 'exceptionDetails', 'exception', 'description'));
+  if (method === 'Log.entryAdded' && field(message, 'params', 'entry', 'level') === 'error') {
+    return `${field(message, 'params', 'entry', 'text')} ${field(message, 'params', 'entry', 'url') ?? ''}`;
+  }
+  return null;
+}
+
+/** Waits for Chromium to say where it listens. */
+function listening(chromium: ChildProcess): Promise<string> {
+  return new Promise((done, fails) => {
+    let told = '';
+    setTimeout(() => fails(new Error('Chromium never started')), START).unref();
+    chromium.on('exit', () => fails(new Error(`Chromium ended early. ${told}`)));
+    chromium.stderr?.on('data', (more: Buffer) => {
+      told += more.toString();
+      const found = told.match(/ws:\/\/\S+/);
+      if (found) done(found[0]);
+    });
+  });
+}
+
+/** Where Playwright keeps its newest Chromium, or nothing. */
+export function findChromium(): string | undefined {
+  return globSync(CHROMIUM, { cwd: homedir() })
+    .filter((path) => path.endsWith('Google Chrome for Testing'))
+    .sort()
+    .map((path) => join(homedir(), path))
+    .at(-1);
+}
+
+export async function start(chromium: string): Promise<Browser> {
+  const profile = mkdtempSync(join(tmpdir(), 'journey-'));
+  const flags = [
+    '--headless',
+    '--hide-scrollbars',
+    '--remote-debugging-port=0',
+    '--no-first-run',
+    `--user-data-dir=${profile}`,
+  ];
+  const run = spawn(chromium, [...flags, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+  const end = (): void => {
+    run.kill();
+    rmSync(profile, { recursive: true, force: true, maxRetries: 5 });
+  };
+  try {
+    const socket = new WebSocket(await listening(run));
+    await new Promise((done) => socket.addEventListener('open', done, { once: true }));
+    return new Browser(socket, end);
+  } catch (error) {
+    end();
+    throw error;
+  }
+}

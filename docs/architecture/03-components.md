@@ -14,7 +14,7 @@ C4Component
         Component(shots, "9 Screenshots", "sh, Swift", "ci_scripts/screenshots.sh ci_scripts/screenshots-frames.sh ci_scripts/screenshots-compose.sh ci_scripts/screenshots-compose.swift ci_scripts/screenshots-compose/main.swift ci_scripts/screenshots-compose/Config.swift ci_scripts/screenshots-compose/Brand.swift ci_scripts/screenshots-compose/Layout.swift ci_scripts/screenshots-agent.sh ci_scripts/screenshots-watch.sh ci_scripts/screenshots-release.sh")
         Component(coverage, "10 Line coverage", "sh", "ci_scripts/line-coverage.sh")
         Component(icon, "11 Icon build", "sh, Python", "ci_scripts/icon.sh ci_scripts/build_icon.py")
-        Component(journey, "12 Journey map", "Go, JavaScript, sh", "cmd/journey internal/config internal/journey internal/pages internal/picture internal/site ci_scripts/journey ci_scripts/journey.sh ci_scripts/journey-check.sh")
+        Component(journey, "12 Journey map", "Go, TypeScript, JavaScript, sh", "cmd/journey internal/config internal/journey internal/pages internal/picture internal/site ci_scripts/journey.sh ci_scripts/journey-check.sh")
     }
 
     Container_Boundary(lanes, "5 Shared lanes (fastlane)") {
