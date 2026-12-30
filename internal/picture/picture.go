@@ -51,7 +51,8 @@ func Save(capture, to string, width int, crop []int) error {
 		}
 		defer os.RemoveAll(folder)
 		cut := filepath.Join(folder, "cut.png")
-		// The window fills the top left corner. An offset of 0 0 means the middle to sips, so this is a pixel down.
+		// The window fills the top left corner, but sips takes an offset of 0 0 for the middle.
+		// One pixel to the right is the nearest it can cut, which loses the window's left edge.
 		if err := sips(capture, cut, "--cropToHeightWidth", strconv.Itoa(crop[1]), strconv.Itoa(crop[0]), "--cropOffset", "0", "1"); err != nil {
 			return err
 		}

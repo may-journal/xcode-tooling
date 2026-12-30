@@ -79,32 +79,44 @@ export class Tab {
   }
 }
 
+interface Waiting {
+  done: (answer: unknown) => void;
+  fails: (fault: Error) => void;
+}
+
 export class Browser {
   /** What pages logged as errors. */
   readonly errors: string[] = [];
-  readonly #waiting = new Map<number, (answer: unknown) => void>();
+  readonly #waiting = new Map<number, Waiting>();
   readonly #loads = new Map<string, () => void>();
   readonly #socket: WebSocket;
-  readonly #end: () => void;
+  readonly #end: () => Promise<void>;
   #asked = 0;
 
-  constructor(socket: WebSocket, end: () => void) {
+  constructor(socket: WebSocket, end: () => Promise<void>) {
     this.#socket = socket;
     this.#end = end;
     socket.addEventListener('message', ({ data }) => this.#hear(JSON.parse(String(data))));
+    socket.addEventListener('close', () => this.#fail());
   }
 
   send(method: string, params: Fields = {}, sessionId?: string): Promise<unknown> {
     this.#asked += 1;
     const id = this.#asked;
     this.#socket.send(JSON.stringify({ id, method, params, sessionId }));
-    return new Promise((done) => this.#waiting.set(id, done));
+    return new Promise((done, fails) => this.#waiting.set(id, { done, fails }));
+  }
+
+  /** Ends every call that Chromium will not answer any more. */
+  #fail(): void {
+    for (const { fails } of this.#waiting.values()) fails(new Error('Chromium ended early'));
+    this.#waiting.clear();
   }
 
   #hear(message: unknown): void {
     const id = field(message, 'id');
     if (typeof id === 'number') {
-      this.#waiting.get(id)?.(field(message, 'result') ?? message);
+      this.#waiting.get(id)?.done(field(message, 'result') ?? message);
       this.#waiting.delete(id);
       return;
     }
@@ -140,9 +152,10 @@ export class Browser {
     return tab;
   }
 
-  close(): void {
+  /** Ends Chromium and takes its profile away. */
+  close(): Promise<void> {
     this.#socket.close();
-    this.#end();
+    return this.#end();
   }
 }
 
@@ -190,8 +203,10 @@ export async function start(chromium: string): Promise<Browser> {
     `--user-data-dir=${profile}`,
   ];
   const run = spawn(chromium, [...flags, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
-  const end = (): void => {
-    run.kill();
+  const ended = new Promise((done) => run.once('exit', done));
+  const end = async (): Promise<void> => {
+    run.kill('SIGKILL');
+    await ended;
     rmSync(profile, { recursive: true, force: true, maxRetries: 5 });
   };
   try {
@@ -199,7 +214,7 @@ export async function start(chromium: string): Promise<Browser> {
     await new Promise((done) => socket.addEventListener('open', done, { once: true }));
     return new Browser(socket, end);
   } catch (error) {
-    end();
+    await end();
     throw error;
   }
 }

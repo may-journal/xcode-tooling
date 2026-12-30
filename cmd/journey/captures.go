@@ -25,7 +25,7 @@ func saveCaptures(c *config.Config, folder string) error {
 		return nil
 	}
 	captures := capturesIn(c, folder)
-	if err := captured(captures); err != nil {
+	if err := captured(c, folder, captures); err != nil {
 		return err
 	}
 	for _, one := range captures {
@@ -36,8 +36,19 @@ func saveCaptures(c *config.Config, folder string) error {
 	return nil
 }
 
-// captured names every capture that is not there.
-func captured(captures []capture) error {
+func namesOf(devices []config.Device) []string {
+	names := make([]string, len(devices))
+	for at, device := range devices {
+		names[at] = device.Name
+	}
+	return names
+}
+
+// captured names every capture that is not there, or the folder when it has none for any device.
+func captured(c *config.Config, folder string, captures []capture) error {
+	if len(captures) == 0 {
+		return fmt.Errorf("no captures of %s in %s", strings.Join(namesOf(c.Devices), " or "), folder)
+	}
 	from := make([]string, len(captures))
 	for at, one := range captures {
 		from[at] = one.from

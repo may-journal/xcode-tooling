@@ -117,6 +117,7 @@ var (
 
 // Load reads the config and names every fault in how it is written. A fault leaves a blank, so the rest can still be read.
 func Load(path string) (*Config, []string, error) {
+	path = fromRoot(path)
 	file, err := os.Open(path)
 	if err != nil {
 		return nil, nil, fmt.Errorf("%w at %s; name it in JOURNEY_CONFIG", ErrNoFile, path)
@@ -130,6 +131,24 @@ func Load(path string) (*Config, []string, error) {
 	read := readConfig(faults.thing("the config", told))
 	read.Path = path
 	return read, faults.faults, nil
+}
+
+// fromRoot is the path as the app's root sees it, so the pages say the same on every machine.
+func fromRoot(path string) string {
+	if root, err := os.Getwd(); err == nil && filepath.IsAbs(path) {
+		if inside, err := filepath.Rel(real(root), real(path)); err == nil {
+			return inside
+		}
+	}
+	return filepath.Clean(path)
+}
+
+// real is a path with no link in it, or the path itself when it is not there.
+func real(path string) string {
+	if found, err := filepath.EvalSymlinks(path); err == nil {
+		return found
+	}
+	return path
 }
 
 // Picture is where a screen's picture is. The first device's are beside the config, and each other one has a folder.

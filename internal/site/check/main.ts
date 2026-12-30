@@ -18,8 +18,8 @@ const SIZES: Size[] = [
   [390, 844],
 ];
 const NARROW: Size = [390, 844];
-/** The whole run ends after ten minutes, so that a page that stops answering leaves nothing waiting. */
-const LIMIT = 600_000;
+/** The run ends after this many milliseconds, ten minutes unless JOURNEY_LIMIT says less. */
+const LIMIT = Number(process.env.JOURNEY_LIMIT ?? 600_000);
 /** The exit code for a tool that is not there. */
 const UNAVAILABLE = 69;
 
@@ -88,22 +88,16 @@ function report(size: Size, { faults, screens, pictures }: Found): void {
   for (const fault of new Set(faults)) console.log(`  ${fault}`);
 }
 
-async function check(folder: string, chromium: string): Promise<number> {
-  const site = await serve(folder);
-  const browser = await start(chromium);
-  try {
-    let faults = 0;
-    for (const size of SIZES) {
-      const found = await checkSize(browser, site.address, size);
-      report(size, found);
-      faults += found.faults.length;
-    }
-    for (const error of browser.errors) console.log(`  console: ${error}`);
-    return faults + browser.errors.length;
-  } finally {
-    browser.close();
-    site.close();
+/** Opens the map at each size and counts the faults. */
+async function check(browser: Browser, address: string): Promise<number> {
+  let faults = 0;
+  for (const size of SIZES) {
+    const found = await checkSize(browser, address, size);
+    report(size, found);
+    faults += found.faults.length;
   }
+  for (const error of browser.errors) console.log(`  console: ${error}`);
+  return faults + browser.errors.length;
 }
 
 async function main(folder: string | undefined): Promise<number> {
@@ -112,10 +106,23 @@ async function main(folder: string | undefined): Promise<number> {
     console.error('journey-check: needs a browser; run `npx playwright install chromium`');
     return UNAVAILABLE;
   }
-  const late = new Promise<never>((_, fails) => {
+  const site = await serve(resolve(folder));
+  const browser = await start(chromium);
+  try {
+    return (await Promise.race([check(browser, site.address), cutShort()])) > 0 ? 1 : 0;
+  } finally {
+    await browser.close();
+    site.close();
+  }
+}
+
+/** Fails when the time is up or someone stops the run, so that the browser still ends. */
+function cutShort(): Promise<never> {
+  return new Promise((_, fails) => {
     setTimeout(() => fails(new Error('the map stopped answering')), LIMIT).unref();
+    for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const)
+      process.once(signal, () => fails(new Error(`stopped by ${signal}`)));
   });
-  return (await Promise.race([check(resolve(folder), chromium), late])) > 0 ? 1 : 0;
 }
 
 main(process.argv[2]).then(

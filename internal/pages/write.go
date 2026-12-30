@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"strings"
 )
 
 // Screens is how many screens have a page.
@@ -42,23 +43,24 @@ func (s *Set) Write() error {
 	if err := os.MkdirAll(s.config.Paths.Pages, 0o755); err != nil {
 		return err
 	}
-	if err := s.clear(); err != nil {
-		return err
-	}
 	for name, body := range s.ready {
 		if err := os.WriteFile(s.path(name), body, 0o644); err != nil {
 			return err
 		}
 	}
-	return nil
+	return s.clear()
 }
 
+// clear takes away each page of a screen that has gone, once every other page is there.
 func (s *Set) clear() error {
 	old, err := filepath.Glob(filepath.Join(s.config.Paths.Pages, "*.md"))
 	if err != nil {
 		return err
 	}
 	for _, path := range old {
+		if _, stays := s.ready[strings.TrimSuffix(filepath.Base(path), ".md")]; stays {
+			continue
+		}
 		if err := s.clearOne(path); err != nil {
 			return err
 		}
