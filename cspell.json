@@ -80,6 +80,8 @@
     "screencapture",
     "shutil",
     "splitext",
-    "splitlines"
+    "splitlines",
+    "gohtml",
+    "kittest"
   ]
 }
