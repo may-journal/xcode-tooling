@@ -3,7 +3,7 @@
           <div class="hero__words">
             <h1 class="hero__title">{{.Headline}}</h1>
             {{- range .Devices}}
-            <div data-device="{{.Name}}">
+            <div class="hero__device" id="{{.Name}}/parts/0" data-device="{{.Name}}">
               <p class="lead hero__says">{{.Says}}</p>
               <p class="lead hero__choose">{{.Labels.Choose}}</p>
             </div>

@@ -8,6 +8,7 @@
   :root {
     background: var(--paper);
     scrollbar-gutter: stable;
+    scroll-padding-block-start: var(--under-bar);
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
   }

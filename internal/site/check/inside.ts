@@ -152,10 +152,11 @@ export async function tryMotion(names: Names): Promise<string[]> {
   );
   if (early.length > 0) faults.push('motion: a trunk drew itself before anyone reached it');
 
-  const node = all(names.node)
-    .filter(shown)
-    .findLast((item) => item.parentElement?.querySelector('.tree__branches') !== null);
-  if (!node) return ['motion: no screen on the map leads to another'];
+  const nodes = all(names.node).filter(shown);
+  const node =
+    nodes.findLast((item) => item.parentElement?.querySelector('.tree__branches') !== null) ??
+    nodes.at(-1);
+  if (!node) return ['motion: the map has no screen to open'];
   node.scrollIntoView({ block: 'center' });
   const spot = (): string =>
     JSON.stringify([scrollY, node.querySelector(names.frame)?.getBoundingClientRect()]);

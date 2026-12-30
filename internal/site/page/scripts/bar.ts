@@ -1,7 +1,7 @@
-// The bar: which device is chosen, which part is being read, and links that go there.
+// The bar: which device is chosen, which part is being read, and the way there.
 import { onDevice } from './address.ts';
 import type { Address } from './address.ts';
-import { all, allOf, calm, map, need, needOf, root } from './dom.ts';
+import { all, allOf, main, need, needOf, pace, root } from './dom.ts';
 import { NAMES } from './names.ts';
 
 const headline = document.title;
@@ -38,22 +38,36 @@ export function reading(): void {
     choose(link, place === reached.lastIndexOf(true));
 }
 
-function glide(top: number): void {
-  scrollTo({ top, behavior: calm.matches ? 'auto' : 'smooth' });
+/** Shows a part under the bar, and gives its title the keyboard once the reader has asked for it. */
+export function goToPart(place: number, asked: boolean): void {
+  const part = shownParts()[place - 1];
+  if (!part) return;
+  part.scrollIntoView({ behavior: pace(asked) });
+  if (asked) need(NAMES.partTitle, part).focus({ preventScroll: true });
 }
 
-function toPart(event: MouseEvent): void {
-  const link = event.target instanceof Element ? event.target.closest('.bar__part') : null;
-  const part = shownParts()[shownLinks().findIndex((one) => one === link)];
-  if (!part) return;
-  event.preventDefault();
-  glide(part.getBoundingClientRect().top - map.getBoundingClientRect().top + 34);
+/** A second click on the same part changes no address, so it goes there from here. */
+function again(event: MouseEvent, link: HTMLAnchorElement, place: number): void {
+  const elsewhere = event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
+  if (!elsewhere && link.hash === location.hash) goToPart(place, true);
 }
+
+/** Moves the keyboard past the bar, on the device and the screen that are open. */
+function skip(event: MouseEvent): void {
+  event.preventDefault();
+  main.focus({ preventScroll: true });
+}
+
+const onClick = (item: HTMLElement, does: (event: MouseEvent) => void): void =>
+  item.addEventListener('click', does);
 
 export function startBar(): void {
-  for (const parts of all('.bar__parts')) parts.addEventListener('click', toPart);
-  need(NAMES.appName).addEventListener('click', () => {
-    if (!root.classList.contains(NAMES.looking)) glide(0);
+  for (const parts of all('.bar__parts'))
+    for (const [at, link] of allOf(HTMLAnchorElement, NAMES.partLink, parts).entries())
+      onClick(link, (event) => again(event, link, at + 1));
+  for (const link of all(NAMES.skip)) onClick(link, skip);
+  onClick(need(NAMES.appName), () => {
+    if (!root.classList.contains(NAMES.looking)) scrollTo({ top: 0, behavior: pace(true) });
   });
   addEventListener('scroll', reading, { passive: true });
 }

@@ -1,4 +1,4 @@
-// The address names a device, then one of its screens, as in #phone/note.
+// The address names a device, then one of its screens, as in #phone/note, or one of its parts, as in #phone/parts/2.
 import { all, allOf, needOf } from './dom.ts';
 import { NAMES } from './names.ts';
 
@@ -6,6 +6,8 @@ export interface Address {
   device: string;
   /** The screen that is open, or nothing on the map. */
   screen: string | null;
+  /** The part of the map it points at: 1 is the first, and 0 the opening. */
+  part: number | null;
 }
 
 const switches = new Map(
@@ -37,9 +39,10 @@ function isWords(value: unknown): value is Record<string, string> {
 }
 
 export function readAddress(): Address {
-  const [device = '', screen] = decoded().split('/');
-  if (!switches.has(device)) return { device: first, screen: null };
-  return { device, screen: screen ? onDevice(device, screen) : null };
+  const [device = '', screen, place] = decoded().split('/');
+  if (!switches.has(device)) return { device: first, screen: null, part: null };
+  if (screen === 'parts' && place) return { device, screen: null, part: Number(place) };
+  return { device, screen: screen ? onDevice(device, screen) : null, part: null };
 }
 
 /** The address, or nothing when it is damaged. */
@@ -53,5 +56,5 @@ function decoded(): string {
 
 /** Takes the ids away, so that the browser stops moving the page by itself and the script does it all. */
 export function takeOver(): void {
-  for (const item of all('.device, .part, .screen')) item.removeAttribute('id');
+  for (const item of all('.device, .hero__device, .part, .screen')) item.removeAttribute('id');
 }

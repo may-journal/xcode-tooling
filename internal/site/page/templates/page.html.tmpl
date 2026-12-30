@@ -17,9 +17,11 @@
       {{- end}}
     </svg>
     {{- end}}
-    <a class="skip" href="#map">{{.Labels.Choose}}</a>
+    {{- range .Devices}}
+    <a class="skip" href="{{.Top}}" data-device="{{.Name}}">{{.Labels.Choose}}</a>
+    {{- end}}
     {{template "bar" .}}
-    <main id="map" tabindex="-1">
+    <main tabindex="-1">
       <div class="map">
         {{template "hero" .}}
         {{- range .Devices}}

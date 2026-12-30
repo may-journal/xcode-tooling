@@ -44,11 +44,17 @@ export function setAll(item: HTMLElement | SVGElement, values: Record<string, st
 }
 
 export const root = document.documentElement;
+export const main = need('main');
 export const map = need('.map');
 export const calm = matchMedia('(prefers-reduced-motion: reduce)');
 export const narrow = matchMedia('(width < 47.5rem)');
 
+const AT_ONCE: ScrollBehavior = 'instant';
+/** How to scroll: at once, or gently for a reader who asked to go there and takes motion. */
+export const pace = (asked: boolean): ScrollBehavior =>
+  asked && !calm.matches ? 'smooth' : AT_ONCE;
+
 /** Moves the page by this much at once, whatever its style says. */
 export function jump(by: number): void {
-  scrollBy({ top: by, behavior: 'instant' });
+  scrollBy({ top: by, behavior: AT_ONCE });
 }

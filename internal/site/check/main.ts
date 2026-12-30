@@ -7,7 +7,7 @@ import { findChromium, start } from './browser.ts';
 import type { Browser, Size, Tab } from './browser.ts';
 import { addressesIn, afterTurn, readScreens, tryMotion } from './inside.ts';
 import type { Found } from './inside.ts';
-import { checkKeys } from './keys.ts';
+import { checkKeys, checkPartAddress } from './keys.ts';
 import { checkPlain } from './plain.ts';
 import { readFound, readTexts } from './reads.ts';
 import { serve } from './server.ts';
@@ -63,8 +63,9 @@ async function tryPaths(browser: Browser, address: string, size: Size): Promise<
     const [screen = ''] = (await tab.run(addressesIn, NAMES, readTexts)).filter((one) =>
       one.startsWith(`${device}/`)
     );
-    faults.push(...(await checkKeys(tab, screen)));
+    faults.push(...(await checkKeys(tab, script, [device, screen])));
     await tab.close();
+    faults.push(...(await checkPartAddress(browser, address, look, device)));
   }
   return faults;
 }

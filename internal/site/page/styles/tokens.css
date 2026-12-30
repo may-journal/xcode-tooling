@@ -55,6 +55,8 @@
     --space-7: 3rem;
     --bar: 3.25rem;
     --side: max(1.5rem, 5.5vw, calc((100vw - 93.75rem) / 2));
+    /* The room the bar takes from what scrolls under it, with some for a focus outline */
+    --under-bar: calc(var(--bar) + 0.75rem);
     --view: 100vh;
 
     /* What stands on each level, from the back to the front */

@@ -1,7 +1,7 @@
 // Follows the address: it shows one device's map, and opens and closes its screens.
 import { articleAt, onDevice, readAddress, takeOver } from './address.ts';
 import type { Address } from './address.ts';
-import { reading, showChosen, startBar } from './bar.ts';
+import { goToPart, reading, showChosen, startBar } from './bar.ts';
 import { all, allOf, asHtml, calm, jump, map, narrow, need, root } from './dom.ts';
 import { startFocus } from './focus.ts';
 import { drawLines } from './lines.ts';
@@ -69,6 +69,7 @@ function follow(): void {
   const [from, next] = [openAddress(), to.screen === null ? null : `${to.device}/${to.screen}`];
   if (next === null) {
     if (from !== null) closeScreen(homeFor(to, from));
+    else if (to.part !== null) goToPart(to.part, before !== undefined);
   } else if (from !== null && swapped) swapScreen(next);
   else if (from !== next) {
     if (before === undefined)

@@ -171,6 +171,9 @@ func link(address string) template.URL { return template.URL("#" + address) }
 
 // Link is where the bar's links and the page's own ones go.
 func (d *device) Link() template.URL { return link(d.Name) }
+
+// Top is the opening of the device's map, before its first part.
+func (d *device) Top() template.URL  { return link(d.Name + "/parts/0") }
 func (p part) Link() template.URL    { return link(p.Address) }
 func (s *screen) Link() template.URL { return link(s.Address()) }
 

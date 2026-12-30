@@ -22,3 +22,15 @@ ways readers have
       2. WHEN the map is one page
          1. THEN every picture is there
          2. THEN the page holds each picture once
+2. Works by keyboard alone
+   1. GIVEN Owner has a map on two devices
+      1. WHEN a reader uses the link that skips the bar
+         1. THEN the device stays the same
+      2. WHEN a reader steps back through the map
+         1. THEN no stop is under the bar
+      3. WHEN a reader opens the address of a part
+         1. THEN the title of that part is in sight
+3. Opens a map of any shape
+   1. GIVEN Owner has an app whose first screen leads to every other one
+      1. WHEN Owner runs `journey-check.sh`
+         1. THEN it finds no fault
