@@ -100,3 +100,24 @@ func Test0016_2(t *testing.T) {
 		}
 	})
 }
+
+func Test0016_3(t *testing.T) {
+	t.Parallel()
+	tool := iconTool(t)
+	if os.Getenv(recordsWith) != "" {
+		recordsIcons(t, tool)
+		return
+	}
+	if len(iconSums) != len(iconCases) {
+		t.Errorf("the recording holds %d of %d cases", len(iconSums), len(iconCases))
+	}
+	for name, one := range iconCases {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			run := runsIcon(t, one, tool...)
+			if run.sum() != iconSums[name] {
+				t.Errorf("the run left other bytes than the recorded run:\n%s", run)
+			}
+		})
+	}
+}

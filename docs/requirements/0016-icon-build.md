@@ -25,3 +25,8 @@ icon builds an app runs
          1. THEN both layers share one group
       2. WHEN one layer is broken
          1. THEN the run fails naming that layer's file
+3. Repeats its recorded results
+   1. GIVEN Owner has icon bundles with a recorded result each
+      1. WHEN Owner runs `build_icon.sh` on every bundle
+         1. THEN each run leaves the recorded files
+         2. THEN each run gives the recorded messages
