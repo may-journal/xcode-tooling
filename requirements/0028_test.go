@@ -3,6 +3,7 @@ package requirements
 import (
 	"os"
 	"os/exec"
+	"strings"
 	"syscall"
 	"testing"
 	"time"
@@ -53,13 +54,13 @@ func Test0028_3(t *testing.T) {
 			app, temporary := pebbles(t), t.TempDir()
 			check := exec.Command(compiled(t), "check")
 			check.Dir, check.Env = app, append(os.Environ(), "TMPDIR="+temporary)
+			var said strings.Builder
+			check.Stderr = &said
 			mustDo(t, check.Start())
 			waitsFor(t, running+".*"+temporary)
 			mustDo(t, check.Process.Signal(syscall.SIGTERM))
 			_ = check.Wait()
-			if code := check.ProcessState.ExitCode(); code != 1 {
-				t.Errorf("exit code = %d, want 1", code)
-			}
+			sees(t, said.String(), check.ProcessState.ExitCode(), 1, "journey: stopped, terminated signal received")
 			leavesNothing(t, temporary)
 		})
 	}

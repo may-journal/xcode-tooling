@@ -82,24 +82,40 @@ const neverAnswers = `<!doctype html><title>Stuck</title><script>for (;;);</scri
 func Test0027_6(t *testing.T) {
 	t.Parallel()
 	needsBrowser(t)
-	for name, stop := range map[string]os.Signal{"out of time": nil, "stopped": syscall.SIGTERM} {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-			site, temporary := t.TempDir(), t.TempDir()
-			writesText(t, site, "index.html", neverAnswers)
-			check := exec.Command("node", "../internal/site/check/main.ts", "--sizes", "390x844", "--limit", "6000", site)
-			check.Env = append(os.Environ(), "TMPDIR="+temporary)
-			mustDo(t, check.Start())
-			if stop != nil {
-				time.Sleep(3 * time.Second)
-				mustDo(t, check.Process.Signal(stop))
-			}
-			if err := check.Wait(); err == nil {
-				t.Error("the check passed a page that never answers")
-			}
-			leavesNothing(t, temporary)
+	const long = "600000"
+	t.Run("0027.6.1 out of time", func(t *testing.T) {
+		endsBrowser(t, "6000", func(*exec.Cmd, string) error { return nil })
+	})
+	t.Run("0027.6.1 stopped", func(t *testing.T) {
+		endsBrowser(t, long, func(check *exec.Cmd, _ string) error { return check.Process.Signal(syscall.SIGTERM) })
+	})
+	t.Run("0027.6.2 crashed", func(t *testing.T) {
+		endsBrowser(t, long, func(_ *exec.Cmd, temporary string) error {
+			return exec.Command("pkill", "-KILL", "-f", "--", "--headless.*"+temporary).Run()
 		})
+	})
+}
+
+// endsBrowser fails the test unless the check soon ends with its browser on a map that never answers.
+// The limit is in milliseconds, and stop gets the folder where the browser keeps what it writes.
+func endsBrowser(t *testing.T, limit string, stop func(*exec.Cmd, string) error) {
+	t.Helper()
+	t.Parallel()
+	site, temporary := t.TempDir(), t.TempDir()
+	writesText(t, site, "index.html", neverAnswers)
+	check := exec.Command("node", "../internal/site/check/main.ts", "--sizes", "390x844", "--limit", limit, site)
+	check.Env = append(os.Environ(), "TMPDIR="+temporary)
+	mustDo(t, check.Start())
+	time.Sleep(3 * time.Second)
+	mustDo(t, stop(check, temporary))
+	asked := time.Now()
+	if err := check.Wait(); err == nil {
+		t.Error("the check passed a page that never answers")
 	}
+	if took := time.Since(asked); took > 20*time.Second {
+		t.Errorf("the check took %s to end", took)
+	}
+	leavesNothing(t, temporary)
 }
 
 // leavesNothing fails the test when a browser still runs with its profile in the folder, or the profile is still there.
@@ -110,10 +126,16 @@ func leavesNothing(t *testing.T, temporary string) {
 	for _, one := range left {
 		t.Errorf("the check left %s", one.Name())
 	}
-	if running, err := exec.Command("pgrep", "-f", temporary).Output(); err == nil {
-		t.Errorf("the check left a browser running:\n%s", running)
-		_ = exec.Command("pkill", "-f", temporary).Run()
+	// The system takes a moment to clear away a program that was just killed.
+	var running []byte
+	for range 100 {
+		if running, err = exec.Command("pgrep", "-fl", temporary).Output(); err != nil {
+			return
+		}
+		time.Sleep(20 * time.Millisecond)
 	}
+	t.Errorf("the check left a browser running:\n%s", running)
+	_ = exec.Command("pkill", "-f", temporary).Run()
 }
 
 // needsBrowser skips the test on a machine without Node or without Playwright's Chromium.

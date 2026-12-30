@@ -31,3 +31,4 @@ runs that go wrong
       1. WHEN Owner stops `journey check` partway
          1. THEN its browser ends
          2. THEN its folder is gone
+         3. THEN the run says what stopped it

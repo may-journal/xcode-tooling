@@ -43,7 +43,7 @@ func main() {
 	defer stop()
 	err := run(ctx, os.Args[1:])
 	if ctx.Err() != nil {
-		err = fmt.Errorf("stopped by the %w", context.Cause(ctx))
+		err = fmt.Errorf("stopped, %w", context.Cause(ctx))
 	}
 	if !said(err) {
 		fmt.Fprintln(os.Stderr, "journey:", err)

@@ -40,3 +40,5 @@ mistakes a reader finds
       1. WHEN the check runs out of time or is stopped
          1. THEN its browser ends
          2. THEN the browser's folder is gone
+      2. WHEN its browser crashes
+         1. THEN the check stops at once

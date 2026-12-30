@@ -106,7 +106,7 @@ export class Browser {
   /** What pages logged as errors. */
   readonly errors: string[] = [];
   readonly #waiting = new Map<number, Waiting>();
-  readonly #loads = new Map<string, () => void>();
+  readonly #loads = new Map<string, Waiting>();
   readonly #socket: WebSocket;
   readonly #end: () => Promise<void>;
   #asked = 0;
@@ -125,9 +125,10 @@ export class Browser {
     return new Promise((done, fails) => this.#waiting.set(id, { done, fails }));
   }
 
-  /** Ends every call that Chromium will not answer any more. */
+  /** Ends every call and every page that Chromium will not answer any more. */
   #fail(): void {
-    for (const { fails } of this.#waiting.values()) fails(new Error('Chromium ended early'));
+    for (const { fails } of [...this.#waiting.values(), ...this.#loads.values()])
+      fails(new Error('Chromium ended early'));
     this.#waiting.clear();
   }
 
@@ -139,7 +140,7 @@ export class Browser {
       return;
     }
     if (field(message, 'method') === 'Page.loadEventFired')
-      this.#loads.get(String(field(message, 'sessionId')))?.();
+      this.#loads.get(String(field(message, 'sessionId')))?.done(undefined);
     const error = errorIn(message);
     if (error) this.errors.push(error);
   }
@@ -164,7 +165,9 @@ export class Browser {
       features: [{ name: 'prefers-reduced-motion', value: motion ? 'no-preference' : 'reduce' }],
     });
     await tab.send('Emulation.setScriptExecutionDisabled', { value: !script });
-    const loaded = new Promise<void>((done) => this.#loads.set(session, done));
+    const loaded = new Promise((done, fails) => this.#loads.set(session, { done, fails }));
+    // It can fail while the next call still waits, which fails too.
+    loaded.catch(() => {});
     await tab.send('Page.navigate', { url: address });
     await loaded;
     return tab;
@@ -211,6 +214,16 @@ export function findChromium(): string | undefined {
     .at(-1);
 }
 
+/** Ends a program and every one it started. */
+function endGroup(leader: number | undefined): void {
+  if (leader === undefined) return;
+  try {
+    process.kill(-leader, 'SIGKILL');
+  } catch {
+    // The whole group has ended already, as after a crash.
+  }
+}
+
 /** Starts Chromium, and ends it again when it never answers or when stopped fails first. */
 export async function start(chromium: string, stopped: Promise<never>): Promise<Browser> {
   const profile = mkdtempSync(join(tmpdir(), 'journey-'));
@@ -221,10 +234,14 @@ export async function start(chromium: string, stopped: Promise<never>): Promise<
     '--no-first-run',
     `--user-data-dir=${profile}`,
   ];
-  const run = spawn(chromium, [...flags, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+  // Detached, Chromium leads a group with its helpers in it, so one signal ends them all.
+  const run = spawn(chromium, [...flags, 'about:blank'], {
+    detached: true,
+    stdio: ['ignore', 'ignore', 'pipe'],
+  });
   const ended = new Promise((done) => run.once('exit', done));
   const end = async (): Promise<void> => {
-    run.kill('SIGKILL');
+    endGroup(run.pid);
     await ended;
     rmSync(profile, { recursive: true, force: true, maxRetries: 5 });
   };
