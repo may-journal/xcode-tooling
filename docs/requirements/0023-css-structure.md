@@ -50,3 +50,4 @@ stylesheets in the repo
       1. WHEN a commit runs `css-short-files`
          1. THEN the commit fails with the number of lines
          2. THEN a second component in one file fails too
+         3. THEN a state of the page is no component
