@@ -87,6 +87,7 @@ func takeRelease(ctx context.Context, ask asked) error {
 	if err != nil {
 		return err
 	}
+	config = config.ForStore()
 	run := &capture.Run{Config: config, Tests: tests, Looks: []string{"light", "dark"}, Out: ask.out, ByLook: true}
 	if err := takeFeatures(ctx, run, file); err != nil {
 		return err

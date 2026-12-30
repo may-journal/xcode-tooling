@@ -15,7 +15,7 @@ store pictures of a release
 ## Requirements
 
 1. Runs the tests a release names
-   1. GIVEN Owner has a release file that names some of the app's requirements
+   1. GIVEN Owner has a release file that shows some of the app's requirements on the website
       1. WHEN Owner runs `capture release` over it
          1. THEN only those tests run
          2. THEN light plus dark have a folder each with every device in it

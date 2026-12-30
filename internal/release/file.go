@@ -52,7 +52,7 @@ func (f *File) Pictures() string { return strings.TrimSuffix(f.Path, filepath.Ex
 
 var (
 	number = regexp.MustCompile(`^\d{4}\.\d+$`)
-	moment = regexp.MustCompile(`^[A-Za-z0-9]+([-_][A-Za-z0-9]+)*$`)
+	moment = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
 	line   = regexp.MustCompile(`^[^\t\r\n]*[^\s][^\t\r\n]*$`)
 )
 

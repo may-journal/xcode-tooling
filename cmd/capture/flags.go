@@ -93,8 +93,12 @@ A test names a moment with apple-ui-testing-library, such as shutter.moment("ope
 That is saved as 0102.1-open.png, with the place of each named part in 0102.1-open.json.
 A list of them all is in captures.json.
 
+The devices are the sizes in the app's screenshots config. A size with "store": false is a device for capture all
+alone, such as a phone that folds shut, so no store picture is made for it.
+
 A run exits 64 for a wrong flag, 66 without a file it needs, 69 without jq, 75 while a simulator is busy,
-78 after naming each fault in a file, and 1 for anything else that is wrong.
+78 after naming each fault in a file, and 1 for anything else that is wrong. Under go run, each of these exits 1,
+and go prints the number.
 `)
 	for _, one := range []struct{ word, with, does string }{
 		{"all", "", "runs every requirement test that names a moment, on each device"},

@@ -25,9 +25,9 @@ func releasedApp(t *testing.T, file string) string {
 	return momentApp(t, map[string]string{"marketing/releases/1.3.json": file})
 }
 
-func releases(t *testing.T, app, table string) played {
+func releases(t *testing.T, app, table string, env ...string) played {
 	t.Helper()
-	return plays(t, app, table, nil, "release", "marketing/releases/1.3.json")
+	return plays(t, app, table, env, "release", "marketing/releases/1.3.json")
 }
 
 // pictureSize is how many pixels a PNG or JPG is across and down.
@@ -43,7 +43,7 @@ func pictureSize(path string) (image.Point, error) {
 
 func Test0030_1(t *testing.T) {
 	t.Parallel()
-	app := releasedApp(t, releaseFile)
+	app := releasedApp(t, strings.Replace(releaseFile, `"store", `, "", 1))
 	run := releases(t, app, releaseTable)
 	sees(t, run.out, run.code, 0, "wrote 8 pictures in .build/releases/1.3")
 	want := ""
@@ -80,7 +80,7 @@ func picturesIn(t *testing.T, app, folder string) string {
 func Test0030_2(t *testing.T) {
 	t.Parallel()
 	app := releasedApp(t, releaseFile)
-	run := releases(t, app, releaseTable)
+	run := releases(t, app, releaseTable, framing(t))
 	sees(t, run.out, run.code, 0, "2 framed pictures in marketing/releases/1.3")
 	is(t, "the release's folder", treeOf(t, app, "marketing/releases/1.3"), "mac/01-0101.2-open.jpg\nphone/01-0101.2-open.jpg")
 	picture := filepath.Join(app, "marketing/releases/1.3/phone/01-0101.2-open.jpg")
@@ -105,14 +105,14 @@ func Test0030_2(t *testing.T) {
 func Test0030_3(t *testing.T) {
 	t.Parallel()
 	app := releasedApp(t, strings.Replace(releaseFile, `"show": ["website"]`, `"headline": "Saved.", "show": ["store"]`, 1))
-	first := releases(t, app, releaseTable)
+	first := releases(t, app, releaseTable, framing(t))
 	sees(t, first.out, first.code, 0, "4 framed pictures")
 	const kept = "marketing/releases/1.3/phone/01-0101.2-open.jpg"
 	before, err := os.Stat(filepath.Join(app, kept))
 	mustDo(t, err)
 	writesText(t, app, "marketing/releases/1.3.json", releaseFile)
 	mustDo(t, os.RemoveAll(filepath.Join(app, ".build")))
-	second := releases(t, app, releaseTable)
+	second := releases(t, app, releaseTable, framing(t))
 	sees(t, second.out, second.code, 0, "2 framed pictures")
 	after, err := os.Stat(filepath.Join(app, kept))
 	mustDo(t, err)
@@ -122,7 +122,7 @@ func Test0030_3(t *testing.T) {
 	is(t, "the release's folder", treeOf(t, app, "marketing/releases/1.3"), "mac/01-0101.2-open.jpg\nphone/01-0101.2-open.jpg")
 	changed := strings.Replace(releaseFile, "Open, and read.", "WWWWWWWW", 1)
 	writesText(t, app, "marketing/releases/1.3.json", changed)
-	third := releases(t, app, releaseTable)
+	third := releases(t, app, releaseTable, framing(t))
 	sees(t, third.out, third.code, 0)
 	last, err := os.Stat(filepath.Join(app, kept))
 	mustDo(t, err)

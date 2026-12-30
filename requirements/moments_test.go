@@ -7,6 +7,7 @@ import (
 	"image/png"
 	"maps"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -145,14 +146,23 @@ func plays(t *testing.T, app, table string, env []string, args ...string) played
 	mustDo(t, err)
 	mustDo(t, png.Encode(screen, whiteScreen()))
 	mustDo(t, screen.Close())
-	compose, err := composeTool()
-	mustDo(t, err)
 	env = append([]string{"PATH=" + bin + ":" + os.Getenv("PATH"), "HOME=" + t.TempDir(), "SHOTS_LOG=" + logged, "SHOTS_SIM=" + sims,
-		"SHOTS_PLAY=" + bin, "SHOTS_BOOTED=", "SHOTS_CUT_WRITE=", "SHOTS_COMPOSE=" + compose, "SCREENSHOTS_LOCK=" + filepath.Join(bin, "lock")}, env...)
+		"SHOTS_PLAY=" + bin, "SHOTS_BOOTED=", "SHOTS_CUT_WRITE=", "SCREENSHOTS_LOCK=" + filepath.Join(bin, "lock")}, env...)
 	out, code := runTool(t, app, env, compiled(t, "capture"), args...)
 	calls, err := os.ReadFile(logged)
 	mustDo(t, err)
 	return played{out, string(calls), code}
+}
+
+// framing lets a run draw its frames, with the compose tool built once.
+func framing(t *testing.T) string {
+	t.Helper()
+	if _, err := exec.LookPath("xcrun"); err != nil {
+		t.Skip("the compose tool draws with CoreGraphics, which only a Mac has")
+	}
+	compose, err := composeTool()
+	mustDo(t, err)
+	return "SHOTS_COMPOSE=" + compose
 }
 
 // listed is captures.json, with each entry as its fields.

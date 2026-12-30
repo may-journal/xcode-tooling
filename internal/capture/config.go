@@ -31,6 +31,8 @@ type Size struct {
 	Screen   *Pixels
 	Platform string
 	Test     string
+	// Store is false for a device that the App Store has no pictures of.
+	Store *bool
 }
 
 // Config is the app's screenshots config, which sets the devices and the brand.
@@ -91,6 +93,20 @@ func (c *Config) fault() string {
 // isPlain is whether a name stays in the folder it is put in.
 func isPlain(name string) bool {
 	return name != "" && name == filepath.Base(name) && filepath.IsLocal(name)
+}
+
+// ForStore is the config without the devices that the App Store has no pictures of.
+func (c *Config) ForStore() *Config {
+	store := &Config{Test: c.Test, held: maps.Clone(c.held)}
+	var held []any
+	for at, size := range c.Sizes {
+		if size.Store == nil || *size.Store {
+			store.Sizes = append(store.Sizes, size)
+			held = append(held, c.held["sizes"].([]any)[at])
+		}
+	}
+	store.held["sizes"] = held
+	return store
 }
 
 // target is the one whose tests a device runs. Only a Mac has its own.

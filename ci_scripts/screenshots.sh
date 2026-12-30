@@ -32,6 +32,8 @@
 
 # A size with a look, light or dark, shows the simulator in it and tells the test in SCREENSHOT_LOOK.
 
+# A size with store false is a device for capture all alone, so a run with frames leaves it out.
+
 # A size can shoot a window on a larger simulator, where capture is that simulator's pixels.
 # Its screen is the corner the window fills.
 
@@ -389,7 +391,11 @@ capture() {
 	set -e
 	rm -rf "$raw"
 	mkdir -p "$raw"
-	[ "$bare" = true ] || sh "$tools/screenshots-frames.sh" "$config" >"$raw/frames.tsv"
+	if [ "$bare" != true ]; then
+		sh "$tools/screenshots-frames.sh" "$config" >"$raw/frames.tsv"
+		jq '.sizes |= map(select(.store != false))' "$config" >"$raw/store.json"
+		config=$raw/store.json
+	fi
 	sh "$tools/ci_post_clone.sh"
 	jq -r '.sizes[] | select(.platform != "mac") | [.folder, .device, .window // "-", .look // ""] | @tsv' "$config" >"$raw/sizes.tsv"
 	jq -r '. as $app | .sizes[] | select(.platform == "mac")
