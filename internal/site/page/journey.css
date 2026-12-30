@@ -413,7 +413,7 @@ h1:focus-visible {
 }
 
 /* The opening */
-#map {
+.map {
   position: relative;
   overflow: clip;
   padding-bottom: 140px;
@@ -619,7 +619,7 @@ h1:focus-visible {
 }
 
 /* One screen */
-#close {
+.sheet {
   position: fixed;
   z-index: 20;
   inset: 0;

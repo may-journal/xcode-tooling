@@ -65,8 +65,8 @@ const [DOWN, RIGHT, PENCIL, INK, OFF, TRUNK, REST] = [
   'none',
 ];
 
-const map = $('#map'),
-  close = $('#close');
+const map = $('.map'),
+  close = $('.sheet');
 let atlas = MAPS[0],
   kind = '',
   chart,
