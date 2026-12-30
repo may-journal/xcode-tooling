@@ -1,0 +1,22 @@
+{{template "phone"}}
+  <path d="M30 78l-9 9 9 9" fill="none" stroke="#b4532a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="38" y="93" fill="#b4532a">Notes</text>
+  <text x="20" y="148" font-family="Georgia" font-size="36">Settings</text>
+  <rect x="16" y="176" width="370" height="168" rx="18" fill="#ffffff"/>
+  <text x="34" y="210">Paper</text>
+  <text x="306" y="210" fill="#8c8278">Cream</text>
+  <path d="M34 232h352" stroke="#efe7db" stroke-width="1"/>
+  <text x="34" y="266">Text size</text>
+  <text x="296" y="266" fill="#8c8278">Medium</text>
+  <path d="M34 288h352" stroke="#efe7db" stroke-width="1"/>
+  <text x="34" y="322">Newest note first</text>
+  <rect x="320" y="302" width="48" height="29" rx="14.5" fill="#b4532a"/>
+  <circle cx="353" cy="316.500" r="12" fill="#ffffff"/>
+  <rect x="16" y="362" width="370" height="112" rx="18" fill="#ffffff"/>
+  <text x="34" y="396">Lock with my face</text>
+  <rect x="320" y="376" width="48" height="29" rx="14.5" fill="#ddd3c5"/>
+  <circle cx="335" cy="390.500" r="12" fill="#ffffff"/>
+  <path d="M34 418h352" stroke="#efe7db" stroke-width="1"/>
+  <text x="34" y="452" fill="#b4532a">Show Me Around</text>
+  <text x="201" y="516" font-size="13" fill="#8c8278" text-anchor="middle">My notes stay on this phone.</text>
+</svg>

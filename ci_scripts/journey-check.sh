@@ -14,8 +14,8 @@ command -v node >/dev/null 2>&1 || {
 	echo "journey-check: needs Node" >&2
 	exit 69
 }
-tools=$(dirname "$0")/journey
+here=$(dirname "$0")
 site=$(mktemp -d)
 trap 'rm -rf "$site"' EXIT
-JOURNEY_SITE="$site/map" JOURNEY_PAGE='' python3 -B "$tools/map.py"
-node "$tools/check.mjs" "$site/map"
+JOURNEY_SITE="$site/map" JOURNEY_PAGE='' sh "$here/journey.sh" map
+node "$here/journey/check.mjs" "$site/map"

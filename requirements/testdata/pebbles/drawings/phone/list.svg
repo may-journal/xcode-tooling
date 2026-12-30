@@ -1,0 +1,33 @@
+{{template "phone"}}
+  <text x="20" y="93" fill="#b4532a">Folders</text>
+  <circle cx="372" cy="88" r="8" fill="none" stroke="#b4532a" stroke-width="2.5"/>
+  <circle cx="372" cy="88" r="12" fill="none" stroke="#b4532a" stroke-width="3" stroke-dasharray="3 4.5"/>
+  <text x="20" y="148" font-family="Georgia" font-size="36">My notes</text>
+  <rect x="16" y="168" width="370" height="42" rx="13" fill="#ebe3d7"/>
+  <circle cx="38" cy="187" r="6" fill="none" stroke="#8c8278" stroke-width="2"/>
+  <path d="M43 192l5 5" stroke="#8c8278" stroke-width="2" stroke-linecap="round"/>
+  <text x="58" y="195" fill="#8c8278">Search</text>
+  <text x="20" y="252" font-size="14" font-weight="500" fill="#8c8278">This week</text>
+  <rect x="16" y="268" width="370" height="98" rx="18" fill="#ffffff"/>
+  <ellipse cx="46" cy="300" rx="14" ry="11" fill="#d19a7c"/>
+  <text x="72" y="306" font-family="Georgia" font-size="18">Bread, second try</text>
+  <text x="72" y="330" font-size="14" fill="#8c8278">Less water, and let it rest overnight.</text>
+  <text x="72" y="350" font-size="13" fill="#b0a69a">Today</text>
+  <rect x="16" y="378" width="370" height="98" rx="18" fill="#ffffff"/>
+  <ellipse cx="46" cy="410" rx="14" ry="11" fill="#9db39a"/>
+  <text x="72" y="416" font-family="Georgia" font-size="18">Garden in spring</text>
+  <text x="72" y="440" font-size="14" fill="#8c8278">Beans by the wall, and herbs near the door.</text>
+  <text x="72" y="460" font-size="13" fill="#b0a69a">Yesterday</text>
+  <rect x="16" y="488" width="370" height="98" rx="18" fill="#ffffff"/>
+  <ellipse cx="46" cy="520" rx="14" ry="11" fill="#93a3b1"/>
+  <text x="72" y="526" font-family="Georgia" font-size="18">Books to find</text>
+  <text x="72" y="550" font-size="14" fill="#8c8278">The one about lighthouses, for the train.</text>
+  <text x="72" y="570" font-size="13" fill="#b0a69a">Monday</text>
+  <rect x="16" y="598" width="370" height="98" rx="18" fill="#ffffff"/>
+  <ellipse cx="46" cy="630" rx="14" ry="11" fill="#d9c08f"/>
+  <text x="72" y="636" font-family="Georgia" font-size="18">Walk to the harbor</text>
+  <text x="72" y="660" font-size="14" fill="#8c8278">Leave by nine, and bring the good shoes.</text>
+  <text x="72" y="680" font-size="13" fill="#b0a69a">Sunday</text>
+  <circle cx="346" cy="800" r="32" fill="#b4532a"/>
+  <path d="M346 787v26M333 800h26" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
+</svg>

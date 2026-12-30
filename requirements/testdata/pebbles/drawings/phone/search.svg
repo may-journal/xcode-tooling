@@ -1,0 +1,20 @@
+{{template "phone"}}
+  <rect x="16" y="68" width="296" height="42" rx="13" fill="#ebe3d7"/>
+  <circle cx="38" cy="87" r="6" fill="none" stroke="#8c8278" stroke-width="2"/>
+  <path d="M43 92l5 5" stroke="#8c8278" stroke-width="2" stroke-linecap="round"/>
+  <text x="58" y="95">bread</text>
+  <text x="332" y="95" fill="#b4532a">Done</text>
+  <text x="20" y="146" font-size="14" font-weight="500" fill="#8c8278">2 notes</text>
+  <rect x="16" y="162" width="370" height="98" rx="18" fill="#ffffff"/>
+  <ellipse cx="46" cy="194" rx="14" ry="11" fill="#d19a7c"/>
+  <rect x="69" y="182" width="51" height="24" rx="6" fill="#f6d9c4"/>
+  <text x="72" y="200" font-family="Georgia" font-size="18">Bread, second try</text>
+  <text x="72" y="224" font-size="14" fill="#8c8278">Less water, and let it rest overnight.</text>
+  <text x="72" y="244" font-size="13" fill="#b0a69a">Today</text>
+  <rect x="16" y="272" width="370" height="98" rx="18" fill="#ffffff"/>
+  <ellipse cx="46" cy="304" rx="14" ry="11" fill="#d9c08f"/>
+  <text x="72" y="310" font-family="Georgia" font-size="18">For the picnic</text>
+  <rect x="69" y="321" width="43" height="19" rx="5" fill="#f6d9c4"/>
+  <text x="72" y="335" font-size="14" fill="#8c8278">Bread, plums, and the blue blanket.</text>
+  <text x="72" y="355" font-size="13" fill="#b0a69a">Last June</text>
+</svg>

@@ -1,0 +1,2 @@
+{{template "computer"}}{{template "list"}}{{template "open note"}}
+</svg>

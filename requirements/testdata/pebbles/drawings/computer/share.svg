@@ -1,0 +1,12 @@
+{{template "computer"}}{{template "list"}}{{template "open note"}}
+  <rect x="951" y="61" width="292" height="232" rx="18" fill="#d8cdbd"/>
+  <path d="M1220 63l11-13 11 13z" fill="#f7f2ea"/>
+  <rect x="952" y="62" width="290" height="230" rx="17" fill="#f7f2ea"/>
+  <text x="972" y="98" font-family="Georgia" font-size="20">Share this note</text>
+  <rect x="966" y="116" width="262" height="46" rx="12" fill="#ffffff"/>
+  <text x="982" y="145">Copy the words</text>
+  <rect x="966" y="172" width="262" height="46" rx="12" fill="#ffffff"/>
+  <text x="982" y="201">Send it as a page</text>
+  <rect x="966" y="228" width="262" height="46" rx="12" fill="#ffffff"/>
+  <text x="982" y="257">Print it</text>
+</svg>

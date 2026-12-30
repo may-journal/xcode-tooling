@@ -1,10 +1,6 @@
 package requirements
 
 import (
-	"bytes"
-	"image"
-	"image/color"
-	"image/jpeg"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -13,88 +9,20 @@ import (
 	"testing"
 )
 
-// pebblesConfig is the journey of Pebbles, a made-up notes app with a phone and a computer.
-// The computer shows a note beside the list, so it has no screen for one.
-const pebblesConfig = `{
-  "app": "Pebbles",
-  "title": "Journey",
-  "says": "Pebbles, one screen at a time.",
-  "paths": {"pages": "docs/journey", "requirements": "docs/requirements", "site": "out/map"},
-  "devices": {
-    "phone": {"title": "Phone", "frame": "phone", "width": 200},
-    "computer": {"title": "Computer", "frame": "window", "width": 320, "layout": "wide", "words": {"Tap": "Click", "tap": "click"}}
-  },
-  "layouts": {"wide": {"title": "On a wide screen", "says": "The list and a note share the window.", "instead": {"note": "list"}}},
-  "parts": [{"title": "Keep a note", "says": "Every note is in one list.", "screens": ["list", "note", "settings"]}],
-  "map": {
-    "headline": "The Pebbles journey.",
-    "says": "Every screen, and what to tap for the next.",
-    "ink": {"light": "#7a3fb0", "dark": "#c79bf0"},
-    "parts": [
-      {"title": "Write.", "says": "A note opens from the list.", "branches": ["note"]},
-      {"title": "Change.", "says": "Settings are one tap away.", "branches": ["settings"]}
-    ],
-    "outside": {"title": "Outside.", "says": "The widget starts elsewhere."}
-  },
-  "screens": {
-    "list": {"title": "My notes", "says": "The newest note is first.", "requirement": "0101.1", "frame": 1, "leads": {"note": "Tap a note", "settings": "Tap the gear"}},
-    "note": {"title": "A note", "says": "It saves as I type.", "requirement": "0101.2", "frame": 2, "leads": {"list": "Go back"}},
-    "settings": {"title": "Settings", "says": "What I can change.", "requirement": "0101.3", "frame": 3, "leads": {"list": "Tap Done"}}
-  },
-  "missing": {
-    "welcome": {"title": "Welcome", "says": "A new guest sees it once.", "requirement": "0101.4", "from": "list", "tap": "Tap Show Me Around"},
-    "widget": {"title": "The widget", "says": "My newest note is on the Home Screen.", "requirement": "0101.5"}
-  }
-}`
-
-// pebblesRequirements is the doc the sample's screens link to.
-const pebblesRequirements = `# 0101 Keep notes
-
-1. Lists my notes
-2. Opens a note
-3. Changes a setting
-4. Welcomes me once
-5. Shows my newest note
-`
-
-// drawsScreen is a JPG of this size, as a capture of a screen would be.
-func drawsScreen(t *testing.T, width, height int) string {
-	t.Helper()
-	screen := image.NewRGBA(image.Rect(0, 0, width, height))
-	for y := range height {
-		for x := range width {
-			screen.Set(x, y, color.RGBA{uint8(x), uint8(y), 180, 255})
-		}
-	}
-	var out bytes.Buffer
-	mustDo(t, jpeg.Encode(&out, screen, nil))
-	return out.String()
-}
-
-// pebbles is a checkout of the sample app with a picture of each screen on each device.
-func pebbles(t *testing.T) string {
-	t.Helper()
-	if _, err := exec.LookPath("sips"); err != nil {
-		t.Skip("sips saves the pictures, which only a Mac has")
-	}
-	phone, computer := drawsScreen(t, 200, 430), drawsScreen(t, 320, 200)
-	return appCheckout(t, map[string]string{
-		"marketing/journey/journey.json":          pebblesConfig,
-		"marketing/journey/list.jpg":              phone,
-		"marketing/journey/note.jpg":              phone,
-		"marketing/journey/settings.jpg":          phone,
-		"marketing/journey/computer/list.jpg":     computer,
-		"marketing/journey/computer/settings.jpg": computer,
-		"docs/requirements/0101-keep-notes.md":    pebblesRequirements,
-	})
-}
-
 // readsText is the text of a file in the app.
-func readsText(t *testing.T, app string, path ...string) string {
+func readsText(t *testing.T, app, path string) string {
 	t.Helper()
-	body, err := os.ReadFile(filepath.Join(append([]string{app}, path...)...))
+	body, err := os.ReadFile(filepath.Join(app, filepath.FromSlash(path)))
 	mustDo(t, err)
 	return string(body)
+}
+
+// writesText puts a file in the app, by hand as its owner would.
+func writesText(t *testing.T, app, path, body string) {
+	t.Helper()
+	place := filepath.Join(app, filepath.FromSlash(path))
+	mustDo(t, os.MkdirAll(filepath.Dir(place), 0o755))
+	mustDo(t, os.WriteFile(place, []byte(body), 0o644))
 }
 
 // holds fails the test unless body has every want.
@@ -107,16 +35,15 @@ func holds(t *testing.T, name, body string, want ...string) {
 	}
 }
 
-func Test0018_1(t *testing.T) {
-	t.Parallel()
-	app := pebbles(t)
-	out, code := runScript(t, app, "journey.sh")
-	sees(t, out, code, 0, "3 pages")
-	list := readsText(t, app, "docs", "journey", "list.md")
-	holds(t, "the list's page", list, "Tap a note", `href="note.md"`, "Tap the gear", `href="settings.md"`)
-	holds(t, "the list's page", list, "[0101.1 Lists my notes](../requirements/0101-keep-notes.md)")
-	holds(t, "the list's page", list, `src="../../marketing/journey/computer/list.jpg"`)
-	holds(t, "the first page", readsText(t, app, "docs", "journey", "README.md"), "Keep a note", "0101.4 Welcomes me once")
+// changesConfig swaps each old text in the app's config for the new one after it, and fails when one is not there.
+func changesConfig(t *testing.T, app string, swaps ...string) {
+	t.Helper()
+	const path = "marketing/journey/journey.json"
+	body := readsText(t, app, path)
+	for at := 0; at < len(swaps); at += 2 {
+		holds(t, "the sample's config", body, swaps[at])
+	}
+	writesText(t, app, path, strings.NewReplacer(swaps...).Replace(body))
 }
 
 // asksNearby fails the test when page asks for anything by more than a relative address.
@@ -129,18 +56,32 @@ func asksNearby(t *testing.T, page string) {
 	}
 }
 
+func Test0018_1(t *testing.T) {
+	t.Parallel()
+	app := pebbles(t)
+	out, code := runScript(t, app, "journey.sh")
+	sees(t, out, code, 0, "8 pages")
+	list := readsText(t, app, "docs/journey/list.md")
+	holds(t, "the list's page", list, "Tap a note", `href="note.md"`, "Tap the gear", `href="settings.md"`)
+	holds(t, "the list's page", list, "[0101.1 Lists my notes](../requirements/0101-keep-notes.md)")
+	holds(t, "the list's page", list, `src="../../marketing/journey/computer/list.jpg"`)
+	holds(t, "the first page", readsText(t, app, "docs/journey/README.md"), "Keep a note", "0101.8 Greets me before my first note")
+}
+
 func Test0018_2(t *testing.T) {
 	t.Parallel()
 	t.Run("0018.2.1 a folder", func(t *testing.T) {
 		t.Parallel()
+		for name, test := range treeCases {
+			t.Run(name, func(t *testing.T) { standsWhere(t, test.screens, test.want) })
+		}
 		app := pebbles(t)
 		out, code := runScript(t, app, "journey.sh")
-		sees(t, out, code, 0, "5 screens on 2 devices")
-		data := readsText(t, app, "out", "map", "data.js")
-		holds(t, "the map", data, "Tap a note", "Click the gear", "Every screen, and what to click for the next.")
-		page := readsText(t, app, "out", "map", "index.html")
+		sees(t, out, code, 0, "14 screens on 2 devices")
+		page := readsText(t, app, "out/map/index.html")
 		holds(t, "the page", page, "<title>The Pebbles journey</title>")
-		holds(t, "the style", readsText(t, app, "out", "map", "journey.css"), "#7a3fb0", "#c79bf0")
+		holds(t, "the map", page+readsText(t, app, "out/map/data.js"), "Tap a note", "Click the gear", "what to click for the next.")
+		holds(t, "the style", readsText(t, app, "out/map/journey.css"), "#b4532a", "#f0a27c")
 		asksNearby(t, page)
 		for _, picture := range []string{"phone/large/note.jpg", "phone/small/note.jpg", "computer/large/list.jpg"} {
 			if _, err := os.Stat(filepath.Join(app, "out", "map", "img", picture)); err != nil {
@@ -153,21 +94,14 @@ func Test0018_2(t *testing.T) {
 		app := pebbles(t)
 		out, code := runScript(t, app, "journey.sh", "JOURNEY_PAGE=out/journey.html")
 		sees(t, out, code, 0)
-		page := readsText(t, app, "out", "journey.html")
-		holds(t, "the one file", page, "data:image/jpeg;base64,", "Tap a note", "#7a3fb0")
+		page := readsText(t, app, "out/journey.html")
+		holds(t, "the one file", page, "data:image/jpeg;base64,", "Tap a note", "#b4532a")
 		for _, asked := range []string{`src="data.js"`, `src="journey.js"`, `href="journey.css"`} {
 			if strings.Contains(page, asked) {
 				t.Errorf("the one file still asks for %s", asked)
 			}
 		}
 	})
-}
-
-// changesConfig swaps each old text in the sample's config for the new one after it.
-func changesConfig(t *testing.T, app string, swaps ...string) {
-	t.Helper()
-	path := filepath.Join(app, "marketing", "journey", "journey.json")
-	mustDo(t, os.WriteFile(path, []byte(strings.NewReplacer(swaps...).Replace(pebblesConfig)), 0o644))
 }
 
 func Test0018_3(t *testing.T) {
@@ -177,34 +111,38 @@ func Test0018_3(t *testing.T) {
 		app := pebbles(t)
 		out, code := runScript(t, app, "journey.sh")
 		sees(t, out, code, 0)
-		before := readsText(t, app, "docs", "journey", "note.md")
-		changesConfig(t, app, `"list": "Go back"`, `"attic": "Go back"`)
+		before := readsText(t, app, "docs/journey/folders.md")
+		changesConfig(t, app, `"list": "Tap a folder"`, `"attic": "Tap a folder"`)
 		out, code = runScript(t, app, "journey.sh")
 		sees(t, out, code, 78, "a screen leads to attic, which does not exist")
-		if after := readsText(t, app, "docs", "journey", "note.md"); after != before {
-			t.Errorf("a refused run changed the note's page:\n%s", after)
+		if after := readsText(t, app, "docs/journey/folders.md"); after != before {
+			t.Errorf("a refused run changed a page:\n%s", after)
 		}
 	})
 	t.Run("0018.3.2 every fault", func(t *testing.T) {
 		t.Parallel()
+		for name, test := range faultCases {
+			t.Run(name, func(t *testing.T) { namesFault(t, test.body, test.want) })
+		}
 		app := pebbles(t)
 		changesConfig(t, app,
 			`"app": "Pebbles",`, ``,
 			`"headline": "The Pebbles journey.",`, ``,
-			`"frame": "window", "width": 320`, `"frame": "watch", "width": "wide"`,
-			`"requirement": "0101.2"`, `"requirement": "0101.9"`,
-			`"branches": ["settings"]`, `"branches": ["cellar"]`,
-			`"list": "Tap Done"`, `"attic": "Tap Done"`,
-			`, "tap": "Tap Show Me Around"`, ``)
+			`"frame": "window"`, `"frame": "watch"`,
+			`"width": 1280`, `"width": "wide"`,
+			`"requirement": "0101.2"`, `"requirement": "0101.99"`,
+			`"branches": ["settings"]`, `"branches": ["cellar", "paper"]`,
+			`"list": "Tap a folder"`, `"attic": "Tap a folder"`,
+			`"share": "Tap the arrow" }`, `"loft": "Tap up" }`,
+			`"says": "Three papers, and a note to try them on."`, `"says": ""`,
+			"\"from\": \"settings\",\n      \"tap\": \"Tap Show Me Around\"", `"from": "settings"`)
 		out, code := runScript(t, app, "journey.sh")
 		sees(t, out, code, 78,
 			"the config lacks app", "map lacks headline", "the frame watch, which is none of phone",
-			"computer has a width that is not a whole number", "no requirement is numbered 0101.9",
-			"the map part Change. has cellar, which does not exist", "a screen leads to attic, which does not exist",
-			"welcome is from list, but lacks tap")
-		if strings.Contains(out, "Traceback") {
-			t.Errorf("a fault crashed the run:\n%s", out)
-		}
+			"computer has a width that is not a whole number over 0", "no requirement is numbered 0101.99",
+			"has cellar, which does not exist", "has paper, which the first screen does not lead to",
+			"a screen leads to attic, which does not exist", "list leads to loft on computer, which is not there",
+			"paper has a says that is not text", "welcome is from settings, but lacks tap")
 	})
 }
 
@@ -213,17 +151,13 @@ func Test0018_4(t *testing.T) {
 	t.Run("0018.4.1 its pictures", func(t *testing.T) {
 		t.Parallel()
 		app := pebbles(t)
-		own := filepath.Join(app, "site", "img", "blog", "2026", "beach.jpg")
-		mustDo(t, os.MkdirAll(filepath.Dir(own), 0o755))
-		mustDo(t, os.WriteFile(own, []byte("a picture"), 0o644))
+		writesText(t, app, "site/img/blog/2026/beach.jpg", "a picture")
 		// The second build is the one that clears away pictures the first one saved.
 		for range 2 {
 			out, code := runScript(t, app, "journey.sh", "JOURNEY_SITE=site")
 			sees(t, out, code, 0)
 		}
-		if _, err := os.Stat(own); err != nil {
-			t.Errorf("the site lost its own picture: %v", err)
-		}
+		holds(t, "the site's own picture", readsText(t, app, "site/img/blog/2026/beach.jpg"), "a picture")
 	})
 	t.Run("0018.4.2 its files where ours would go", func(t *testing.T) {
 		t.Parallel()
@@ -234,15 +168,27 @@ func Test0018_4(t *testing.T) {
 			t.Run(name, func(t *testing.T) {
 				t.Parallel()
 				app := pebbles(t)
-				path := filepath.Join(app, "site", own)
-				mustDo(t, os.MkdirAll(filepath.Dir(path), 0o755))
-				mustDo(t, os.WriteFile(path, []byte("made by hand"), 0o644))
+				writesText(t, app, "site/"+own, "made by hand")
 				out, code := runScript(t, app, "journey.sh", "JOURNEY_SITE=site")
 				sees(t, out, code, 1, "site already has its own", own)
-				holds(t, own, readsText(t, app, "site", own), "made by hand")
+				holds(t, own, readsText(t, app, "site/"+own), "made by hand")
 			})
 		}
 	})
+}
+
+func Test0018_6(t *testing.T) {
+	t.Parallel()
+	app := pebbles(t)
+	drawn := readsText(t, app, "marketing/journey/paper.jpg")
+	// The start of a picture tells its size, so the build only finds out when it reads the rest.
+	writesText(t, app, "marketing/journey/paper.jpg", drawn[:700])
+	if out, code := runScript(t, app, "journey.sh"); code == 0 {
+		t.Fatalf("a broken picture built a map:\n%s", out)
+	}
+	writesText(t, app, "marketing/journey/paper.jpg", drawn)
+	out, code := runScript(t, app, "journey.sh")
+	sees(t, out, code, 0, "14 screens on 2 devices")
 }
 
 func Test0018_5(t *testing.T) {
@@ -258,11 +204,13 @@ func Test0018_5(t *testing.T) {
 			t.Skip("the check needs Playwright's Chromium, which this machine lacks")
 		}
 		out, code := runScript(t, app, "journey-check.sh")
-		sees(t, out, code, 0, "1440x900: 9 screens", "1024x768: 9 screens", "768x1024: 9 screens", "390x844: 9 screens", "0 faults")
+		sees(t, out, code, 0, "1440x900: 18 screens", "1024x768: 18 screens", "768x1024: 18 screens", "390x844: 18 screens", "0 faults")
 	})
 	t.Run("0018.5.2 no browser", func(t *testing.T) {
 		t.Parallel()
-		out, code := runScript(t, pebbles(t), "journey-check.sh", "HOME="+t.TempDir())
+		kept, code := runTool(t, ".", nil, "go", "env", "GOCACHE")
+		sees(t, kept, code, 0)
+		out, code := runScript(t, pebbles(t), "journey-check.sh", "HOME="+t.TempDir(), "GOCACHE="+strings.TrimSpace(kept))
 		sees(t, out, code, 69, "playwright install chromium")
 	})
 }

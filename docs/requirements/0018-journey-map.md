@@ -45,3 +45,7 @@ screens the app has
          1. THEN it opens every screen at four window sizes
       2. WHEN the Mac has no browser for it
          1. THEN the run stops naming what to install
+6. Builds a whole map after one that stopped
+   1. GIVEN Owner has an app whose build stopped partway
+      1. WHEN the app runs `journey.sh` once more
+         1. THEN the map is whole

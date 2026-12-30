@@ -1,0 +1,14 @@
+{{template "phone"}}
+  <text x="20" y="93" fill="#b4532a">Cancel</text>
+  <text x="340" y="93" font-weight="500" fill="#b4532a">Done</text>
+  <text x="24" y="168" font-family="Georgia" font-size="30" fill="#c9beb0">Give it a title</text>
+  <rect x="24" y="192" width="2.5" height="24" fill="#b4532a"/>
+  <text x="32" y="211" font-family="Georgia" font-size="17" fill="#c9beb0">Write anything. It saves as I type.</text>
+  <text x="24" y="742" font-size="14" font-weight="500" fill="#8c8278">Pick a pebble</text>
+  <rect x="16" y="758" width="370" height="76" rx="22" fill="#ffffff"/>
+  <ellipse cx="66" cy="796" rx="26" ry="21" fill="none" stroke="#b4532a" stroke-width="2.5"/>
+  <ellipse cx="66" cy="796" rx="20" ry="15" fill="#d19a7c"/>
+  <ellipse cx="156" cy="796" rx="20" ry="15" fill="#9db39a"/>
+  <ellipse cx="246" cy="796" rx="20" ry="15" fill="#93a3b1"/>
+  <ellipse cx="336" cy="796" rx="20" ry="15" fill="#d9c08f"/>
+</svg>
