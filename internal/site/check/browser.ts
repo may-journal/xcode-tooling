@@ -13,7 +13,9 @@ type Fields = Record<string, unknown>;
 
 /** Reads one field of an answer by its path, as in result.value, whatever the answer holds. */
 function field(value: unknown, path: string): unknown {
-  return path.split('.').reduce<unknown>((held, name) => (isFields(held) ? held[name] : undefined), value);
+  return path
+    .split('.')
+    .reduce<unknown>((held, name) => (isFields(held) ? held[name] : undefined), value);
 }
 
 const isFields = (value: unknown): value is Fields => typeof value === 'object' && value !== null;
@@ -148,7 +150,7 @@ export class Browser {
 function errorIn(message: unknown): string | null {
   const method = field(message, 'method');
   if (method === 'Runtime.exceptionThrown')
-    return String(field(message, 'params', 'exceptionDetails.exception.description'));
+    return String(field(message, 'params.exceptionDetails.exception.description'));
   if (method === 'Log.entryAdded' && field(message, 'params.entry.level') === 'error') {
     return `${field(message, 'params.entry.text')} ${field(message, 'params.entry.url') ?? ''}`;
   }
