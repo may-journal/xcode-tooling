@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.13.0](https://github.com/may-journal/xcode-tooling/compare/v1.12.0...v1.13.0) (2026-12-30)
+
+
+### Features
+
+* **journey:** build a map of any app's screens from one config ([#115](https://github.com/may-journal/xcode-tooling/issues/115)) ([10c709f](https://github.com/may-journal/xcode-tooling/commit/10c709f1947fc3700b7619e1c1c44818ca758192))
+
 ## [1.12.0](https://github.com/may-journal/xcode-tooling/compare/v1.11.0...v1.12.0) (2026-12-30)
 
 
