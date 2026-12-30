@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -20,7 +21,7 @@ type capture struct {
 }
 
 // saveCaptures keeps new captures, named <device>/<frame>.png, once every one of a device's is there.
-func saveCaptures(c *config.Config, folder string) error {
+func saveCaptures(ctx context.Context, c *config.Config, folder string) error {
 	if folder == "" {
 		return nil
 	}
@@ -29,7 +30,7 @@ func saveCaptures(c *config.Config, folder string) error {
 		return err
 	}
 	for _, one := range captures {
-		if err := picture.Save(one.from, one.to, one.device.Width, one.device.Crop); err != nil {
+		if err := picture.Save(ctx, one.from, one.to, one.device.Width, one.device.Crop); err != nil {
 			return err
 		}
 	}

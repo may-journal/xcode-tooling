@@ -12,9 +12,15 @@ func builtMap(t *testing.T) string {
 	t.Helper()
 	needsBrowser(t)
 	app := pebbles(t)
-	out, code := runScript(t, app, "journey.sh")
+	out, code := runJourney(t, app, nil, "build")
 	sees(t, out, code, 0)
 	return filepath.Join(app, "out", "map")
+}
+
+// opensMap checks a map that is already in a folder, which the command itself never does.
+func opensMap(t *testing.T, folder, size string) (string, int) {
+	t.Helper()
+	return runTool(t, ".", nil, "node", "../internal/site/check/main.ts", "--sizes", size, "--limit", "600000", folder)
 }
 
 // harm is one thing taken out of the page, and what the check has to say about it.
@@ -25,12 +31,12 @@ func catches(t *testing.T, one harm) {
 	t.Helper()
 	t.Parallel()
 	site := builtMap(t)
-	out, code := runTool(t, ".", []string{"JOURNEY_SIZES=" + one.size}, "node", "../internal/site/check/main.ts", site)
+	out, code := opensMap(t, site, one.size)
 	sees(t, out, code, 0, "0 faults")
 	body := readsText(t, site, one.file)
 	holds(t, one.file, body, one.old)
 	writesText(t, site, one.file, strings.ReplaceAll(body, one.old, one.broken))
-	out, code = runTool(t, ".", []string{"JOURNEY_SIZES=" + one.size}, "node", "../internal/site/check/main.ts", site)
+	out, code = opensMap(t, site, one.size)
 	sees(t, out, code, 1, one.want)
 }
 
@@ -47,7 +53,7 @@ func Test0026_1(t *testing.T) {
 	t.Run("0026.1.2 one page", func(t *testing.T) {
 		t.Parallel()
 		app := pebbles(t)
-		out, code := runScript(t, app, "journey.sh", "JOURNEY_PAGE=out/one/index.html")
+		out, code := runJourney(t, app, nil, "build", "-page", "out/one/index.html")
 		sees(t, out, code, 0)
 		page := readsText(t, app, "out/one/index.html")
 		if many := strings.Count(page, "data:image/jpeg"); many != 14 {
@@ -57,7 +63,7 @@ func Test0026_1(t *testing.T) {
 			t.Error("the page has an image with no picture of its own")
 		}
 		needsBrowser(t)
-		out, code = runTool(t, ".", []string{"JOURNEY_SIZES=1440x900"}, "node", "../internal/site/check/main.ts", filepath.Join(app, "out", "one"))
+		out, code = opensMap(t, filepath.Join(app, "out", "one"), "1440x900")
 		sees(t, out, code, 0, "54 pictures, 0 faults")
 	})
 }
@@ -94,7 +100,7 @@ func Test0026_3(t *testing.T) {
 	needsBrowser(t)
 	app := pebbles(t)
 	mustDo(t, os.WriteFile(filepath.Join(app, "marketing", "journey", "journey.json"), []byte(flatJourney), 0o644))
-	out, code := runScript(t, app, "journey-check.sh", "JOURNEY_SIZES=1440x900")
+	out, code := runJourney(t, app, nil, "check", "-sizes", "1440x900")
 	sees(t, out, code, 0, "3 screens, ", "0 faults")
 }
 

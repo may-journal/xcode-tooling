@@ -17,7 +17,7 @@ func Test0027_1(t *testing.T) {
 			app := pebbles(t)
 			changesConfig(t, app, test.swaps...)
 			writesText(t, app, "docs/journey/list.md", "made by hand")
-			out, code := runScript(t, app, "journey.sh")
+			out, code := runJourney(t, app, nil, "build")
 			sees(t, out, code, 78, test.want)
 			holds(t, "the page", readsText(t, app, "docs/journey/list.md"), "made by hand")
 		})
@@ -34,14 +34,14 @@ func Test0027_2(t *testing.T) {
 func Test0027_3(t *testing.T) {
 	t.Parallel()
 	app := pebbles(t)
-	out, code := runScript(t, app, "journey.sh")
+	out, code := runJourney(t, app, nil, "build")
 	sees(t, out, code, 0)
 	before := readsText(t, app, "docs/journey/list.md")
 	for name, path := range map[string]string{
 		"a whole path":     filepath.Join(app, "marketing", "journey", "journey.json"),
 		"a path with dots": "./marketing/../marketing/journey/journey.json",
 	} {
-		out, code := runScript(t, app, "journey.sh", "JOURNEY_CONFIG="+path)
+		out, code := runJourney(t, app, nil, "build", "-config", path)
 		sees(t, out, code, 0)
 		if after := readsText(t, app, "docs/journey/list.md"); after != before {
 			t.Errorf("%s changed the page to\n%s", name, after)
@@ -54,7 +54,7 @@ func Test0027_4(t *testing.T) {
 	app := pebbles(t)
 	for name, folder := range map[string]string{"no folder": "/no/such/folder", "no device in it": t.TempDir()} {
 		t.Run(name, func(t *testing.T) {
-			out, code := runScript(t, app, "journey.sh", "JOURNEY_CAPTURES="+folder)
+			out, code := runJourney(t, app, nil, "build", "-captures", folder)
 			sees(t, out, code, 1, "no captures of phone or computer in "+folder)
 		})
 	}
@@ -63,14 +63,14 @@ func Test0027_4(t *testing.T) {
 func Test0027_5(t *testing.T) {
 	t.Parallel()
 	app := pebbles(t)
-	for tool, test := range map[string]struct{ says, want string }{
-		"go":   {"echo go1.20.3", "needs Go 1.26 or later, and this is go1.20.3"},
-		"node": {"exit 1", "needs Node 22.18 or later"},
+	for name, test := range map[string]struct{ says, want string }{
+		"an old Node": {"echo v20.1.0", "needs Node 22.18 or later, and this is v20.1.0"},
+		"no Node":     {"exit 127", "needs Node 22.18 or later, and this is not there"},
 	} {
-		t.Run("0027.5.1 "+tool, func(t *testing.T) {
+		t.Run("0027.5.1 "+name, func(t *testing.T) {
 			old := t.TempDir()
-			mustDo(t, os.WriteFile(filepath.Join(old, tool), []byte("#!/bin/sh\n"+test.says+"\n"), 0o755))
-			out, code := runScript(t, app, "journey.sh", "PATH="+old+":"+os.Getenv("PATH"))
+			mustDo(t, os.WriteFile(filepath.Join(old, "node"), []byte("#!/bin/sh\n"+test.says+"\n"), 0o755))
+			out, code := runJourney(t, app, []string{"PATH=" + old + ":" + os.Getenv("PATH")}, "build")
 			sees(t, out, code, 69, test.want)
 		})
 	}
@@ -87,8 +87,8 @@ func Test0027_6(t *testing.T) {
 			t.Parallel()
 			site, temporary := t.TempDir(), t.TempDir()
 			writesText(t, site, "index.html", neverAnswers)
-			check := exec.Command("node", "../internal/site/check/main.ts", site)
-			check.Env = append(os.Environ(), "TMPDIR="+temporary, "JOURNEY_LIMIT=6000")
+			check := exec.Command("node", "../internal/site/check/main.ts", "--sizes", "390x844", "--limit", "6000", site)
+			check.Env = append(os.Environ(), "TMPDIR="+temporary)
 			mustDo(t, check.Start())
 			if stop != nil {
 				time.Sleep(3 * time.Second)

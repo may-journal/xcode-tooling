@@ -43,7 +43,7 @@ func New(c *config.Config) (*Set, error) {
 	s := &Set{
 		config: c,
 		tree:   journey.Grow(journey.OnDevice(c, c.Devices[0])),
-		made:   fmt.Sprintf("<!-- Written by journey.sh from %s. Edit that file. -->", c.Path),
+		made:   fmt.Sprintf("<!-- Written by journey from %s. Edit that file. -->", c.Path),
 		ready:  map[string][]byte{},
 	}
 	for _, node := range s.tree.Nodes {

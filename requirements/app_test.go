@@ -1,5 +1,5 @@
 // Package requirements proves docs/requirements the way Xcode Cloud meets them.
-// Each test runs this repo's scripts with sh from a temporary app checkout's root.
+// Each test runs this repo's scripts with sh, or its compiled command, from a temporary app checkout's root.
 package requirements
 
 import (

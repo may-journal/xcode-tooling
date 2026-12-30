@@ -2,6 +2,7 @@
 package picture
 
 import (
+	"context"
 	"fmt"
 	"image"
 	_ "image/jpeg" // reads the size of a saved picture
@@ -30,7 +31,7 @@ func Measure(path string) (Size, error) {
 }
 
 // Shrink saves a JPG of that quality, no wider than width or than it was.
-func Shrink(from, to string, width, quality int) error {
+func Shrink(ctx context.Context, from, to string, width, quality int) error {
 	size, err := Measure(from)
 	if err != nil {
 		return err
@@ -38,12 +39,12 @@ func Shrink(from, to string, width, quality int) error {
 	if err := os.MkdirAll(filepath.Dir(to), 0o755); err != nil {
 		return err
 	}
-	return sips(from, to, "-s", "format", "jpeg", "-s", "formatOptions", strconv.Itoa(quality),
+	return sips(ctx, from, to, "-s", "format", "jpeg", "-s", "formatOptions", strconv.Itoa(quality),
 		"--resampleWidth", strconv.Itoa(min(width, size.Width)))
 }
 
 // Save keeps a capture as a JPG no wider than width, after a cut to the window it was taken in, if any.
-func Save(capture, to string, width int, crop []int) error {
+func Save(ctx context.Context, capture, to string, width int, crop []int) error {
 	if crop != nil {
 		folder, err := os.MkdirTemp("", "journey-")
 		if err != nil {
@@ -53,16 +54,16 @@ func Save(capture, to string, width int, crop []int) error {
 		cut := filepath.Join(folder, "cut.png")
 		// The window fills the top left corner, but sips takes an offset of 0 0 for the middle.
 		// One pixel to the right is the nearest it can cut, which loses the window's left edge.
-		if err := sips(capture, cut, "--cropToHeightWidth", strconv.Itoa(crop[1]), strconv.Itoa(crop[0]), "--cropOffset", "0", "1"); err != nil {
+		if err := sips(ctx, capture, cut, "--cropToHeightWidth", strconv.Itoa(crop[1]), strconv.Itoa(crop[0]), "--cropOffset", "0", "1"); err != nil {
 			return err
 		}
 		capture = cut
 	}
-	return Shrink(capture, to, width, 70)
+	return Shrink(ctx, capture, to, width, 70)
 }
 
-func sips(from, to string, options ...string) error {
-	out, err := exec.Command("sips", append(options, from, "--out", to)...).CombinedOutput()
+func sips(ctx context.Context, from, to string, options ...string) error {
+	out, err := exec.CommandContext(ctx, "sips", append(options, from, "--out", to)...).CombinedOutput()
 	if err != nil {
 		return fmt.Errorf("sips could not save %s: %w: %s", from, err, out)
 	}

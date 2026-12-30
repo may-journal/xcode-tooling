@@ -1,6 +1,7 @@
 package site
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -31,7 +32,7 @@ type folder struct {
 
 // openFolder reads what an earlier build left in the folder.
 func openFolder(c *config.Config, root string) *folder {
-	f := &folder{root: root, head: fmt.Sprintf("Written by journey.sh from %s. Edit that file.", c.Path)}
+	f := &folder{root: root, head: fmt.Sprintf("Written by journey from %s. Edit that file.", c.Path)}
 	// With no list, no earlier build was here.
 	body, _ := os.ReadFile(filepath.Join(root, list))
 	lines := strings.Split(strings.TrimSpace(string(body)), "\n")
@@ -63,13 +64,13 @@ func (f *folder) clash(places []place, files map[string][]byte) error {
 }
 
 // fill puts the map in the folder. The pictures are all made somewhere else first, so one that fails changes nothing.
-func (f *folder) fill(c *config.Config, places []place, files map[string][]byte) error {
+func (f *folder) fill(ctx context.Context, c *config.Config, places []place, files map[string][]byte) error {
 	work, err := os.MkdirTemp("", "journey-")
 	if err != nil {
 		return err
 	}
 	defer os.RemoveAll(work)
-	if err := each(places, func(one place) error { return one.save(c, work) }); err != nil {
+	if err := each(places, func(one place) error { return one.save(ctx, c, work) }); err != nil {
 		return err
 	}
 	// The list goes first, so the next build knows the pictures as its own whatever happens to this one.
@@ -94,12 +95,12 @@ func each[T any](items []T, do func(T) error) error {
 }
 
 // save makes one picture of the map: the app's own as it is, or a small one.
-func (p place) save(c *config.Config, root string) error {
+func (p place) save(ctx context.Context, c *config.Config, root string) error {
 	from, to := c.Picture(p.device, p.screen), filepath.Join(root, p.path)
 	if p.scale == "large" {
 		return copyFile(from, to)
 	}
-	return picture.Shrink(from, to, widths[p.frame].small, 82)
+	return picture.Shrink(ctx, from, to, widths[p.frame].small, 82)
 }
 
 func (f *folder) listed(places []place) string {

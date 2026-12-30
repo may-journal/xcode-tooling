@@ -3,6 +3,7 @@ package site
 
 import (
 	"bytes"
+	"context"
 	"embed"
 	"encoding/base64"
 	"fmt"
@@ -15,7 +16,7 @@ import (
 	"github.com/may-journal/xcode-tooling/internal/picture"
 )
 
-//go:embed page
+//go:embed page check
 var sources embed.FS
 
 var templates = template.Must(template.ParseFS(sources, "page/templates/*.tmpl"))
@@ -33,8 +34,8 @@ var widths = map[string]struct{ small, light int }{
 type Built struct{ Screens, Devices int }
 
 // Build writes the map into the folder out: its page, its style, its code and its pictures.
-func Build(c *config.Config, out string) (Built, error) {
-	shown, err := newPage(c, false)
+func Build(ctx context.Context, c *config.Config, out string) (Built, error) {
+	shown, err := newPage(ctx, c, false)
 	if err != nil {
 		return Built{}, err
 	}
@@ -47,16 +48,16 @@ func Build(c *config.Config, out string) (Built, error) {
 	if err := folder.clash(places, files); err != nil {
 		return Built{}, err
 	}
-	return Built{Screens: len(places) / 2, Devices: len(shown.Devices)}, folder.fill(c, places, files)
+	return Built{Screens: len(places) / 2, Devices: len(shown.Devices)}, folder.fill(ctx, c, places, files)
 }
 
 // OneFile writes the whole map as one page, with a light copy of each picture inside it.
-func OneFile(c *config.Config, path string) error {
-	shown, err := newPage(c, true)
+func OneFile(ctx context.Context, c *config.Config, path string) error {
+	shown, err := newPage(ctx, c, true)
 	if err != nil {
 		return err
 	}
-	if shown.Pictures, err = lightPictures(c, shown.Devices); err != nil {
+	if shown.Pictures, err = lightPictures(ctx, c, shown.Devices); err != nil {
 		return err
 	}
 	body, err := render(shown)
@@ -69,7 +70,7 @@ func OneFile(c *config.Config, path string) error {
 	return os.WriteFile(path, body, 0o644)
 }
 
-func newPage(c *config.Config, whole bool) (*page, error) {
+func newPage(ctx context.Context, c *config.Config, whole bool) (*page, error) {
 	devices, err := newDevices(c, whole)
 	if err != nil {
 		return nil, err
@@ -87,7 +88,7 @@ func newPage(c *config.Config, whole bool) (*page, error) {
 	if shown.Style, err = newStyle(c, devices); err != nil {
 		return nil, err
 	}
-	shown.Script, err = newScript()
+	shown.Script, err = newScript(ctx)
 	return shown, err
 }
 
@@ -132,7 +133,7 @@ func placesOf(devices []*device) []place {
 }
 
 // lightPictures is a light copy of each picture, with the address that holds it.
-func lightPictures(c *config.Config, devices []*device) ([]shared, error) {
+func lightPictures(ctx context.Context, c *config.Config, devices []*device) ([]shared, error) {
 	folder, err := os.MkdirTemp("", "journey-")
 	if err != nil {
 		return nil, err
@@ -143,7 +144,7 @@ func lightPictures(c *config.Config, devices []*device) ([]shared, error) {
 		if one.scale == "small" {
 			continue
 		}
-		light, err := one.lighter(c, filepath.Join(folder, "light.jpg"))
+		light, err := one.lighter(ctx, c, filepath.Join(folder, "light.jpg"))
 		if err != nil {
 			return nil, err
 		}
@@ -152,9 +153,9 @@ func lightPictures(c *config.Config, devices []*device) ([]shared, error) {
 	return all, nil
 }
 
-func (p place) lighter(c *config.Config, light string) (shared, error) {
+func (p place) lighter(ctx context.Context, c *config.Config, light string) (shared, error) {
 	one := shared{Address: p.device + "/" + p.screen}
-	if err := picture.Shrink(c.Picture(p.device, p.screen), light, widths[p.frame].light, 40); err != nil {
+	if err := picture.Shrink(ctx, c.Picture(p.device, p.screen), light, widths[p.frame].light, 40); err != nil {
 		return one, err
 	}
 	size, err := picture.Measure(light)

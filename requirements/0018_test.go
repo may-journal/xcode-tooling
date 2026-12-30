@@ -71,7 +71,7 @@ func holdsEveryStyle(t *testing.T, style string) {
 func Test0018_1(t *testing.T) {
 	t.Parallel()
 	app := pebbles(t)
-	out, code := runScript(t, app, "journey.sh")
+	out, code := runJourney(t, app, nil, "build")
 	sees(t, out, code, 0, "8 pages")
 	list := readsText(t, app, "docs/journey/list.md")
 	holds(t, "the list's page", list, "Tap a note", `href="note.md"`, "Tap the gear", `href="settings.md"`)
@@ -88,7 +88,7 @@ func Test0018_2(t *testing.T) {
 			t.Run(name, func(t *testing.T) { standsWhere(t, test.screens, test.want) })
 		}
 		app := pebbles(t)
-		out, code := runScript(t, app, "journey.sh")
+		out, code := runJourney(t, app, nil, "build")
 		sees(t, out, code, 0, "14 screens on 2 devices")
 		page := readsText(t, app, "out/map/index.html")
 		holds(t, "the page", page, "<title>The Pebbles journey</title>")
@@ -105,7 +105,7 @@ func Test0018_2(t *testing.T) {
 	t.Run("0018.2.2 one file", func(t *testing.T) {
 		t.Parallel()
 		app := pebbles(t)
-		out, code := runScript(t, app, "journey.sh", "JOURNEY_PAGE=out/journey.html")
+		out, code := runJourney(t, app, nil, "build", "-page", "out/journey.html")
 		sees(t, out, code, 0)
 		page := readsText(t, app, "out/journey.html")
 		holds(t, "the one file", page, "data:image/jpeg;base64,", "Tap a note", "#b4532a")
@@ -122,11 +122,11 @@ func Test0018_3(t *testing.T) {
 	t.Run("0018.3.1 a way to nowhere", func(t *testing.T) {
 		t.Parallel()
 		app := pebbles(t)
-		out, code := runScript(t, app, "journey.sh")
+		out, code := runJourney(t, app, nil, "build")
 		sees(t, out, code, 0)
 		before := readsText(t, app, "docs/journey/folders.md")
 		changesConfig(t, app, `"list": "Tap a folder"`, `"attic": "Tap a folder"`)
-		out, code = runScript(t, app, "journey.sh")
+		out, code = runJourney(t, app, nil, "build")
 		sees(t, out, code, 78, "a screen leads to attic, which does not exist")
 		if after := readsText(t, app, "docs/journey/folders.md"); after != before {
 			t.Errorf("a refused run changed a page:\n%s", after)
@@ -149,7 +149,7 @@ func Test0018_3(t *testing.T) {
 			`"share": "Tap the arrow" }`, `"loft": "Tap up" }`,
 			`"says": "Three papers, and a note to try them on."`, `"says": ""`,
 			"\"from\": \"settings\",\n      \"tap\": \"Tap Show Me Around\"", `"from": "settings"`)
-		out, code := runScript(t, app, "journey.sh")
+		out, code := runJourney(t, app, nil, "build")
 		sees(t, out, code, 78,
 			"the config lacks app", "map lacks headline", "the frame watch, which is none of phone",
 			"computer has a width that is not a whole number over 0", "no requirement is numbered 0101.99",
@@ -167,7 +167,7 @@ func Test0018_4(t *testing.T) {
 		writesText(t, app, "site/img/blog/2026/beach.jpg", "a picture")
 		// The second build is the one that clears away pictures the first one saved.
 		for range 2 {
-			out, code := runScript(t, app, "journey.sh", "JOURNEY_SITE=site")
+			out, code := runJourney(t, app, nil, "build", "-site", "site")
 			sees(t, out, code, 0)
 		}
 		holds(t, "the site's own picture", readsText(t, app, "site/img/blog/2026/beach.jpg"), "a picture")
@@ -182,7 +182,7 @@ func Test0018_4(t *testing.T) {
 				t.Parallel()
 				app := pebbles(t)
 				writesText(t, app, "site/"+own, "made by hand")
-				out, code := runScript(t, app, "journey.sh", "JOURNEY_SITE=site")
+				out, code := runJourney(t, app, nil, "build", "-site", "site")
 				sees(t, out, code, 1, "site already has its own", own)
 				holds(t, own, readsText(t, app, "site/"+own), "made by hand")
 			})
@@ -196,11 +196,11 @@ func Test0018_6(t *testing.T) {
 	drawn := readsText(t, app, "marketing/journey/paper.jpg")
 	// The start of a picture tells its size, so the build only finds out when it reads the rest.
 	writesText(t, app, "marketing/journey/paper.jpg", drawn[:700])
-	if out, code := runScript(t, app, "journey.sh"); code == 0 {
+	if out, code := runJourney(t, app, nil, "build"); code == 0 {
 		t.Fatalf("a broken picture built a map:\n%s", out)
 	}
 	writesText(t, app, "marketing/journey/paper.jpg", drawn)
-	out, code := runScript(t, app, "journey.sh")
+	out, code := runJourney(t, app, nil, "build")
 	sees(t, out, code, 0, "14 screens on 2 devices")
 }
 
@@ -216,21 +216,19 @@ func Test0018_5(t *testing.T) {
 		if len(found) == 0 {
 			t.Skip("the check needs Playwright's Chromium, which this machine lacks")
 		}
-		out, code := runScript(t, app, "journey-check.sh")
+		out, code := runJourney(t, app, nil, "check")
 		sees(t, out, code, 0, "1440x900: 18 screens", "1024x768: 18 screens", "768x1024: 18 screens", "390x844: 18 screens", "320x640: 18 screens", "0 faults")
 	})
 	t.Run("0018.5.2 no browser", func(t *testing.T) {
 		t.Parallel()
-		kept, code := runTool(t, ".", nil, "go", "env", "GOCACHE")
-		sees(t, kept, code, 0)
-		out, code := runScript(t, pebbles(t), "journey-check.sh", "HOME="+t.TempDir(), "GOCACHE="+strings.TrimSpace(kept))
+		out, code := runJourney(t, pebbles(t), []string{"HOME=" + t.TempDir()}, "check")
 		sees(t, out, code, 69, "playwright install chromium")
 	})
 	t.Run("0018.5.3 an old Node", func(t *testing.T) {
 		t.Parallel()
 		old := t.TempDir()
 		mustDo(t, os.WriteFile(filepath.Join(old, "node"), []byte("#!/bin/sh\nexit 1\n"), 0o755))
-		out, code := runScript(t, pebbles(t), "journey-check.sh", "PATH="+old+":"+os.Getenv("PATH"))
+		out, code := runJourney(t, pebbles(t), []string{"PATH=" + old + ":" + os.Getenv("PATH")}, "check")
 		sees(t, out, code, 69, "needs Node 22.18 or later")
 	})
 }

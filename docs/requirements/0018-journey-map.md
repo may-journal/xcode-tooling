@@ -16,12 +16,12 @@ screens the app has
 
 1. Writes a page for each screen
    1. GIVEN Owner has an app whose config names what to tap on each screen
-      1. WHEN the app runs `journey.sh` for its pages
+      1. WHEN the app runs `journey build` for its pages
          1. THEN a screen's page has every way on from it
          2. THEN that page links the requirement its screen shows
 2. Builds a map any site can serve
    1. GIVEN Owner has an app on two devices
-      1. WHEN the app runs `journey.sh` for its map
+      1. WHEN the app runs `journey build` for its map
          1. THEN each device shows its screens in its own words
          2. THEN every address is relative
          3. THEN each screen opens without script
@@ -43,7 +43,7 @@ screens the app has
          1. THEN the run stops naming it
 5. Opens every screen before a reader does
    1. GIVEN Owner has an app whose map is ready
-      1. WHEN Owner runs `journey-check.sh`
+      1. WHEN Owner runs `journey check`
          1. THEN it opens every screen at each window size
       2. WHEN the Mac has no browser for it
          1. THEN the run stops naming what to install
@@ -51,5 +51,5 @@ screens the app has
          1. THEN that run names the Node it needs
 6. Builds a whole map after one that stopped
    1. GIVEN Owner has an app whose build stopped partway
-      1. WHEN the app runs `journey.sh` again
+      1. WHEN the app runs `journey build` again
          1. THEN the map is whole

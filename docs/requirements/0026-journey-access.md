@@ -32,7 +32,7 @@ ways readers have
          1. THEN the title of that part is in sight
 3. Opens a map of any shape
    1. GIVEN Owner has an app whose first screen leads to every other one
-      1. WHEN Owner runs `journey-check.sh`
+      1. WHEN Owner runs `journey check`
          1. THEN it finds no fault
 4. Fits a small window
    1. GIVEN Owner has a map in a window 320 pixels wide

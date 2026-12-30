@@ -211,7 +211,8 @@ export function findChromium(): string | undefined {
     .at(-1);
 }
 
-export async function start(chromium: string): Promise<Browser> {
+/** Starts Chromium, and ends it again when it never answers or when stopped fails first. */
+export async function start(chromium: string, stopped: Promise<never>): Promise<Browser> {
   const profile = mkdtempSync(join(tmpdir(), 'journey-'));
   const flags = [
     '--headless',
@@ -228,8 +229,9 @@ export async function start(chromium: string): Promise<Browser> {
     rmSync(profile, { recursive: true, force: true, maxRetries: 5 });
   };
   try {
-    const socket = new WebSocket(await listening(run));
-    await new Promise((done) => socket.addEventListener('open', done, { once: true }));
+    const socket = new WebSocket(await Promise.race([listening(run), stopped]));
+    const open = new Promise((done) => socket.addEventListener('open', done, { once: true }));
+    await Promise.race([open, stopped]);
     return new Browser(socket, end);
   } catch (error) {
     await end();

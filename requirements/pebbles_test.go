@@ -16,11 +16,7 @@ import (
 var drawnPebbles = sync.OnceValues(func() (string, error) {
 	app := os.Getenv("PEBBLES")
 	if app == "" {
-		made, err := os.MkdirTemp("", "pebbles-")
-		if err != nil {
-			return "", err
-		}
-		app = made
+		app = filepath.Join(workshop, "pebbles")
 	}
 	if err := os.CopyFS(app, os.DirFS(filepath.Join("testdata", "pebbles"))); err != nil {
 		return "", err

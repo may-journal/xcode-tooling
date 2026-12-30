@@ -120,7 +120,7 @@ func Load(path string) (*Config, []string, error) {
 	path = fromRoot(path)
 	file, err := os.Open(path)
 	if err != nil {
-		return nil, nil, fmt.Errorf("%w at %s; name it in JOURNEY_CONFIG", ErrNoFile, path)
+		return nil, nil, fmt.Errorf("%w at %s; name it with -config", ErrNoFile, path)
 	}
 	defer file.Close()
 	told, err := parse(file)

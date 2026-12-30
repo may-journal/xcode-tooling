@@ -2,6 +2,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
+import { parseArgs } from 'node:util';
 import { NAMES } from '../page/scripts/names.ts';
 import type { Names } from '../page/scripts/names.ts';
 import { findChromium, start } from './browser.ts';
@@ -13,19 +14,25 @@ import { checkPlain } from './plain.ts';
 import { readFound, readTexts } from './reads.ts';
 import { serve } from './server.ts';
 
-/** The window sizes, or the ones JOURNEY_SIZES names, such as "390x844 320x640". */
-const SIZES = (process.env.JOURNEY_SIZES || '1440x900 1024x768 768x1024 390x844 320x640')
-  .split(' ')
-  .map((size): Size => {
-    const [width, height] = size.split('x').map(Number);
-    if (!width || !height) throw new Error(`JOURNEY_SIZES has ${size}, which is no size`);
-    return [width, height];
-  });
+/** What cmd/journey asks for. Its flags say what each one is. */
+const { values: asked, positionals } = parseArgs({
+  allowPositionals: true,
+  options: {
+    limit: { type: 'string', default: '' },
+    shoot: { type: 'string', default: '' },
+    shots: { type: 'string', default: '' },
+    sizes: { type: 'string', default: '' },
+  },
+});
+const SIZES = asked.sizes.split(' ').map((size): Size => {
+  const [width = 0, height = 0] = size.split('x').map(Number);
+  return [width, height];
+});
 /** The longest fade on the page, in milliseconds. */
 const FADE = 1000;
 const NARROW: Size = [390, 844];
-/** The run ends after this many milliseconds, twenty minutes unless JOURNEY_LIMIT says less. */
-const LIMIT = Number(process.env.JOURNEY_LIMIT ?? 1_200_000);
+/** The run ends after this many milliseconds. */
+const LIMIT = Number(asked.limit);
 /** The exit code for a tool that is not there. */
 const UNAVAILABLE = 69;
 
@@ -78,12 +85,12 @@ async function tryPaths(browser: Browser, address: string, size: Size): Promise<
   return faults;
 }
 
-/** Takes a picture of each device's map, and of each address JOURNEY_SHOOT names, when JOURNEY_SHOTS names a folder. */
+/** Takes a picture of each device's map, and of each address to shoot, when there is a folder for them. */
 async function shoot(tab: Tab, [width]: Size): Promise<void> {
-  const folder = process.env.JOURNEY_SHOTS;
+  const folder = asked.shots;
   if (!folder) return;
   mkdirSync(folder, { recursive: true });
-  const named = (process.env.JOURNEY_SHOOT ?? '').split(' ').filter((address) => address !== '');
+  const named = asked.shoot.split(' ').filter((address) => address !== '');
   for (const address of [...(await tab.run(devicesIn, NAMES, readTexts)), ...named]) {
     await tab.run(show, { address, part: NAMES.part }, String);
     writeFileSync(
@@ -134,16 +141,17 @@ async function main(folder: string | undefined): Promise<number> {
     return UNAVAILABLE;
   }
   const site = await serve(resolve(folder));
-  const browser = await start(chromium);
+  const stopped = cutShort();
+  const browser = await start(chromium, stopped);
   try {
-    return (await Promise.race([check(browser, site.address), cutShort()])) > 0 ? 1 : 0;
+    return (await Promise.race([check(browser, site.address), stopped])) > 0 ? 1 : 0;
   } finally {
     await browser.close();
     site.close();
   }
 }
 
-/** Fails when the time is up or someone stops the run, so that the browser still ends. */
+/** Fails when the time is up or someone stops the run, from before the browser starts, so that it always ends. */
 function cutShort(): Promise<never> {
   return new Promise((_, fails) => {
     setTimeout(() => fails(new Error('the map stopped answering')), LIMIT).unref();
@@ -152,7 +160,7 @@ function cutShort(): Promise<never> {
   });
 }
 
-main(process.argv[2]).then(
+main(positionals[0]).then(
   (code) => process.exit(code),
   (error: unknown) => {
     console.error(`journey-check: ${error instanceof Error ? error.message : String(error)}`);

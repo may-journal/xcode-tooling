@@ -52,7 +52,7 @@ flowchart TB
     owner --> icon
     checks[(10 A commit runs the web checks<br/>Req 0019, 0020, 0021, 0022, 0023, 0024, 0025)]:::system
     owner --> checks
-    journey(11 Build a map of the app's screens<br/>Req 0018, 0026, 0027):::action
+    journey(11 Build a map of the app's screens<br/>Req 0018, 0026, 0027, 0028):::action
     owner --> journey
 
     classDef persona fill:#eef2ff,stroke:#6366f1,color:#312e81,stroke-width:2px
@@ -75,4 +75,4 @@ Numbers match the callout table. Components: [03-components.md](03-components.md
 | 8   | `line-coverage.sh` prints the coverage table from a result bundle the app's tests wrote. | Action | One coverage report for every app, per [0015](../requirements/0015-line-coverage.md). |
 | 9   | `icon.sh` rewrites the icon bundle's `icon.json` from its numbered layers. | Action | One icon script for every app, per [0016](../requirements/0016-icon-build.md). |
 | 10  | A commit fails with each line of a web page or script that breaks a rule. | System | Nobody reviews what a check can find, per [0019](../requirements/0019-local-checks.md), [0020](../requirements/0020-html-reader.md), [0021](../requirements/0021-html-page.md), [0022](../requirements/0022-html-elements.md), [0023](../requirements/0023-css-structure.md), [0024](../requirements/0024-css-values.md) and [0025](../requirements/0025-script-languages.md). |
-| 11  | `journey.sh` writes a page for each screen and a map of them all, from the app's pictures and words. | Action | One map design for every app, per [0018](../requirements/0018-journey-map.md), [0026](../requirements/0026-journey-access.md) and [0027](../requirements/0027-journey-safety.md). |
+| 11  | `journey build` writes a page for each screen and a map of them all, from the app's pictures and words. | Action | One map design for every app, per [0018](../requirements/0018-journey-map.md), [0026](../requirements/0026-journey-access.md), [0027](../requirements/0027-journey-safety.md) and [0028](../requirements/0028-journey-command.md). |
