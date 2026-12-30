@@ -402,6 +402,16 @@ h1:focus-visible {
   text-align: center;
 }
 
+/* The paragraph under a title */
+.hero p,
+.part header p,
+.words p {
+  color: var(--quiet);
+  font-size: 21px;
+  line-height: 1.38;
+  letter-spacing: -0.012em;
+}
+
 /* The opening */
 #map {
   position: relative;
@@ -427,10 +437,6 @@ h1:focus-visible {
 .hero p {
   max-width: 21em;
   margin-top: 52px;
-  color: var(--quiet);
-  font-size: 21px;
-  line-height: 1.38;
-  letter-spacing: -0.012em;
 }
 .hero p + p {
   margin-top: 14px;
@@ -454,10 +460,6 @@ h1:focus-visible {
 .part header p {
   max-width: 32em;
   margin-top: 14px;
-  color: var(--quiet);
-  font-size: 21px;
-  line-height: 1.38;
-  letter-spacing: -0.012em;
 }
 .tree {
   position: relative;
@@ -722,10 +724,6 @@ h1:focus-visible {
 .words p {
   max-width: 30em;
   margin-top: 16px;
-  color: var(--quiet);
-  font-size: 21px;
-  line-height: 1.38;
-  letter-spacing: -0.012em;
 }
 .words .requirement {
   margin-top: 10px;
