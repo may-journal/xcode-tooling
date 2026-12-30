@@ -7,7 +7,7 @@
 # Outputs: a Markdown page for each screen, and the map as a folder of static files, both where the config says.
 #          JOURNEY_SITE names another folder for the map, and JOURNEY_PAGE a file to hold all of it as one page.
 
-# It exits 66 without the config, 78 when the config lacks a key, and 1 on a way to nowhere, which it names.
+# It exits 66 without the config, and 78 after naming every fault in it, such as a way to nowhere.
 # It needs the python3 that Xcode's command line tools install; macOS alone has only a stub.
 set -eu
 

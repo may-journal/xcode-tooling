@@ -13,18 +13,18 @@ import re
 import shutil
 import tempfile
 
-from shared import journey, read, sips, size, spoken, stop, tree, with_missing, write
+from shared import journey, on_device, read, sips, size, spoken, stop, tree, with_missing, write
 
 PAGE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "page")
 # How wide a picture is for each kind of frame: twice its width on the map, then in the one page.
 WIDTHS = {"phone": (420, 640), "fold-closed": (460, 640), "fold-open": (640, 900), "tablet": (480, 900), "window": (720, 900)}
 
 
-def save(path, folder, name, width):
+def save(path, out, device, name, width):
     """A screen's picture as it is, and a small one in its own proportions."""
-    large, small = (os.path.join(folder, kept, f"{name}.jpg") for kept in ("large", "small"))
-    for out in (large, small):
-        os.makedirs(os.path.dirname(out), exist_ok=True)
+    large, small = places(out, device, name)
+    for place in (large, small):
+        os.makedirs(os.path.dirname(place), exist_ok=True)
     shrink(path, small, width, 82)
     shutil.copyfile(path, large)
     return {large, small}
@@ -51,7 +51,7 @@ def sections(found, device, branches):
     return made
 
 
-def variant(found, device, images):
+def variant(found, device, out):
     """One device: its tree, its words and its pictures, and every picture it saved."""
     about = found["devices"][device]
     screens, outside = with_missing(found, device)
@@ -62,7 +62,7 @@ def variant(found, device, images):
         node |= {"ways": list(screen["leads"].items()), "children": children.get(name, []), "picture": "missing" not in screen}
         if node["picture"]:
             path = found.picture(device, name)
-            saved |= save(path, os.path.join(images, device), name, WIDTHS[about["frame"]][0])
+            saved |= save(path, out, device, name, WIDTHS[about["frame"]][0])
             # A window of its own size, such as one of settings, keeps it.
             if size(path) != usual:
                 node["size"] = size(path)
@@ -82,13 +82,18 @@ def variant(found, device, images):
     return made, saved
 
 
+def places(out, device, name):
+    """Where a screen's large and small pictures go."""
+    return [os.path.join(out, "img", device, scale, f"{name}.jpg") for scale in ("large", "small")]
+
+
 def kept(out, head):
     """Every picture an earlier run saved in the folder. A file there that no run of this script made ends this one."""
     data = os.path.join(out, "data.js")
     if os.path.exists(data) and read(data).startswith(head):
         (before,) = json.loads(read(data)[len(head) :].replace("const MAPS = ", "", 1).strip().strip(";"))
         named = [(device, name) for device, made in before["variants"].items() for name, node in made["nodes"].items() if node["picture"]]
-        return {os.path.join(out, "img", device, size_name, f"{name}.jpg") for device, name in named for size_name in ("large", "small")}
+        return {place for device, name in named for place in places(out, device, name)}
     for name in ("index.html", "journey.css", "journey.js", "data.js"):
         if os.path.exists(os.path.join(out, name)):
             stop(f"{out} already has its own {name}; name an empty folder")
@@ -144,10 +149,14 @@ def main():
     out = os.environ.get("JOURNEY_SITE") or found.path("site", ".build/journey")
     data, head = os.path.join(out, "data.js"), f"// Written by journey.sh from {found.config}. Edit that file."
     before = kept(out, head)
+    # A site's own picture may stand where one of these would go.
+    asked = {place for device in found["devices"] for name in on_device(found, device) for place in places(out, device, name)}
+    if own := sorted(place for place in asked - before if os.path.exists(place)):
+        stop(f"{out} already has its own {', '.join(own)}; name an empty folder")
     os.makedirs(out, exist_ok=True)
-    images, variants, saved = os.path.join(out, "img"), {}, set()
+    variants, saved = {}, set()
     for device in found["devices"]:
-        variants[device], pictures = variant(found, device, images)
+        variants[device], pictures = variant(found, device, out)
         saved |= pictures
     # A screen that has left the journey takes its pictures with it.
     for old in before - saved:

@@ -163,24 +163,49 @@ func Test0018_2(t *testing.T) {
 	})
 }
 
+// changesConfig swaps each old text in the sample's config for the new one after it.
+func changesConfig(t *testing.T, app string, swaps ...string) {
+	t.Helper()
+	path := filepath.Join(app, "marketing", "journey", "journey.json")
+	mustDo(t, os.WriteFile(path, []byte(strings.NewReplacer(swaps...).Replace(pebblesConfig)), 0o644))
+}
+
 func Test0018_3(t *testing.T) {
 	t.Parallel()
-	app := pebbles(t)
-	out, code := runScript(t, app, "journey.sh")
-	sees(t, out, code, 0)
-	before := readsText(t, app, "docs", "journey", "note.md")
-	config := filepath.Join(app, "marketing", "journey", "journey.json")
-	lost := strings.Replace(pebblesConfig, `"list": "Go back"`, `"attic": "Go back"`, 1)
-	mustDo(t, os.WriteFile(config, []byte(lost), 0o644))
-	out, code = runScript(t, app, "journey.sh")
-	sees(t, out, code, 1, "a screen leads to attic, which does not exist")
-	unnamed := strings.Replace(pebblesConfig, `"0101.2"`, `"0101.9"`, 1)
-	mustDo(t, os.WriteFile(config, []byte(unnamed), 0o644))
-	out, code = runScript(t, app, "journey.sh")
-	sees(t, out, code, 1, "no requirement is numbered 0101.9")
-	if after := readsText(t, app, "docs", "journey", "note.md"); after != before {
-		t.Errorf("a refused run changed the note's page:\n%s", after)
-	}
+	t.Run("0018.3.1 a way to nowhere", func(t *testing.T) {
+		t.Parallel()
+		app := pebbles(t)
+		out, code := runScript(t, app, "journey.sh")
+		sees(t, out, code, 0)
+		before := readsText(t, app, "docs", "journey", "note.md")
+		changesConfig(t, app, `"list": "Go back"`, `"attic": "Go back"`)
+		out, code = runScript(t, app, "journey.sh")
+		sees(t, out, code, 78, "a screen leads to attic, which does not exist")
+		if after := readsText(t, app, "docs", "journey", "note.md"); after != before {
+			t.Errorf("a refused run changed the note's page:\n%s", after)
+		}
+	})
+	t.Run("0018.3.2 every fault", func(t *testing.T) {
+		t.Parallel()
+		app := pebbles(t)
+		changesConfig(t, app,
+			`"app": "Pebbles",`, ``,
+			`"headline": "The Pebbles journey.",`, ``,
+			`"frame": "window", "width": 320`, `"frame": "watch", "width": "wide"`,
+			`"requirement": "0101.2"`, `"requirement": "0101.9"`,
+			`"branches": ["settings"]`, `"branches": ["cellar"]`,
+			`"list": "Tap Done"`, `"attic": "Tap Done"`,
+			`, "tap": "Tap Show Me Around"`, ``)
+		out, code := runScript(t, app, "journey.sh")
+		sees(t, out, code, 78,
+			"the config lacks app", "map lacks headline", "the frame watch, which is none of phone",
+			"computer has a width that is not a whole number", "no requirement is numbered 0101.9",
+			"the map part Change. has cellar, which does not exist", "a screen leads to attic, which does not exist",
+			"welcome is from list, but lacks tap")
+		if strings.Contains(out, "Traceback") {
+			t.Errorf("a fault crashed the run:\n%s", out)
+		}
+	})
 }
 
 func Test0018_4(t *testing.T) {
@@ -200,15 +225,23 @@ func Test0018_4(t *testing.T) {
 			t.Errorf("the site lost its own picture: %v", err)
 		}
 	})
-	t.Run("0018.4.2 its home page", func(t *testing.T) {
+	t.Run("0018.4.2 its files where ours would go", func(t *testing.T) {
 		t.Parallel()
-		app := pebbles(t)
-		home := filepath.Join(app, "site", "index.html")
-		mustDo(t, os.MkdirAll(filepath.Dir(home), 0o755))
-		mustDo(t, os.WriteFile(home, []byte("my home page"), 0o644))
-		out, code := runScript(t, app, "journey.sh", "JOURNEY_SITE=site")
-		sees(t, out, code, 1, "site already has its own index.html")
-		holds(t, "the home page", readsText(t, app, "site", "index.html"), "my home page")
+		for name, own := range map[string]string{
+			"a home page":         "index.html",
+			"a picture like ours": "img/phone/large/list.jpg",
+		} {
+			t.Run(name, func(t *testing.T) {
+				t.Parallel()
+				app := pebbles(t)
+				path := filepath.Join(app, "site", own)
+				mustDo(t, os.MkdirAll(filepath.Dir(path), 0o755))
+				mustDo(t, os.WriteFile(path, []byte("made by hand"), 0o644))
+				out, code := runScript(t, app, "journey.sh", "JOURNEY_SITE=site")
+				sees(t, out, code, 1, "site already has its own", own)
+				holds(t, own, readsText(t, app, "site", own), "made by hand")
+			})
+		}
 	})
 }
 

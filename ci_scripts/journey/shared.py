@@ -21,6 +21,7 @@ screens        each screen by name, with its title, says, requirement, the frame
 missing        a screen with no picture yet, and the screen it is from with what to tap, if any
 """
 
+import glob
 import json
 import os
 import re
@@ -38,28 +39,54 @@ LABELS = {
     "where": "Where this is",
 }
 FRAMES = ("phone", "fold-closed", "fold-open", "tablet", "window")
-NEEDS = ("app", "title", "says", "paths", "devices", "parts", "map", "screens")
+# What each kind of thing in the config must hold, and as what.
+KINDS = {str: "text", int: "a whole number", dict: "an object", list: "a list"}
+CONFIG = {"app": str, "title": str, "says": str, "paths": dict, "devices": dict, "parts": list, "map": dict, "screens": dict}
+WORDS = {"title": str, "says": str}
+DEVICE = {"title": str, "frame": str, "width": int}
+SCREEN = {**WORDS, "requirement": str, "leads": dict}
+MAP = {"headline": str, "says": str, "parts": list}
 
 
 class Journey(dict):
-    """The config, and the places it names."""
+    """The config, the places it names, and every fault in it."""
 
     def __init__(self, config):
-        self.config = config
+        self.config, self.faults = config, []
         if not os.path.exists(config):
             stop(f"no config at {config}; name it in JOURNEY_CONFIG", 66)
         try:
-            told = json.loads(read(config))
+            told = self.filled("the config", json.loads(read(config)), CONFIG)
         except json.JSONDecodeError as error:
             stop(f"{config} is not JSON: {error}", 78)
-        if lacks := [key for key in NEEDS if key not in told]:
-            stop(f"{config} lacks {', '.join(lacks)}", 78)
-        super().__init__({"layouts": {}, "missing": {}, **told})
-        for name, about in self["devices"].items():
-            if about.get("frame") not in FRAMES:
-                stop(f"{name} needs a frame: {', '.join(FRAMES)}", 78)
+        told = {"layouts": {}, "missing": {}, "labels": {}, **told}
+        told["devices"] = {name: self.filled(name, about, DEVICE) for name, about in told["devices"].items()}
+        told["layouts"] = {name: self.filled(name, about, WORDS) for name, about in told["layouts"].items()}
+        told["screens"] = {name: self.filled(name, about, SCREEN) for name, about in told["screens"].items()}
+        told["missing"] = {name: self.filled(name, about, {**WORDS, "requirement": str}) for name, about in told["missing"].items()}
+        told["parts"] = self.filled_parts("part", told["parts"], "screens")
+        shown = told["map"] = self.filled("map", told["map"], MAP)
+        shown["parts"] = self.filled_parts("map part", shown["parts"], "branches")
+        for key, kinds in (("ink", {"light": str, "dark": str}), ("outside", WORDS)):
+            if key in shown:
+                shown[key] = self.filled(key, shown[key], kinds)
+        super().__init__(told)
         self.pictures = os.path.dirname(config)
-        self.labels = {**LABELS, **self.get("labels", {})}
+        self.labels = {**LABELS, **self["labels"]}
+
+    def filled(self, name, about, kinds):
+        """One thing in the config, with a blank for each key it lacks, so the rest can still be read."""
+        if not isinstance(about, dict):
+            self.faults.append(f"{name} is not an object")
+            return {key: kind() for key, kind in kinds.items()}
+        blanks = {key: kind for key, kind in kinds.items() if not isinstance(about.get(key), kind)}
+        for key, kind in blanks.items():
+            self.faults.append(f"{name} has a {key} that is not {KINDS[kind]}" if key in about else f"{name} lacks {key}")
+        return {**about, **{key: kind() for key, kind in blanks.items()}}
+
+    def filled_parts(self, name, parts, holds):
+        """Each part of the first page or of the map, by its place."""
+        return [self.filled(f"{name} {place}", part, {**WORDS, holds: list}) for place, part in enumerate(parts, 1)]
 
     def path(self, name, usual):
         """A place in the app, from its root."""
@@ -73,6 +100,12 @@ class Journey(dict):
         """A screen's JPG. The first device's are beside the config, and each other one has a folder."""
         first = device == next(iter(self["devices"]))
         return os.path.join(self.pictures, "" if first else device, f"{name}.jpg")
+
+    def requirement(self, number):
+        """The doc and the name of a requirement such as 0101.2, or nothing when no doc numbers it."""
+        docs = sorted(glob.glob(f"{self.path('requirements', 'docs/requirements')}/{number[:4]}-*.md"))
+        name = docs and re.search(rf"^{re.escape(number[5:])}\. (?!Removed)(.+)$", read(docs[0]), re.MULTILINE)
+        return (docs[0], name[1]) if name else None
 
 
 def read(path):
@@ -94,56 +127,75 @@ def stop(says, code=1):
 
 
 def journey():
-    """The app's journey, from the config JOURNEY_CONFIG names. A way to nowhere ends the run."""
+    """The app's journey, from the config JOURNEY_CONFIG names. Any fault in it ends the run, after all are named."""
     found = Journey(os.environ.get("JOURNEY_CONFIG") or "marketing/journey/journey.json")
-    check(found)
+    faults = found.faults + empty(found)
+    # With no screen or no device there is nothing more to read.
+    if found["screens"] and found["devices"]:
+        faults += lost_ways(found) + lost_names(found)
+        for device in found["devices"]:
+            faults += lost_on(found, device)
+    if faults:
+        # A fault every device shares is said once.
+        stop("\n  ".join([f"{found.config} needs these fixes", *(says for place, says in enumerate(faults) if says not in faults[:place])]), 78)
     return found
 
 
-def lacking(found):
-    """What each screen, missing screen and way on the map does not say, or names wrongly."""
-    screens, says = found["screens"], []
-    for name, screen in screens.items():
-        says += [f"{name} lacks {key}" for key in ("title", "says", "requirement", "leads") if key not in screen]
-    for name, screen in found["missing"].items():
-        says += [f"{name} lacks {key}" for key in ("title", "says", "requirement") if key not in screen]
-        if "from" in screen and "tap" not in screen:
-            says.append(f"{name} is from {screen['from']}, but lacks tap")
-    if says:
-        return says
-    for device in found["devices"]:
-        there = on_device(found, device)
-        for name, screen in there.items():
-            lost = [to for to in screen.get("branches", []) if to not in screen["leads"]]
-            says += [f"{name} branches to {to} on {device}, but does not lead there" for to in lost]
-    return says
+def empty(found):
+    """The lists that must hold something, and hold nothing."""
+    held = {"screens": found["screens"], "devices": found["devices"], "parts": found["parts"], "map parts": found["map"]["parts"]}
+    return [f"the config has no {name}" for name, about in held.items() if not about]
 
 
-def check(found):
-    """Ends the run on a way to nowhere on any device, or on a screen that no way or no part reaches."""
+def lost_ways(found):
+    """Each way, part or missing screen that names no screen, and each screen that no way or no part reaches."""
     screens = found["screens"]
-    if lacks := lacking(found):
-        stop("; ".join(lacks), 78)
     led_to = {to for screen in screens.values() for to in screen["leads"]}
     shown = {name for part in found["parts"] for name in part["screens"]}
-    first = next(iter(screens))
-    problems = [f"a screen leads to {name}, which does not exist" for name in sorted(led_to - screens.keys())]
-    problems += [f"a part shows {name}, which does not exist" for name in sorted(shown - screens.keys())]
-    problems += [f"nothing leads to {name}" for name in sorted(screens.keys() - led_to - {first})]
-    problems += [f"{name} is on no part of the first page" for name in sorted(screens.keys() - shown)]
-    problems += [f"{name} leads nowhere" for name, screen in screens.items() if not screen["leads"]]
+    faults = [f"a screen leads to {name}, which does not exist" for name in sorted(led_to - screens.keys())]
+    faults += [f"a part shows {name}, which does not exist" for name in sorted(shown - screens.keys())]
+    faults += [f"nothing leads to {name}" for name in sorted(screens.keys() - led_to - {next(iter(screens))})]
+    faults += [f"{name} is on no part of the first page" for name in sorted(screens.keys() - shown)]
+    faults += [f"{name} leads nowhere" for name, screen in screens.items() if not screen["leads"]]
     for name, missing in found["missing"].items():
-        if missing.get("from", first) not in screens:
-            problems.append(f"{name} is from {missing['from']}, which does not exist")
-    for device in found["devices"]:
-        there = on_device(found, device)
-        lost = sorted({to for screen in there.values() for to in screen["leads"]} - there.keys())
-        problems += [f"a screen on {device} leads to {name}, which is not there" for name in lost]
-    if problems:
-        stop("; ".join(problems))
-    # Every way now ends at a screen, so the tree can say which one no branch reaches.
-    for device in found["devices"]:
-        tree(on_device(found, device))
+        if "from" in missing and missing["from"] not in screens:
+            faults.append(f"{name} is from {missing['from']}, which does not exist")
+        if "from" in missing and "tap" not in missing:
+            faults.append(f"{name} is from {missing['from']}, but lacks tap")
+    return faults
+
+
+def lost_names(found):
+    """Each frame, layout, stand in, branch and requirement that the config names, and that is not there."""
+    screens, faults = found["screens"], []
+    for name, about in found["devices"].items():
+        if about["frame"] and about["frame"] not in FRAMES:
+            faults.append(f"{name} has the frame {about['frame']}, which is none of {', '.join(FRAMES)}")
+        if "layout" in about and about["layout"] not in found["layouts"]:
+            faults.append(f"{name} has the layout {about['layout']}, which does not exist")
+    for name, about in found["layouts"].items():
+        for pair in about.get("instead", {}).items():
+            faults += [f"{name} puts {one} for another, but it does not exist" for one in pair if one not in screens]
+    for part in found["map"]["parts"]:
+        faults += [f"the map part {part['title']} has {name}, which does not exist" for name in part["branches"] if name not in {**screens, **found["missing"]}]
+    told = [*screens.values(), *found["missing"].values()]
+    told += [screen for device in found["devices"] for screen in on_device(found, device).values()]
+    numbers = {screen["requirement"] for screen in told if screen["requirement"]}
+    return faults + [f"no requirement is numbered {number}" for number in sorted(numbers) if not found.requirement(number)]
+
+
+def lost_on(found, device):
+    """Each way and branch that one device's screens name, and that is not there, and each screen it can't reach."""
+    there, faults = on_device(found, device), []
+    if not there:
+        return [f"{device} has no screens"]
+    for name, screen in there.items():
+        gone = [to for to in screen["leads"] if to not in there and to in found["screens"]]
+        faults += [f"{name} leads to {to} on {device}, which is not there" for to in gone]
+        faults += [f"{name} branches to {to} on {device}, but does not lead there" for to in screen.get("branches", []) if to not in screen["leads"]]
+    first, children = tree(there)
+    reached = {first, *(to for below in children.values() for to in below)}
+    return faults + [f"no branch reaches {name} on {device}" for name in there if name not in reached]
 
 
 def on_device(found, device):
@@ -214,12 +266,10 @@ def tree(screens, outside=()):
     # The line grows as it is walked, so the nearest screens come first.
     for name in line:
         for to in screens[name].get("branches", screens[name]["leads"]):
-            if to not in seen:
+            if to not in seen and to in screens:
                 seen.add(to)
                 children[name].append(to)
                 line.append(to)
-    if lost := children.keys() - seen:
-        stop(f"no branch reaches {', '.join(sorted(lost))}")
     return first, children
 
 

@@ -26,16 +26,18 @@ screens the app has
          2. THEN every address in the map is relative
       2. WHEN Owner names a file for one page
          1. THEN that file holds the whole map
-3. Refuses a way to nowhere
+3. Names every fault in the config
    1. GIVEN Owner has an app that already has its pages
       1. WHEN its config leads to a screen that does not exist
          1. THEN the run fails naming that screen
          2. THEN the pages stay as they were
+      2. WHEN its config has several faults
+         1. THEN one run names each of them
 4. Leaves a site's own files alone
    1. GIVEN Owner has a site with pictures of its own
       1. WHEN the map is built into the site's folder
          1. THEN the site's pictures are still there
-      2. WHEN that folder has a home page already
+      2. WHEN that folder has a file where one of the map would go
          1. THEN the run stops naming it
 5. Opens every screen before a reader does
    1. GIVEN Owner has an app whose map is ready to check

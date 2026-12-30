@@ -20,7 +20,6 @@ class Pages:
     def __init__(self, found):
         self.found, self.screens = found, found["screens"]
         self.folder = found.path("pages", "docs/journey")
-        self.requirements = found.path("requirements", "docs/requirements")
         self.made = f"<!-- Written by journey.sh from {found.config}. Edit that file. -->"
 
     def link(self, path):
@@ -32,11 +31,8 @@ class Pages:
 
     def requirement(self, number):
         """A link to a requirement such as 0101.2, by its ID and the name its doc gives it."""
-        docs = sorted(glob.glob(f"{self.requirements}/{number[:4]}-*.md"))
-        name = docs and re.search(rf"^{re.escape(number[5:])}\. (?!Removed)(.+)$", read(docs[0]), re.MULTILINE)
-        if not name:
-            stop(f"no requirement is numbered {number}")
-        return f"[{number} {name[1]}]({self.link(docs[0])})"
+        doc, name = self.found.requirement(number)
+        return f"[{number} {name}]({self.link(doc)})"
 
     def picture(self, name, width, to=None):
         """A picture of a screen, which opens the screen `to`, or its own page."""
@@ -100,7 +96,7 @@ def save_pictures(captures, found):
     for device, about in found["devices"].items():
         if os.path.isdir(os.path.join(captures, device)):
             for name, screen in on_device(found, device).items():
-                ready.append((os.path.join(captures, device, f"{screen['frame']}.png"), found.picture(device, name), about))
+                ready.append((os.path.join(captures, device, f"{screen.get('frame')}.png"), found.picture(device, name), about))
     if lost := [capture for capture, _, _ in ready if not os.path.exists(capture)]:
         stop(f"no capture at {', '.join(lost)}")
     for capture, out, about in ready:
@@ -129,10 +125,13 @@ def main():
         save_pictures(captures, found)
     if lost := no_pictures(found):
         stop(f"no picture at {', '.join(lost)}")
+    old = glob.glob(f"{pages.folder}/*.md")
+    made = [path for path in old if read(path).startswith(pages.made)]
+    if own := [path for path in old if path not in made and os.path.basename(path)[:-3] in ready]:
+        stop(f"{', '.join(own)} is not a page this script made; move it")
     os.makedirs(pages.folder, exist_ok=True)
-    for old in glob.glob(f"{pages.folder}/*.md"):
-        if read(old).startswith(pages.made):
-            os.remove(old)
+    for path in made:
+        os.remove(path)
     for name, words in ready.items():
         write(os.path.join(pages.folder, f"{name}.md"), words)
     print(f"journey: wrote {len(found['screens'])} pages in {pages.folder}")
