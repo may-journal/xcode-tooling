@@ -724,12 +724,12 @@ function settle(item, sideways, late = 90) {
   }
 }
 
-function open(key, from) {
+function open(key, moved) {
   const before = view,
     onMap = $(`.node[data-node="${CSS.escape(key)}"]`, map);
-  const tapped = before && !from ? $$(WAY, before).find((way) => way.dataset.to === key) : null;
+  const tapped = before ? $$(WAY, before).find((way) => way.dataset.to === key) : null;
   const back = before && trail(before.dataset.key).slice(0, -1).includes(key);
-  let source = from ?? (tapped && $(FRAME, tapped).getBoundingClientRect());
+  let source = tapped && $(FRAME, tapped).getBoundingClientRect();
   if (!before && onMap) source = $(FRAME, onMap).getBoundingClientRect();
   if (source && (source.bottom < 0 || source.top > innerHeight)) source = null;
   // Changed my mind on the way back: the same phone turns round from where it is now.
@@ -783,7 +783,7 @@ function open(key, from) {
   }
   away(key);
   map.inert = true;
-  $('h1', view).focus({ preventScroll: true });
+  if (moved) $('h1', view).focus({ preventScroll: true });
 }
 
 // The phone on the map is the one that grew, so its place stays empty while it is away.
@@ -940,7 +940,7 @@ function go() {
         block: 'center',
         behavior: 'instant',
       });
-    open(key);
+    open(key, !firstTime);
   } else if (!key) shut();
   bar();
 }
