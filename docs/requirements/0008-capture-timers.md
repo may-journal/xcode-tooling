@@ -18,3 +18,8 @@ capture runs that start
    1. GIVEN Owner has a capture whose clone finishes well inside its bound
       1. WHEN the capture ends
          1. THEN no timer of that capture still runs
+2. Ends with a timer that missed its stop
+   1. GIVEN Owner has a capture whose clone finishes well inside its bound
+   2. GIVEN a timer that hears no plain stop
+      1. WHEN the capture runs
+         1. THEN it ends without waiting for that timer

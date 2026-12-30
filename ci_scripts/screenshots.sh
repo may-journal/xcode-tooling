@@ -148,14 +148,15 @@ within() {
 	"$@" &
 	task=$!
 	# Stopping the timer stops its sleep too, so no timer outlives the step it bounds.
+	# A sleep that has only just started can miss a plain stop, so it gets one that nothing misses.
 	(
 		nap=
 		stopped=
-		trap 'stopped=1; [ -z "$nap" ] || { kill "$nap" 2>/dev/null; wait "$nap"; exit; }' TERM
+		trap 'stopped=1; [ -z "$nap" ] || { kill -KILL "$nap" 2>/dev/null; wait "$nap"; exit; }' TERM
 		sleep "$seconds" &
 		nap=$!
 		# A stop that came before the sleep had a name is honored here.
-		[ -z "$stopped" ] || { kill "$nap" 2>/dev/null; exit; }
+		[ -z "$stopped" ] || { kill -KILL "$nap" 2>/dev/null; exit; }
 		wait "$nap"
 		kill "$task" 2>/dev/null
 	) >/dev/null 2>&1 &
