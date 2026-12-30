@@ -97,15 +97,12 @@ a {
   outline: none;
 }
 h1:focus-visible {
-  outline: none !important;
+  outline: none;
 }
 :focus-visible {
   outline: 3px solid var(--ink);
   outline-offset: 5px;
   border-radius: 6px;
-}
-[hidden] {
-  display: none !important;
 }
 .plain {
   padding: 100px var(--side);
@@ -185,6 +182,9 @@ h1:focus-visible {
   gap: 24px;
   margin-right: auto;
   font-size: 14px;
+}
+.tabs[hidden] {
+  display: none;
 }
 .tabs a {
   color: var(--quiet);
@@ -898,15 +898,26 @@ h1:focus-visible {
 }
 @media (min-width: 760px) {
   .beside {
-    display: none !important;
+    display: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    transition-duration: 0.01s !important;
-    transition-delay: 0s !important;
+  .bar::after,
+  .switch i,
+  .parts,
+  .parts button,
+  .glass img.large,
+  .node,
+  .node .rise,
+  .node .lift,
+  .node .tap,
+  .part header,
+  .hero > div,
+  .ink,
+  .wipe,
+  .wipe svg,
+  .way .frame {
+    transition: none;
   }
   .node:hover .lift,
   .way:hover .frame {
