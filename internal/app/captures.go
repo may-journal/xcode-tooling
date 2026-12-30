@@ -8,6 +8,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 )
@@ -21,23 +22,33 @@ type fact struct {
 	Taps                             []tap
 }
 
-// shot is one picture of the capture run, or one it could not take.
+// shot is one picture of the capture run, or one it did not take.
 type shot struct{ Requirement, Moment, Device, Look, Picture, Places string }
 
 func (s shot) name() string { return s.Requirement + "-" + s.Moment }
 
+func names(shots []shot) string {
+	all := make([]string, len(shots))
+	for at, one := range shots {
+		all[at] = one.name()
+	}
+	return strings.Join(all, ", ")
+}
+
 // captures is what the capture run left in its folder.
 type captures struct {
 	folder string
-	// Captures are the pictures it took, and Missing the moments that a device has no picture of.
-	Captures, Missing []shot
-	facts             map[string]*fact
+	// Captures are the pictures it took. A device could not take the Missing ones, and its app has no Absent ones.
+	Captures, Missing, Absent []shot
+	// NeverMatched are the paths of the tests that no device ran.
+	NeverMatched []string
+	facts        map[string]*fact
 }
 
 // readCaptures reads the folder of a capture run. With no run in it, there are no captures.
-func readCaptures(folder string, faults *faults) (*captures, error) {
+func readCaptures(folder string, store *store, faults *faults) (*captures, error) {
 	read := &captures{folder: folder, facts: map[string]*fact{}}
-	if err := read.list(); err != nil {
+	if err := read.list(store); err != nil {
 		return nil, err
 	}
 	for _, one := range read.Captures {
@@ -49,7 +60,7 @@ func readCaptures(folder string, faults *faults) (*captures, error) {
 }
 
 // list reads the run's own list of its pictures, if it is there.
-func (c *captures) list() error {
+func (c *captures) list(store *store) error {
 	path := filepath.Join(c.folder, "captures.json")
 	body, err := os.ReadFile(path)
 	if errors.Is(err, fs.ErrNotExist) {
@@ -61,9 +72,7 @@ func (c *captures) list() error {
 	if err := json.Unmarshal(body, c); err != nil {
 		return fmt.Errorf("%s %w: %v", path, ErrNotJSON, err)
 	}
-	// The map has one look, which is the light one.
-	light := func(one shot) bool { return one.Look != "dark" }
-	c.Captures, c.Missing = some(c.Captures, light), some(c.Missing, light)
+	c.Captures, c.Missing, c.Absent = some(c.Captures, store.shows), some(c.Missing, store.shows), some(c.Absent, store.shows)
 	return nil
 }
 
@@ -115,15 +124,36 @@ func readFact(path string) (*fact, error) {
 
 func (c *captures) fact(device, name string) *fact { return c.facts[device+"/"+name] }
 
-// of are the device's captures, and whether the run was on that device at all.
-func (c *captures) of(device string) ([]shot, bool) {
-	own := func(one shot) bool { return one.Device == device }
-	taken := some(c.Captures, own)
-	return taken, len(taken)+len(some(c.Missing, own)) > 0
+// of are the device's captures.
+func (c *captures) of(device string) []shot { return on(c.Captures, device) }
+
+// on are the shots of one device.
+func on(shots []shot, device string) []shot {
+	return some(shots, func(one shot) bool { return one.Device == device })
 }
 
-func (c *captures) lacks(device, name string) bool {
-	return slices.ContainsFunc(c.Missing, func(one shot) bool { return one.Device == device && one.name() == name })
+// leaves says whether the app's own picture of a moment stays. It does when the run could not take that moment, or took
+// nothing on the device or for the requirement.
+func (c *captures) leaves(device, name string) bool {
+	isIt := func(one shot) bool { return one.name() == name }
+	switch {
+	case slices.ContainsFunc(on(c.Absent, device), isIt):
+		return false
+	case slices.ContainsFunc(on(c.Missing, device), isIt):
+		return true
+	}
+	return len(c.of(device)) == 0 || slices.ContainsFunc(c.NeverMatched, func(path string) bool { return testedBy(path) == numberOf(name) })
+}
+
+// testNumber is the requirement in a test's path, as in Requirements/NotesTests/test0102_3().
+var testNumber = regexp.MustCompile(`\btest(\d{4})_(\d+)`)
+
+func testedBy(path string) string {
+	found := testNumber.FindStringSubmatch(path)
+	if found == nil {
+		return ""
+	}
+	return found[1] + "." + found[2]
 }
 
 // words are what the test did last, such as "Tap More, then Next to Caption".

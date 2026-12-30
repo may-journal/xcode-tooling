@@ -91,7 +91,7 @@ function goUp(event: KeyboardEvent): void {
 /** Asks for a large picture while the pointer is still on its way. */
 function prepare({ target }: Event): void {
   const chosen = target instanceof Element ? asHtml(target.closest(NAMES.placed)) : null;
-  if (!chosen || chosen.querySelector('.frame--blank')) return;
+  if (!chosen) return;
   readyLarge(articleAt(chosen.dataset.screen ?? '')).catch(() => undefined);
 }
 

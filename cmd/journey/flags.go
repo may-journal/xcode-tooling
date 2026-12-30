@@ -29,7 +29,7 @@ type asked struct {
 func (a *asked) flags(word string) *flag.FlagSet {
 	set := flag.NewFlagSet("journey "+word, flag.ContinueOnError)
 	set.StringVar(&a.captures, "captures", "", "the `folder` of a capture run, in place of "+app.Captures)
-	if word == "build" {
+	if word != "check" {
 		set.StringVar(&a.site, "site", "", "the `folder` for the map, in place of "+usualSite)
 		set.StringVar(&a.page, "page", "", "a `file` to hold the whole map as one page too")
 		return set
@@ -81,10 +81,13 @@ It reads what the app has already, and no config of its own:
   marketing/journey                     the pictures, which build keeps there as JPG
 
 It needs Node 22.18 or later, and check needs Playwright's Chromium too.
-A run exits 64 for a wrong flag, 66 without one of those files, 69 without Node or Chromium,
+The map shows each screen that has a picture. A closed list at its end names the requirements with none.
+
+A run exits 64 for a wrong flag, 66 without one of those files or any picture, 69 without Node or Chromium,
 78 after naming each fault in them or a config that is checked in, and 1 for anything else that is wrong.
 `)
 	for _, one := range []struct{ word, does string }{
+		{"open", "builds the map as below, and opens it in the browser"},
 		{"build", "keeps the pictures that changed, and writes the map as plain files"},
 		{"check", "opens each screen of the map in Chromium, and names each fault"},
 	} {

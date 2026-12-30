@@ -66,5 +66,5 @@ Numbers on nodes and letters on arrows match the callout table. The scripts and 
 | C   | `archive` runs the post-clone script, which fetches XcodeGen. | Local and cloud projects match. |
 | D   | The post-clone script fetches XcodeGen unless that version is installed. | A fresh cloud machine has none. |
 | E   | A commit runs every check. | The web pages here meet one standard. |
-| F   | Runs `journey build` or `journey check` from the app's Makefile. | The app's requirement docs name its screens. |
+| F   | Runs `journey open`, `journey build` or `journey check` from the app's Makefile. | The app's requirement docs name its screens. |
 | G   | Runs `capture all`, or `capture release` over a release file. | One run of the tests gives every picture. |

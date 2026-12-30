@@ -18,7 +18,7 @@ screens the app has
 2. Builds a map any site can serve
    1. GIVEN Owner has an app on two devices
       1. WHEN the app runs `journey build` for its map
-         1. THEN each device shows its screens in its own words
+         1. THEN each device shows its pictures in its own words
          2. THEN every address is relative
          3. THEN each screen opens without script
          4. THEN its style holds every component

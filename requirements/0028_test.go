@@ -3,6 +3,8 @@ package requirements
 import (
 	"os"
 	"os/exec"
+	"path/filepath"
+	"regexp"
 	"strings"
 	"syscall"
 	"testing"
@@ -33,6 +35,7 @@ func Test0028_1(t *testing.T) {
 		"0028.1.1 its files":   {[]string{"help"}, 0, "docs/architecture/05-user-journey.md  what leads"},
 		"0028.1.1 help":        {[]string{"help"}, 0, "journey check opens each screen"},
 		"0028.1.1 a command's": {[]string{"build", "-help"}, 0, "-captures folder"},
+		"0028.1.1 the opening": {[]string{"help"}, 0, "journey open builds the map"},
 		"0028.1.2 no command":  {nil, 64, "journey build keeps the pictures that changed"},
 	})
 }
@@ -65,6 +68,51 @@ func Test0028_3(t *testing.T) {
 			leavesNothing(t, temporary)
 		})
 	}
+}
+
+// readmeCommand is the words after the program in the one command that the README gives.
+func readmeCommand(t *testing.T) []string {
+	t.Helper()
+	body, err := os.ReadFile("../README.md")
+	mustDo(t, err)
+	found := regexp.MustCompile(`(?m)^go run \S+/cmd/journey@v1 (.+)$`).FindAllStringSubmatch(string(body), -1)
+	if len(found) != 1 {
+		t.Fatalf("the README gives %d commands for the map, want one", len(found))
+	}
+	return strings.Fields(found[0][1])
+}
+
+func Test0028_4(t *testing.T) {
+	t.Parallel()
+	t.Run("0028.4.1 the map it built", func(t *testing.T) {
+		t.Parallel()
+		app := pebbles(t)
+		mustDo(t, os.RemoveAll(filepath.Join(app, ".build", "journey")))
+		opened := filepath.Join(t.TempDir(), "opened")
+		out, code := runJourney(t, app, []string{"OPENED=" + opened}, readmeCommand(t)...)
+		sees(t, out, code, 0, "14 screens on 2 devices", "the map is "+builtPage)
+		// The page is on the disk before the browser is asked for it, by its whole path.
+		root, err := filepath.EvalSymlinks(app)
+		mustDo(t, err)
+		if got := readsText(t, filepath.Dir(opened), "opened"); got != filepath.Join(root, builtPage)+" is there\n" {
+			t.Errorf("the browser was asked for %q", got)
+		}
+	})
+	t.Run("0028.4.2 a fault", func(t *testing.T) {
+		t.Parallel()
+		app, opened := pebbles(t), filepath.Join(t.TempDir(), "opened")
+		changesText(t, app, journeyDiagram, "Req 0104", "Req 0199")
+		out, code := runJourney(t, app, []string{"OPENED=" + opened}, "open")
+		sees(t, out, code, 78, "names 0199")
+		if _, err := os.Stat(opened); err == nil {
+			t.Error("a browser opened after a fault")
+		}
+	})
+	t.Run("0028.4.3 nothing to open it with", func(t *testing.T) {
+		t.Parallel()
+		out, code := runJourney(t, pebbles(t), nil, "open", "-site", "out/map")
+		sees(t, out, code, 1, "the map is out/map/index.html", "did not open")
+	})
 }
 
 // waitsFor returns once a program whose command line matches runs.

@@ -21,7 +21,7 @@ var momentName = regexp.MustCompile(`^(\d{4}\.\d+)-[A-Za-z0-9][\w-]*$`)
 // kept are the names of the pictures the app has of a device. A file with any other name is the app's own.
 func kept(device string) []string {
 	// Every picture that matches the pattern is there to read, and a folder that is not there has none.
-	files, _ := filepath.Glob(filepath.Join(pictures, device, "*.jpg"))
+	files, _ := filepath.Glob(filepath.Join(Pictures, device, "*.jpg"))
 	names := make([]string, len(files))
 	for at, file := range files {
 		names[at] = strings.TrimSuffix(filepath.Base(file), ".jpg")
@@ -33,12 +33,11 @@ func kept(device string) []string {
 // the app's own where the run could not take one.
 func (a *App) shown(device string, fresh bool) []string {
 	names := kept(device)
-	taken, ran := a.captures.of(device)
-	if !ran || !fresh {
+	if !fresh {
 		return names
 	}
-	names = some(names, func(name string) bool { return a.captures.lacks(device, name) })
-	for _, one := range taken {
+	names = some(names, func(name string) bool { return a.captures.leaves(device, name) })
+	for _, one := range a.captures.of(device) {
 		names = append(names, one.name())
 	}
 	slices.Sort(names)
@@ -57,13 +56,13 @@ func (a *App) Save(ctx context.Context) (Changes, error) {
 		return changes, err
 	}
 	defer os.RemoveAll(work)
-	for _, device := range a.Config.Devices {
+	for _, device := range a.devices {
 		err = errors.Join(err, a.shrink(ctx, work, device))
 	}
 	if err != nil {
 		return changes, err
 	}
-	for _, device := range a.Config.Devices {
+	for _, device := range a.devices {
 		err = errors.Join(err, a.replace(work, device.Name, &changes))
 	}
 	return changes, err
@@ -72,12 +71,11 @@ func (a *App) Save(ctx context.Context) (Changes, error) {
 // measure is the size of a picture of the device, from the capture run or from the app, or no size without one.
 func (a *App) measure(device string) picture.Size {
 	var files []string
-	taken, _ := a.captures.of(device)
-	for _, one := range taken {
+	for _, one := range a.captures.of(device) {
 		files = append(files, filepath.Join(a.captures.folder, one.Picture))
 	}
 	for _, name := range kept(device) {
-		files = append(files, filepath.Join(pictures, device, name+".jpg"))
+		files = append(files, filepath.Join(Pictures, device, name+".jpg"))
 	}
 	for _, file := range files {
 		if size, err := picture.Measure(file); err == nil {
@@ -89,8 +87,7 @@ func (a *App) measure(device string) picture.Size {
 
 // shrink makes a JPG of each capture of a device.
 func (a *App) shrink(ctx context.Context, work string, device config.Device) error {
-	taken, _ := a.captures.of(device.Name)
-	for _, one := range taken {
+	for _, one := range a.captures.of(device.Name) {
 		from, to := filepath.Join(a.captures.folder, one.Picture), filepath.Join(work, device.Name, one.name()+".jpg")
 		if err := picture.Save(ctx, from, to, device.Width); err != nil {
 			return err
@@ -100,11 +97,7 @@ func (a *App) shrink(ctx context.Context, work string, device config.Device) err
 }
 
 func (a *App) replace(work, device string, changes *Changes) error {
-	taken, ran := a.captures.of(device)
-	if !ran {
-		return nil
-	}
-	for _, one := range taken {
+	for _, one := range a.captures.of(device) {
 		from, to := filepath.Join(work, device, one.name()+".jpg"), a.Config.Picture(device, one.name())
 		if picture.Same(from, to) {
 			changes.Same++
@@ -118,7 +111,7 @@ func (a *App) replace(work, device string, changes *Changes) error {
 	return a.drop(device, changes)
 }
 
-// drop takes away each picture whose moment no test has any more.
+// drop takes away each picture whose moment no test has any more, or that the device no longer has.
 func (a *App) drop(device string, changes *Changes) error {
 	stays := a.shown(device, true)
 	for _, name := range kept(device) {
@@ -142,7 +135,7 @@ func CheckedIn(ctx context.Context) error {
 		// Outside git, nothing is checked in.
 		return nil
 	}
-	out, err := exec.CommandContext(ctx, "git", "ls-files", "--", ":(glob)**/journey.json", ":(glob)"+pictures+"/**/*.json").Output()
+	out, err := exec.CommandContext(ctx, "git", "ls-files", "--", ":(glob)**/journey.json", ":(glob)"+Pictures+"/**/*.json").Output()
 	if err != nil {
 		return fmt.Errorf("asking git what is checked in: %w", err)
 	}

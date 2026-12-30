@@ -76,7 +76,7 @@ func Test0018_2(t *testing.T) {
 		}
 		app := pebbles(t)
 		out, code := runJourney(t, app, nil, "build", "-site", "out/map")
-		sees(t, out, code, 0, "14 screens on 2 devices in out/map, and 6 with no picture yet", "open out/map/index.html")
+		sees(t, out, code, 0, "14 screens on 2 devices in out/map", "2 requirements have no picture yet", "the map is out/map/index.html")
 		page := readsText(t, app, "out/map/index.html")
 		holds(t, "the page", page, "<title>The Pebbles journey</title>")
 		holds(t, "the page with no script run", page, "<h1", `id="phone/0101.2-open"`, `href="#phone/0101.2-open"`, "Tap a note", "Click the gear", "what to click to get from one to the next.")
@@ -184,7 +184,7 @@ func Test0018_5(t *testing.T) {
 			t.Skip("the check needs Playwright's Chromium, which this machine lacks")
 		}
 		out, code := runJourney(t, app, nil, "check")
-		sees(t, out, code, 0, "1440x900: 20 screens", "1024x768: 20 screens", "768x1024: 20 screens", "390x844: 20 screens", "320x640: 20 screens", "0 faults")
+		sees(t, out, code, 0, "1440x900: 14 screens", "1024x768: 14 screens", "768x1024: 14 screens", "390x844: 14 screens", "320x640: 14 screens", "0 faults")
 	})
 	t.Run("0018.5.2 no browser", func(t *testing.T) {
 		t.Parallel()

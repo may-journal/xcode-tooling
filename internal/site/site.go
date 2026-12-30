@@ -31,7 +31,7 @@ var widths = map[string]struct{ small, light int }{
 }
 
 // Built is what a build made.
-type Built struct{ Screens, Missing, Devices int }
+type Built struct{ Screens, Devices int }
 
 // Build writes the map into the folder out: its page, its style, its code and its pictures.
 func Build(ctx context.Context, c *config.Config, out string) (Built, error) {
@@ -49,10 +49,6 @@ func Build(ctx context.Context, c *config.Config, out string) (Built, error) {
 		return Built{}, err
 	}
 	built := Built{Screens: len(places) / 2, Devices: len(shown.Devices)}
-	for _, one := range shown.Devices {
-		built.Missing += len(one.Screens)
-	}
-	built.Missing -= built.Screens
 	return built, folder.fill(ctx, c, places, files)
 }
 
@@ -88,6 +84,8 @@ func newPage(ctx context.Context, c *config.Config, whole bool) (*page, error) {
 		Says:     c.Says,
 		Labels:   c.Labels,
 		Devices:  devices,
+		Lacks:    c.Lacks(),
+		Without:  c.Waiting,
 		Whole:    whole,
 	}
 	if shown.Style, err = newStyle(c, devices); err != nil {
@@ -125,9 +123,6 @@ func placesOf(devices []*device) []place {
 	var all []place
 	for _, one := range devices {
 		for _, node := range one.tree.Nodes {
-			if node.Missing {
-				continue
-			}
 			for _, scale := range []string{"large", "small"} {
 				path := filepath.Join("img", one.Name, scale, node.Name+".jpg")
 				all = append(all, place{path, one.Name, node.Name, one.Frame, scale})

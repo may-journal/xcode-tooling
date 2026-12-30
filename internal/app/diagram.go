@@ -178,6 +178,24 @@ func shape(text string) (words, rest string, ok bool) {
 	return "", "", text == ""
 }
 
+// place is where the diagram first names a requirement or its doc, or after every node when it never does.
+func (d *diagram) place(one *requirement) int {
+	at := slices.IndexFunc(d.nodes, func(node *node) bool { return node.shows(one) })
+	if at < 0 {
+		return len(d.nodes)
+	}
+	return at
+}
+
+// placeOf is where the diagram first names anything in a doc.
+func (d *diagram) placeOf(one *doc) int {
+	first := len(d.nodes)
+	for _, held := range one.requirements {
+		first = min(first, d.place(held))
+	}
+	return first
+}
+
 // before is the nodes with an arrow to this one.
 func (d *diagram) before(to *node) []*node {
 	var all []*node

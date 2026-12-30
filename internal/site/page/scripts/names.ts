@@ -19,6 +19,7 @@ export const NAMES = {
   screens: '.screens',
   skip: '.skip',
   switch: '.switch__device',
+  without: '.without',
 } as const;
 
 export type Names = typeof NAMES;

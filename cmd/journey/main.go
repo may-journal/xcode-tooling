@@ -1,9 +1,9 @@
-// Command journey writes a map of an app's screens, and opens that map in a browser to check it. It reads the app's
+// Command journey writes a map of an app's screens, opens it, and checks every screen of it. It reads the app's
 // requirement docs, its journey diagram, its capture config and the pictures its tests took.
 //
 // An app runs it from its root, at the release it pins, with nothing to install but Go and Node:
 //
-//	go run github.com/may-journal/xcode-tooling/cmd/journey@v1 build
+//	go run github.com/may-journal/xcode-tooling/cmd/journey@v1 open
 //
 // It runs on a developer's Mac or in CI, and never on Xcode Cloud, which has neither Go nor Node.
 package main
@@ -80,7 +80,7 @@ func run(ctx context.Context, args []string) error {
 		word, rest = args[0], args[1:]
 	}
 	switch word {
-	case "build", "check":
+	case "open", "build", "check":
 		return start(ctx, word, rest)
 	case "help", "-h", "-help", "--help":
 		help(os.Stdout)
@@ -102,8 +102,5 @@ func start(ctx context.Context, word string, args []string) error {
 	if err := site.FindNode(ctx); err != nil {
 		return err
 	}
-	if word == "check" {
-		return check(ctx, ask)
-	}
-	return build(ctx, ask)
+	return steps[word](ctx, ask)
 }

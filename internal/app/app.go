@@ -19,12 +19,14 @@ const (
 	docsFolder  = "docs/requirements"
 	diagramFile = "docs/architecture/05-user-journey.md"
 	storeFile   = "fastlane/screenshots.json"
-	pictures    = "marketing/journey"
 	projectFile = "project.yml"
 )
 
-// Captures is the folder that a capture run leaves its pictures in.
-const Captures = ".build/captures"
+// Captures is the folder that a capture run leaves its pictures in, and Pictures the one the app keeps its own in.
+const (
+	Captures = ".build/captures"
+	Pictures = "marketing/journey"
+)
 
 // ErrNoFile is something the map needs that is not there, and ErrNotJSON is a file that can't be read.
 var (
@@ -48,6 +50,8 @@ type App struct {
 	store    *store
 	captures *captures
 	faults   faults
+	// devices are all of the capture config, and Config has the ones with a picture.
+	devices []config.Device
 	// Config is what the map shows.
 	Config *config.Config
 }
@@ -63,10 +67,13 @@ func Read(ctx context.Context, folder string, fresh bool) (*App, []string, error
 		return nil, nil, err
 	}
 	app.Config = app.config(ink)
-	for at := range app.Config.Devices {
-		device := &app.Config.Devices[at]
-		device.Screens = app.screens(device.Name, fresh)
+	app.devices = app.store.devices(app.measure, &app.faults)
+	for _, device := range app.devices {
+		if device.Screens = app.screens(device.Name, fresh); len(device.Screens) > 0 {
+			app.Config.Devices = append(app.Config.Devices, device)
+		}
 	}
+	app.Config.Waiting = app.waiting()
 	return app, app.faults, nil
 }
 
@@ -81,14 +88,12 @@ func (a *App) config(ink config.Ink) *config.Config {
 		Labels: config.Labels{
 			Back:        "Back to the map",
 			Choose:      "Choose a screen to look closer.",
-			Missing:     "No picture yet",
 			Next:        "Where to next",
 			Requirement: "Requirement",
 			Where:       "Where this is",
 		},
 		Ink:      ink,
-		Pictures: pictures,
-		Devices:  a.store.devices(a.measure, &a.faults),
+		Pictures: Pictures,
 		Groups:   a.groups(),
 	}
 }
@@ -103,7 +108,8 @@ func (a *App) read(folder string) (err error) {
 	if a.store, err = readStore(storeFile); err != nil {
 		return err
 	}
-	a.captures, err = readCaptures(folder, &a.faults)
+	a.captures, err = readCaptures(folder, a.store, &a.faults)
+	a.order()
 	a.checkDocs()
 	a.checkDiagram()
 	return err
@@ -111,6 +117,25 @@ func (a *App) read(folder string) (err error) {
 
 // Captured says whether the folder had a capture run in it.
 func (a *App) Captured() bool { return len(a.captures.Captures) > 0 }
+
+// Gaps names each device with no picture, each moment that a device could not take, and each test that no device ran.
+// A moment that is absent from a device is no gap.
+func (a *App) Gaps() []string {
+	var says []string
+	for _, device := range a.devices {
+		missing := on(a.captures.Missing, device.Name)
+		switch {
+		case !slices.ContainsFunc(a.Config.Devices, func(shown config.Device) bool { return shown.Name == device.Name }):
+			says = append(says, device.Name+" has no picture, so the map leaves it out")
+		case len(missing) > 0:
+			says = append(says, fmt.Sprintf("the captures lack %s on %s", names(missing), device.Name))
+		}
+	}
+	for _, path := range a.captures.NeverMatched {
+		says = append(says, "no device ran "+path)
+	}
+	return says
+}
 
 // checkDocs names each requirement with nothing to tap or to see.
 func (a *App) checkDocs() {
@@ -148,6 +173,42 @@ func (a *App) requirements() []*requirement {
 
 func (a *App) requirement(number string) *requirement {
 	return one(a.requirements(), func(held *requirement) bool { return held.number == number })
+}
+
+// order puts the docs, and the requirements in each, where the journey diagram first names them. What it never names
+// comes last, by number.
+func (a *App) order() {
+	for _, doc := range a.docs {
+		slices.SortStableFunc(doc.requirements, func(one, other *requirement) int { return a.diagram.place(one) - a.diagram.place(other) })
+	}
+	slices.SortStableFunc(a.docs, func(one, other *doc) int { return a.diagram.placeOf(one) - a.diagram.placeOf(other) })
+}
+
+// waiting are the requirements that no device has a picture of, by their docs.
+func (a *App) waiting() []config.Waiting {
+	shown := a.pictured()
+	var all []config.Waiting
+	for at, one := range a.docs {
+		var lacks []config.Requirement
+		for _, held := range some(one.requirements, func(held *requirement) bool { return !shown[held.number] }) {
+			lacks = append(lacks, config.Requirement{Number: held.number, Name: held.name})
+		}
+		if len(lacks) > 0 {
+			all = append(all, config.Waiting{Group: a.Config.Groups[at], Requirements: lacks})
+		}
+	}
+	return all
+}
+
+// pictured holds the number of each requirement that a device has a picture of.
+func (a *App) pictured() map[string]bool {
+	all := map[string]bool{}
+	for _, device := range a.Config.Devices {
+		for _, screen := range device.Screens {
+			all[screen.Requirement] = true
+		}
+	}
+	return all
 }
 
 // groups are the requirement docs, each with its Why.

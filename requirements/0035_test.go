@@ -1,9 +1,6 @@
 package requirements
 
 import (
-	"os"
-	"os/exec"
-	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -123,8 +120,9 @@ func Test0035_3(t *testing.T) {
 		lacks(t, "the settings' ways", waysOf(t, page, "phone/0103.1-open"), "0102.1-open")
 	})
 	for name, test := range map[string]struct{ arrows string }{
-		"0035.3.2 a node with no screen": {"notes -- saves --> sync[(6 Sync)]:::system\n    sync -.->|then| find"},
-		"0035.3.2 a row of nodes":        {"notes --> sync[\"6 Sync (soon)\"] ==> find & look"},
+		"0035.3.2 a node with no doc":     {"notes -- saves --> sync[(6 Sync)]:::system\n    sync -.->|then| find"},
+		"0035.3.2 a node with no picture": {"notes --> widget\n    widget --> find"},
+		"0035.3.2 a row of nodes":         {"notes --> sync[\"6 Sync (soon)\"] ==> find & look"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
@@ -135,57 +133,50 @@ func Test0035_3(t *testing.T) {
 	}
 }
 
-func Test0035_4(t *testing.T) {
-	t.Parallel()
-	t.Run("0035.4.1 its devices", func(t *testing.T) {
-		t.Parallel()
-		app := pebbles(t)
-		changesText(t, app, "fastlane/screenshots.json", `"sizes": [`, `"sizes": [
-    { "folder": "ipad", "device": "iPad-Sample", "width": 2064, "height": 2752 },
-    { "folder": "duo-closed", "device": "iPhone-Sample", "store": false },
-    { "folder": "duo-later", "device": "iPhone-Sample", "store": false },
-    { "folder": "duo-inner", "title": "Duo open", "device": "iPad-Sample", "window": "951x669", "width": 2853, "height": 2007,
-      "capture": { "width": 2064, "height": 2752 }, "screen": { "width": 1902, "height": 1338 } },`)
-		drawing := filepath.Join(t.TempDir(), "closed.svg")
-		mustDo(t, os.WriteFile(drawing, []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="900" height="1300"/>`), 0o644))
-		folder := filepath.Join(app, "marketing", "journey", "duo-closed")
-		mustDo(t, os.MkdirAll(folder, 0o755))
-		mustDo(t, exec.Command("sips", "-s", "format", "jpeg", drawing, "--out", filepath.Join(folder, "0102.1-open.jpg")).Run())
-		page := builds(t, app)
-		for name, want := range map[string][]string{
-			"ipad":       {"look--tablet", "iPad</h2>", "size-2064x2752"},
-			"duo-closed": {"look--fold-closed", "Duo closed</h2>", "size-900x1300"},
-			"duo-later":  {"look--phone", "Duo later</h2>"},
-			"duo-inner":  {"look--fold-open", "Duo open</h2>", "size-1902x1338"},
-			"phone":      {"look--phone", "Phone</h2>"},
-			"computer":   {"look--window", "Computer</h2>"},
-		} {
-			before, after, _ := strings.Cut(page, `id="`+name+`" data-device`)
-			holds(t, name, before[len(before)-80:]+after[:4000], want...)
+// inOrder fails the test unless the page has each of the texts after the one before it.
+func inOrder(t *testing.T, page string, texts ...string) {
+	t.Helper()
+	for _, text := range texts {
+		_, after, found := strings.Cut(page, text)
+		if !found {
+			t.Fatalf("the page has no %q in its place among %q", text, texts)
 		}
-	})
-	for name, test := range map[string]struct{ color, light, dark string }{
-		"0035.4.2 a token":       {`{ "token": "clay" }`, "--ink: #b4532a", "--ink: #f0a27c"},
-		"0035.4.2 a hex":         {`"#123456"`, "--ink: #123456", "--ink: #123456"},
-		"0035.4.2 three numbers": {`[0.5, 0, 1]`, "--ink: color(srgb 0.5 0 1)", "--ink: color(srgb 0.5 0 1)"},
-		"0035.4.2 a color set":   {`{ "colorset": "Brand.colorset" }`, "--ink: color(srgb 1 0.2 0)", "--ink: color(display-p3 0 0.5 1)"},
-	} {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-			app := pebbles(t)
-			writesText(t, app, "Brand.colorset/Contents.json", brandColors)
-			changesText(t, app, "fastlane/screenshots.json", `{ "token": "clay" }`, test.color)
-			builds(t, app)
-			style := readsText(t, app, ".build/journey/journey.css")
-			_, ours, _ := strings.Cut(style, "this app's own devices")
-			holds(t, "the style", ours[:400], test.light, test.dark)
-		})
+		page = after
 	}
 }
 
-// brandColors is a color set as Xcode writes one.
-const brandColors = `{ "colors": [
-  { "idiom": "universal", "color": { "color-space": "srgb", "components": { "red": "0xFF", "green": "51", "blue": "0.000", "alpha": "1" } } },
-  { "idiom": "universal", "appearances": [{ "appearance": "luminosity", "value": "dark" }],
-    "color": { "color-space": "display-p3", "components": { "red": "0", "green": "0.5", "blue": "255", "alpha": "1" } } }
-] }`
+func Test0035_4(t *testing.T) {
+	t.Parallel()
+	const note, find, mine = `id="phone/parts/1-title" tabindex="-1">Keep a note<`, `">Find it again<`, `">Make it mine<`
+	t.Run("0035.4.1 parts", func(t *testing.T) {
+		t.Parallel()
+		app := pebbles(t)
+		changesText(t, app, journeyDiagram, "Req 0102", "Req 0103", "Req 0103", "Req 0102")
+		page := builds(t, app)
+		inOrder(t, page, note, `id="phone/parts/2-title" tabindex="-1`+mine, `id="phone/parts/3-title" tabindex="-1`+find)
+		inOrder(t, page, `href="#phone/parts/1">Keep`, `href="#phone/parts/2">Make`, `href="#phone/parts/3">Find`)
+	})
+	t.Run("0035.4.1 screens", func(t *testing.T) {
+		t.Parallel()
+		app := pebbles(t)
+		const first, second = `href="#phone/0101.2-open" data-screen`, `href="#phone/0101.3-open" data-screen`
+		inOrder(t, builds(t, app), note, first, second)
+		changesText(t, app, journeyDiagram, "guest((1 Guest)):::persona", "guest((1 Guest)):::persona\n    add(6 Start a note<br/>Req 0101.3):::action")
+		page := builds(t, app)
+		inOrder(t, page, note, second, first)
+		// What a test only gets to by a tap opens no map, though the diagram names it first.
+		inOrder(t, page, `class="hero__screen look--phone" href="#phone/0101.1-open"`)
+	})
+	t.Run("0035.4.1 a doc it never names", func(t *testing.T) {
+		t.Parallel()
+		app := pebbles(t)
+		changesText(t, app, journeyDiagram, "<br/>Req 0102", "")
+		inOrder(t, builds(t, app), note, `id="phone/parts/2-title" tabindex="-1`+mine, `id="phone/parts/3-title" tabindex="-1`+find)
+	})
+	t.Run("0035.4.2 a doc with no line to it", func(t *testing.T) {
+		t.Parallel()
+		app := pebbles(t)
+		changesText(t, app, journeyDiagram, "notes --> find\n", "")
+		inOrder(t, builds(t, app), note, `<section class="part part--alone" id="phone/parts/2"`, find, `<section class="part" id="phone/parts/3"`, mine)
+	})
+}

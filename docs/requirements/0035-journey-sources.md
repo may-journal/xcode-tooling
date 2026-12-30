@@ -33,12 +33,13 @@ words, links and devices on the map
       1. WHEN an arrow joins two nodes
          1. THEN the first picture of one leads to the other
          2. THEN no way leads back where the breadcrumbs do
-      2. WHEN a node between them has no screen
+      2. WHEN a node between them has no picture
          1. THEN the arrows go through it
-4. Takes its devices from the capture config
-   1. GIVEN Owner has a capture config with the sizes of the store
+4. Follows the order of the journey diagram
+   1. GIVEN Owner has a journey diagram whose order is not that of the numbers
       1. WHEN the app runs `journey build`
-         1. THEN each size has its own frame on the map
-         2. THEN a size with no width is as wide as its pictures
-      2. WHEN the brand has a keyword color
-         1. THEN the map's line has that color
+         1. THEN each part stands where the diagram first names its doc
+         2. THEN the screens in a part follow the diagram too
+         3. THEN a doc the diagram never names is the last part
+      2. WHEN no line leads to a doc
+         1. THEN its part keeps its place

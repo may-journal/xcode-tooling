@@ -16,7 +16,10 @@ type page struct {
 	App, Name, Headline, Says string
 	Labels                    config.Labels
 	Devices                   []*device
-	Whole                     bool
+	// Lacks says how many requirements have no picture, and Without holds them.
+	Lacks   string
+	Without []config.Waiting
+	Whole   bool
 	// Style and Script are the page's own, which Assets puts in its head.
 	Style, Script string
 	// Pictures are in a page that is one file, once each, however often the page shows them.
@@ -117,17 +120,10 @@ func (s *screen) Small() frame { return s.frame("small", "") }
 func (s *screen) Large() frame { return s.frame("large", s.Title) }
 
 func (s *screen) frame(scale, alt string) frame {
-	size, pictured := s.device.sizes[s.Node.Name]
-	if !pictured {
-		size = s.device.size
-	}
+	size := s.device.sizes[s.Node.Name]
 	one := frame{Frame: s.device.Frame, size: size, Alt: alt, Loading: "lazy"}
 	// A window much taller than its device's screen, such as one of settings, is narrower than the rest.
 	one.Slim = float64(size.Height)/float64(size.Width) > 1.6*float64(s.device.size.Height)/float64(s.device.size.Width)
-	if s.Missing {
-		one.Blank = s.device.Labels.Missing
-		return one
-	}
 	if s.device.whole {
 		one.Key = s.Address()
 		return one
@@ -138,9 +134,9 @@ func (s *screen) frame(scale, alt string) frame {
 
 // frame is a picture in its device.
 type frame struct {
-	Frame, Blank, Source, Key, Alt, Loading string
-	Slim                                    bool
-	size                                    picture.Size
+	Frame, Source, Key, Alt, Loading string
+	Slim                             bool
+	size                             picture.Size
 }
 
 // Size is the class that gives the frame its picture's proportions.

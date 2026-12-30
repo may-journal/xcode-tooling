@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 
@@ -16,6 +17,28 @@ import (
 // usualSite is where the map goes, in a folder that git ignores.
 const usualSite = ".build/journey"
 
+// steps are what each command does, once its flags are read.
+var steps = map[string]func(context.Context, asked) error{"open": open, "build": build, "check": check}
+
+// index is the page of the map that a reader opens.
+func (a *asked) index() string { return filepath.Join(cmp.Or(a.site, usualSite), "index.html") }
+
+// open builds the map, and hands it to what the Mac opens a page with.
+func open(ctx context.Context, ask asked) error {
+	if err := build(ctx, ask); err != nil {
+		return err
+	}
+	// A whole path never looks like a flag.
+	page, err := filepath.Abs(ask.index())
+	if err != nil {
+		return err
+	}
+	if said, err := exec.CommandContext(ctx, "open", page).CombinedOutput(); err != nil {
+		return fmt.Errorf("the map is ready but did not open: %w: %s", err, said)
+	}
+	return nil
+}
+
 // build keeps the new pictures, then writes the map, then the map as one page when a file is named for it.
 func build(ctx context.Context, ask asked) error {
 	read, err := load(ctx, ask, true)
@@ -25,15 +48,22 @@ func build(ctx context.Context, ask asked) error {
 	if err := save(ctx, read); err != nil {
 		return err
 	}
-	out := cmp.Or(ask.site, usualSite)
-	if err := buildMap(ctx, read.Config, out); err != nil {
+	if err := buildMap(ctx, read.Config, cmp.Or(ask.site, usualSite)); err != nil {
 		return err
 	}
-	fmt.Printf("journey: open %s\n", filepath.Join(out, "index.html"))
+	tellMap(read, ask)
 	if ask.page == "" {
 		return nil
 	}
 	return site.OneFile(ctx, read.Config, ask.page)
+}
+
+// tellMap says what the map lacks and where it is.
+func tellMap(read *app.App, ask asked) {
+	for _, gap := range read.Gaps() {
+		fmt.Println("journey:", gap)
+	}
+	fmt.Println("journey: the map is", ask.index())
 }
 
 // save keeps the pictures of a capture run, if there was one.
@@ -79,7 +109,21 @@ func load(ctx context.Context, ask asked, fresh bool) (*app.App, error) {
 	if len(faults) > 0 {
 		return nil, fmt.Errorf("the app %w\n  %s", errFaults, strings.Join(faults, "\n  "))
 	}
-	return read, tellCaptures(read, ask.captures, folder)
+	if err := tellCaptures(read, ask.captures, folder); err != nil {
+		return nil, err
+	}
+	return read, tellPictures(read, folder, fresh)
+}
+
+// tellPictures stops on an app with nothing for a map to show.
+func tellPictures(read *app.App, folder string, fresh bool) error {
+	switch {
+	case len(read.Config.Devices) > 0:
+		return nil
+	case fresh:
+		return fmt.Errorf("%w: no picture in %s or %s; run capture all first", app.ErrNoFile, folder, app.Pictures)
+	}
+	return fmt.Errorf("%w: no picture in %s; run journey build first", app.ErrNoFile, app.Pictures)
 }
 
 // tellCaptures says that there was no capture run, which is a fault in a folder that the run was told of.
@@ -99,6 +143,9 @@ func buildMap(ctx context.Context, c *config.Config, out string) error {
 	if err != nil {
 		return err
 	}
-	fmt.Printf("journey: wrote %d screens on %d devices in %s, and %d with no picture yet\n", built.Screens, built.Devices, out, built.Missing)
+	fmt.Printf("journey: wrote %d screens on %d devices in %s\n", built.Screens, built.Devices, out)
+	if lacks := c.Lacks(); lacks != "" {
+		fmt.Println("journey:", lacks)
+	}
 	return nil
 }

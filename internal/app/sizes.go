@@ -1,10 +1,12 @@
 package app
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"os"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/may-journal/xcode-tooling/internal/config"
@@ -21,7 +23,7 @@ type store struct {
 
 // size is one device of the capture config. Capture is the whole picture, and Screen the window cut from it.
 type size struct {
-	Folder, Title, Device, Platform string
+	Folder, Title, Device, Platform, Look string
 	picture.Size
 	Capture, Screen picture.Size
 }
@@ -36,6 +38,15 @@ func readStore(path string) (*store, error) {
 		return nil, fmt.Errorf("%s %w: %v", path, ErrNotJSON, err)
 	}
 	return read, nil
+}
+
+// shows says whether the map shows a shot. Its device is one of the sizes, and its look is light unless the size has
+// one of its own.
+func (s *store) shows(one shot) bool {
+	const usual = "light"
+	return slices.ContainsFunc(s.Sizes, func(size size) bool {
+		return size.Folder == one.Device && cmp.Or(size.Look, usual) == cmp.Or(one.Look, usual)
+	})
 }
 
 // plainName is a name that is safe as a folder, as an address and in the style.
@@ -71,28 +82,12 @@ func (s *store) checkNames(faults *faults) {
 	}
 }
 
-// drawn is how the map draws one kind of device.
-type drawn struct {
-	// width is how wide its pictures are saved, which is about twice what a page shows.
-	width int
-	// usual is the size of a screen with no size and no picture to measure.
-	usual picture.Size
-}
-
-var frames = map[string]drawn{
-	"phone":       {804, picture.Size{Width: 1206, Height: 2622}},
-	"fold-closed": {960, picture.Size{Width: 1398, Height: 2034}},
-	"fold-open":   {1200, picture.Size{Width: 1902, Height: 1338}},
-	"tablet":      {1100, picture.Size{Width: 2064, Height: 2752}},
-	"window":      {1280, picture.Size{Width: 1440, Height: 900}},
-}
+// widths are how wide each kind of device's pictures are saved, which is about twice what a page shows.
+var widths = map[string]int{"phone": 804, "fold-closed": 960, "fold-open": 1200, "tablet": 1100, "window": 1280}
 
 func (s size) asDevice() config.Device {
 	kind := s.frame()
-	device := config.Device{Name: s.Folder, Title: s.title(), Frame: kind, Width: frames[kind].width, Size: s.screen()}
-	if device.Size == (picture.Size{}) {
-		device.Size = frames[kind].usual
-	}
+	device := config.Device{Name: s.Folder, Title: s.title(), Frame: kind, Width: widths[kind]}
 	if kind == "window" {
 		device.Swaps = config.Ways{{To: "Tap", Says: "Click"}, {To: "tap", Says: "click"}, {To: "taps", Says: "clicks"}, {To: "tapped", Says: "clicked"}}
 	}

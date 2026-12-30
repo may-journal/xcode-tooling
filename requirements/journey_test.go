@@ -79,8 +79,8 @@ var nameCases = map[string]struct {
 	"a step that is gone":            {captured + "0103.1-paper.json", `"1.2"`, `"1.9"`, 78, "0103.1-paper on phone shows step 1.9, which 0103.1 does not have"},
 	"a picture after nothing":        {captured + "0103.1-paper.json", "0103.1-open", "0103.1-shut", 78, "0103.1-paper on phone is after 0103.1-shut, which has no picture"},
 	"a capture of another":           {captured + "0103.1-paper.json", `"paper"`, `"ink"`, 78, "tells of 0103.1-ink, not of 0103.1-paper"},
-	"a capture outside its folder":   {".build/captures/captures.json", "phone/0103.1-paper.png", "../0103.1-paper.png", 78, "has a picture of \"0103.1-paper\" with no plain name or place"},
-	"captures that are no JSON":      {".build/captures/captures.json", "[", "(", 78, "is not JSON"},
+	"a capture outside its folder":   {captureList, "phone/0103.1-paper.png", "../0103.1-paper.png", 78, "has a picture of \"0103.1-paper\" with no plain name or place"},
+	"captures that are no JSON":      {captureList, "[", "(", 78, "is not JSON"},
 	"a size that is a path":          {store, `"folder": "computer"`, `"folder": "../computer"`, 78, `the size "../computer" has no plain folder name`},
 	"two sizes of one name":          {store, `"folder": "computer"`, `"folder": "phone"`, 78, "two sizes have the folder phone"},
 	"no size at all":                 {store, `"sizes"`, `"places"`, 78, "has no sizes"},
@@ -90,6 +90,7 @@ var nameCases = map[string]struct {
 }
 
 const (
-	captured = ".build/captures/phone/"
-	store    = "fastlane/screenshots.json"
+	captured    = ".build/captures/phone/"
+	captureList = ".build/captures/captures.json"
+	store       = "fastlane/screenshots.json"
 )

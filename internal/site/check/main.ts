@@ -7,7 +7,7 @@ import { NAMES } from '../page/scripts/names.ts';
 import type { Names } from '../page/scripts/names.ts';
 import { findChromium, start } from './browser.ts';
 import type { Browser, Size, Tab } from './browser.ts';
-import { addressesIn, afterTurn, onPaper, readScreens, tryMotion } from './inside.ts';
+import { addressesIn, afterTurn, onPaper, readList, readScreens, tryMotion } from './inside.ts';
 import type { Found } from './inside.ts';
 import { checkKeys, checkPartAddress } from './keys.ts';
 import { checkPlain } from './plain.ts';
@@ -49,6 +49,7 @@ async function checkSize(browser: Browser, address: string, size: Size): Promise
     total.screens += found.screens;
     total.pictures += found.pictures;
   }
+  total.faults.push(...(await calm.run(readList, NAMES, readTexts)));
   await shoot(calm, size);
   await calm.close();
 

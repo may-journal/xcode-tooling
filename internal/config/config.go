@@ -3,9 +3,8 @@
 package config
 
 import (
+	"fmt"
 	"path/filepath"
-
-	"github.com/may-journal/xcode-tooling/internal/picture"
 )
 
 // Config is one app's journey.
@@ -21,12 +20,14 @@ type Config struct {
 	// Pictures is the folder that holds a folder of pictures for each device.
 	Pictures string
 	Devices  []Device
-	// Groups are the parts of the map, one for each requirement doc, in the order of their numbers.
+	// Groups are the parts of the map, one for each requirement doc, in the order of the journey diagram.
 	Groups []Group
+	// Waiting are the requirements that no device has a picture of, in that order too.
+	Waiting []Waiting
 }
 
 // Labels are the words a reader sees that are not about one app.
-type Labels struct{ Back, Choose, Missing, Next, Requirement, Where string }
+type Labels struct{ Back, Choose, Next, Requirement, Where string }
 
 // Words are a title and what is said under it.
 type Words struct{ Title, Says string }
@@ -36,6 +37,15 @@ type Group struct {
 	Words
 	Name string
 }
+
+// Waiting is a requirement doc with the ones in it that wait for a picture.
+type Waiting struct {
+	Group
+	Requirements []Requirement
+}
+
+// Requirement is one requirement, by its number.
+type Requirement struct{ Number, Name string }
 
 // Way is a way on: the screen it leads to, and what to tap.
 type Way struct{ To, Says string }
@@ -53,14 +63,13 @@ func (w Ways) Find(to string) (string, bool) {
 	return "", false
 }
 
-// Screen is one moment of a requirement, or a requirement with no picture yet.
+// Screen is one moment of a requirement, with its picture.
 type Screen struct {
 	Words
 	Name        string
 	Requirement string
 	Group       string
 	Leads       Ways
-	Missing     bool
 }
 
 // Device is one device with its screens, of which the first is what the app opens on.
@@ -70,8 +79,6 @@ type Device struct {
 	Frame string
 	// Width is how wide its pictures are saved.
 	Width int
-	// Size is its whole screen, for a frame with no picture to measure.
-	Size picture.Size
 	// Swaps are the words the device says in place of others, such as click for tap.
 	Swaps   Ways
 	Screens []Screen
@@ -79,6 +86,21 @@ type Device struct {
 
 // Ink is the color of the map's line on a light page and on a dark one.
 type Ink struct{ Light, Dark string }
+
+// Lacks says how many requirements have no picture, or nothing when each has one.
+func (c *Config) Lacks() string {
+	count := 0
+	for _, doc := range c.Waiting {
+		count += len(doc.Requirements)
+	}
+	switch count {
+	case 0:
+		return ""
+	case 1:
+		return "1 requirement has no picture yet"
+	}
+	return fmt.Sprintf("%d requirements have no picture yet", count)
+}
 
 // Picture is where a screen's picture is.
 func (c *Config) Picture(device, name string) string {

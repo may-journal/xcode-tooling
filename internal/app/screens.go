@@ -11,11 +11,10 @@ import (
 	"github.com/may-journal/xcode-tooling/internal/journey"
 )
 
-// moment is one screen of a device: a picture, or a requirement with none yet.
+// moment is one screen of a device, which is one picture of it.
 type moment struct {
 	*requirement
 	id, group string
-	pictured  bool
 	// fact is what the test wrote beside the picture, or nil once the captures are gone.
 	fact  *fact
 	leads config.Ways
@@ -57,7 +56,7 @@ func (a *App) screens(device string, fresh bool) []config.Screen {
 	return forward(screens)
 }
 
-// moments are the pictures of each requirement in turn, or the requirement alone when it has none.
+// moments are the pictures of each requirement in turn.
 func (a *App) moments(device string, names []string) []*moment {
 	a.checkNames(device, names)
 	var all []*moment
@@ -75,19 +74,15 @@ func (a *App) moments(device string, names []string) []*moment {
 	return all
 }
 
-// momentsOf are the pictures of one requirement, each like the blank one.
-func (a *App) momentsOf(device string, names []string, blank moment) []*moment {
+// momentsOf are the pictures of one requirement, each like the bare one.
+func (a *App) momentsOf(device string, names []string, bare moment) []*moment {
 	var own []*moment
 	for _, name := range names {
-		if numberOf(name) == blank.number {
-			made := blank
-			made.id, made.pictured, made.fact = name, true, a.captures.fact(device, name)
+		if numberOf(name) == bare.number {
+			made := bare
+			made.id, made.fact = name, a.captures.fact(device, name)
 			own = append(own, &made)
 		}
-	}
-	if own == nil {
-		blank.id = blank.number
-		return []*moment{&blank}
 	}
 	slices.SortStableFunc(own, inOrder)
 	return own
@@ -156,7 +151,6 @@ func (l *linker) screen(one *moment) config.Screen {
 		Requirement: one.number,
 		Group:       one.group,
 		Leads:       one.leads,
-		Missing:     !one.pictured,
 	}
 }
 

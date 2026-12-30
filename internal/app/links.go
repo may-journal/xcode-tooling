@@ -48,25 +48,16 @@ func lead(from, to *moment, says string) {
 	}
 }
 
-// start finds what the app opens on: the first picture of the nearest node to a persona that has one. An app with no
-// picture opens on its first requirement.
+// start finds what the app opens on: the first picture of the nearest node to a persona that has one. An app whose
+// diagram names none of its pictures opens on the first.
 func (l *linker) start() {
 	l.first = l.moments[0]
-	line := l.diagram.walk()
-	if !l.open(line, func(one *moment) bool { return one.pictured }) {
-		l.open(line, func(*moment) bool { return true })
-	}
-}
-
-func (l *linker) open(line []*node, passes func(*moment) bool) bool {
-	there := some(l.moments, passes)
-	for _, node := range line {
-		if held := one(there, node.has); held != nil {
+	for _, node := range l.diagram.walk() {
+		if held := l.entry(node); held != nil {
 			l.first, l.opening = held, node
-			return true
+			return
 		}
 	}
-	return false
 }
 
 func (n *node) has(one *moment) bool { return n.shows(one.requirement) }
@@ -111,7 +102,12 @@ func (l *linker) source(from *node) *moment {
 	if from.has(l.first) {
 		return l.first
 	}
-	return one(l.moments, func(held *moment) bool { return held.pictured && from.has(held) })
+	return l.entry(from)
+}
+
+// entry is the first picture of a node, which no test took further on when there is one that opens a test.
+func (l *linker) entry(node *node) *moment {
+	return one(entriesOf(some(l.moments, node.has)), node.has)
 }
 
 // entries are what an arrow into a node leads to, for each thing the node names.
@@ -124,15 +120,10 @@ func (l *linker) entries(to *node) []*moment {
 	return all
 }
 
-// entriesOf are the pictures that open a test, or else the first picture, or else the first requirement with none.
+// entriesOf are the pictures that open a test, or else the first one.
 func entriesOf(there []*moment) []*moment {
-	pictured := some(there, func(one *moment) bool { return one.pictured })
-	opens := some(pictured, func(one *moment) bool { return one.after() == "" })
-	switch {
-	case len(opens) > 0:
+	if opens := some(there, func(one *moment) bool { return one.after() == "" }); len(opens) > 0 {
 		return opens
-	case len(pictured) > 0:
-		return pictured[:1]
 	}
 	return there[:min(1, len(there))]
 }

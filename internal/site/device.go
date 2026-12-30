@@ -33,19 +33,13 @@ func newDevice(c *config.Config, one config.Device, whole bool) (*device, error)
 
 func (d *device) measure(c *config.Config) error {
 	for _, node := range d.tree.Nodes {
-		if node.Missing {
-			continue
-		}
 		size, err := picture.Measure(c.Picture(d.Name, node.Name))
 		if err != nil {
 			return err
 		}
 		d.sizes[node.Name] = size
 	}
-	d.size = d.Size
-	if first, pictured := d.sizes[d.tree.First.Name]; pictured {
-		d.size = first
-	}
+	d.size = d.sizes[d.tree.First.Name]
 	return nil
 }
 
@@ -68,29 +62,23 @@ func spokenLabels(labels config.Labels, one config.Device) config.Labels {
 	return config.Labels{
 		Back:        journey.Spoken(labels.Back, one),
 		Choose:      journey.Spoken(labels.Choose, one),
-		Missing:     journey.Spoken(labels.Missing, one),
 		Next:        journey.Spoken(labels.Next, one),
 		Requirement: journey.Spoken(labels.Requirement, one),
 		Where:       journey.Spoken(labels.Where, one),
 	}
 }
 
-// parts are the requirement docs with a screen here, then the ones that no line leads to.
+// parts are the requirement docs with a screen here, in the order of the journey.
 func (d *device) parts(c *config.Config) []part {
-	var led, alone []part
+	var all []part
 	for _, group := range c.Groups {
-		screens, lone := d.tree.Group(group.Name)
-		switch {
-		case len(screens) > 0:
-			led = append(led, d.part(group.Words, screens, lone))
-		case len(lone) > 0:
-			alone = append(alone, d.part(group.Words, nil, lone))
-			alone[len(alone)-1].Alone = true
+		led, lone := d.tree.Group(group.Name)
+		if len(led)+len(lone) == 0 {
+			continue
 		}
-	}
-	all := append(led, alone...)
-	for at := range all {
-		all[at].Address = d.Name + "/parts/" + strconv.Itoa(at+1)
+		one := d.part(group.Words, led, lone)
+		one.Address, one.Alone = d.Name+"/parts/"+strconv.Itoa(len(all)+1), len(led) == 0
+		all = append(all, one)
 	}
 	return all
 }

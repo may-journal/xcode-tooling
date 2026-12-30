@@ -75,7 +75,7 @@ func Test0026_2(t *testing.T) {
 		catches(t, harm{"1440x900", mapPage, `href="#computer/parts/0"`, `href="#map"`, "the skip link left the map of computer"})
 	})
 	t.Run("0026.2.2 a stop under the bar", func(t *testing.T) {
-		catches(t, harm{"390x844", mapStyle, "scroll-padding-block-start: var(--under-bar);", "", "is partly under the bar"})
+		catches(t, harm{"390x844", mapStyle, "scroll-padding-block-start: var(--under-bar);", "scroll-padding-block-start: calc(var(--bar) / 2);", "is partly under the bar"})
 	})
 	t.Run("0026.2.3 the address of a part", func(t *testing.T) {
 		catches(t, harm{"1440x900", mapScript, "screen === 'parts'", "screen === 'nothing'", "the title of the part is at"})
@@ -84,11 +84,14 @@ func Test0026_2(t *testing.T) {
 
 func Test0026_4(t *testing.T) {
 	t.Parallel()
-	t.Run("a page wider than its window", func(t *testing.T) {
+	t.Run("0026.4.1 a page wider than its window", func(t *testing.T) {
 		catches(t, harm{"320x640", mapStyle, "repeat(auto-fill, minmax(min(100%, var(--narrow-way)), 1fr))", "1fr 1fr", "scrolls sideways"})
 	})
-	t.Run("words past the edge", func(t *testing.T) {
+	t.Run("0026.4.1 words past the edge", func(t *testing.T) {
 		catches(t, harm{"320x640", mapStyle, "min(var(--narrow-map), 29vw)", "70vw", "runs out of its place"})
+	})
+	t.Run("0026.4.2 a list wider than its window", func(t *testing.T) {
+		catches(t, harm{"320x640", mapStyle, "minmax(min(100%, 18rem), 1fr)", "30rem", "the list of what has no picture is"})
 	})
 }
 
@@ -104,7 +107,7 @@ func Test0026_3(t *testing.T) {
 	mustDo(t, os.RemoveAll(filepath.Join(app, ".build", "captures")))
 	changesText(t, app, "docs/architecture/05-user-journey.md", "notes --> find", "", "find --> notes", "", "notes --> look", "")
 	out, code := runJourney(t, app, nil, "check", "-sizes", "1440x900")
-	sees(t, out, code, 0, "20 screens, ", "0 faults")
+	sees(t, out, code, 0, "14 screens, ", "0 faults")
 }
 
 func Test0026_6(t *testing.T) {
@@ -123,5 +126,5 @@ func Test0026_6(t *testing.T) {
 	changesText(t, app, "docs/requirements/0102-find-it-again.md", "2. Sorts notes", many.String()+"2. Sorts notes")
 	mustDo(t, os.RemoveAll(filepath.Join(app, ".build", "captures")))
 	out, code := runJourney(t, app, nil, "check", "-sizes", "1440x900 768x1024 390x844")
-	sees(t, out, code, 0, "44 screens, ", "0 faults")
+	sees(t, out, code, 0, "38 screens, ", "0 faults")
 }
