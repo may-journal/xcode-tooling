@@ -1,4 +1,4 @@
-// Opens every screen of a built map in headless Chromium, at three window sizes, and stops on a fault.
+// Opens every screen of a built map in headless Chromium, at four window sizes, and stops on a fault.
 import { execSync, spawn } from 'node:child_process';
 import {
   createReadStream,
@@ -15,6 +15,7 @@ import { extname, join, resolve } from 'node:path';
 const SIZES = [
   [1440, 900],
   [1024, 768],
+  [768, 1024],
   [390, 844],
 ];
 // The whole run ends after this many milliseconds, ten minutes.
@@ -297,6 +298,10 @@ async function pictures({ runs, shoots }, to, width, addresses) {
   }
 }
 
+if (!globalThis.WebSocket) {
+  console.error('journey-check: needs Node 22 or later, for its WebSocket');
+  process.exit(69);
+}
 const folder = resolve(process.argv[2]);
 const to = process.env.JOURNEY_SHOTS;
 const addresses = (process.env.JOURNEY_SHOOT ?? '').split(' ').filter(Boolean);
@@ -311,28 +316,33 @@ const waited = setTimeout(async () => {
   process.exit(1);
 }, LIMIT);
 let faults = 0;
-for (const size of SIZES) {
-  const still = await opens(browser, address, size, false);
-  const found = (await still.runs(`(${finds})()`)) ?? {
-    faults: ['the check never ended'],
-    pictures: 0,
-    screens: 0,
-  };
-  if (to) await pictures(still, to, size[0], addresses);
-  await still.closes();
-  const moving = await opens(browser, address, size, true);
-  found.faults.push(...((await moving.runs(`(${moves})()`)) ?? ['motion: the check never ended']));
-  await moving.sizes(SIZES.at(-1));
-  found.faults.push(...((await moving.runs(`(${turns})()`)) ?? ['a turned window: never ended']));
-  await moving.closes();
-  console.log(
-    `${size.join('x')}: ${found.screens} screens, ${found.pictures} pictures, ${found.faults.length} faults`
-  );
-  for (const fault of new Set(found.faults)) console.log(`  ${fault}`);
-  faults += found.faults.length;
+try {
+  for (const size of SIZES) {
+    const still = await opens(browser, address, size, false);
+    const found = (await still.runs(`(${finds})()`)) ?? {
+      faults: ['the check never ended'],
+      pictures: 0,
+      screens: 0,
+    };
+    if (to) await pictures(still, to, size[0], addresses);
+    await still.closes();
+    const moving = await opens(browser, address, size, true);
+    found.faults.push(
+      ...((await moving.runs(`(${moves})()`)) ?? ['motion: the check never ended'])
+    );
+    await moving.sizes(SIZES.at(-1));
+    found.faults.push(...((await moving.runs(`(${turns})()`)) ?? ['a turned window: never ended']));
+    await moving.closes();
+    console.log(
+      `${size.join('x')}: ${found.screens} screens, ${found.pictures} pictures, ${found.faults.length} faults`
+    );
+    for (const fault of new Set(found.faults)) console.log(`  ${fault}`);
+    faults += found.faults.length;
+  }
+} finally {
+  await browser.ends();
+  server.close();
+  clearTimeout(waited);
 }
 for (const error of browser.errors) console.log(`  console: ${error}`);
-await browser.ends();
-server.close();
-clearTimeout(waited);
 process.exit(faults + browser.errors.length ? 1 : 0);

@@ -6,7 +6,6 @@ JOURNEY_PAGE it also writes the whole map as that one page, its pictures lighter
 """
 
 import base64
-import glob
 import html
 import json
 import os
@@ -74,11 +73,26 @@ def variant(found, device, images):
         "says": spoken(found["map"]["says"], about),
         "first": first,
         "nodes": nodes,
+        "labels": {key: spoken(words, about) for key, words in found.labels.items()},
+        "elsewhere": {key: spoken(words, about) for key, words in found["map"].get("outside", {"title": found.labels["missing"], "says": ""}).items()},
         "sections": sections(found, device, children[first]),
         "outside": outside,
         "instead": found.layout(device).get("instead", {}),
     }
     return made, saved
+
+
+def kept(out, head):
+    """Every picture an earlier run saved in the folder. A file there that no run of this script made ends this one."""
+    data = os.path.join(out, "data.js")
+    if os.path.exists(data) and read(data).startswith(head):
+        (before,) = json.loads(read(data)[len(head) :].replace("const MAPS = ", "", 1).strip().strip(";"))
+        named = [(device, name) for device, made in before["variants"].items() for name, node in made["nodes"].items() if node["picture"]]
+        return {os.path.join(out, "img", device, size_name, f"{name}.jpg") for device, name in named for size_name in ("large", "small")}
+    for name in ("index.html", "journey.css", "journey.js", "data.js"):
+        if os.path.exists(os.path.join(out, name)):
+            stop(f"{out} already has its own {name}; name an empty folder")
+    return set()
 
 
 def light_pictures(found, variants):
@@ -129,24 +143,21 @@ def main():
     found = journey()
     out = os.environ.get("JOURNEY_SITE") or found.path("site", ".build/journey")
     data, head = os.path.join(out, "data.js"), f"// Written by journey.sh from {found.config}. Edit that file."
-    # Only a folder this script made may lose pictures, never a site's own.
-    again = os.path.exists(data) and read(data).startswith(head)
+    before = kept(out, head)
     os.makedirs(out, exist_ok=True)
     images, variants, saved = os.path.join(out, "img"), {}, set()
     for device in found["devices"]:
         variants[device], pictures = variant(found, device, images)
         saved |= pictures
     # A screen that has left the journey takes its pictures with it.
-    if again:
-        for old in set(glob.glob(os.path.join(glob.escape(images), "*", "*", "*.jpg"))) - saved:
+    for old in before - saved:
+        if os.path.exists(old):
             os.remove(old)
     save_page(found, out)
     whole = {
         "app": found["app"],
         "title": found["title"],
         "headline": found["map"]["headline"],
-        "labels": found.labels,
-        "outside": found["map"].get("outside", {"title": found.labels["missing"], "says": ""}),
         "variants": variants,
     }
     # A closing tag in the app's words must not end the script they are in.

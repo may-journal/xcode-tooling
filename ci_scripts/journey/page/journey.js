@@ -100,7 +100,7 @@ function frame(key, width, large) {
   const inside = node.picture
     ? `<img data-src="${picture(key, 'small')}" width="${across}" height="${down}" alt="${safe(node.title)}" draggable="false">` +
       (large ? `<img class="large" width="${across}" height="${down}" alt="">` : '')
-    : `<span>${safe(atlas.labels.missing)}</span>`;
+    : `<span>${safe(chart.labels.missing)}</span>`;
   const size =
     (width ? `--w:${width * slim(key)}px;` : `--tall:${down / across};`) +
     (slim(key) < 1 ? '--round:.034;' : '');
@@ -283,7 +283,7 @@ function draw() {
   const hero = make(
     'section',
     'hero',
-    `<div><h1>${safe(atlas.headline)}</h1><p>${safe(chart.says)}</p><p>${safe(atlas.labels.choose)}</p></div>`
+    `<div><h1>${safe(atlas.headline)}</h1><p>${safe(chart.says)}</p><p>${safe(chart.labels.choose)}</p></div>`
   );
   const start = make('a', 'node', `<span class="lift">${frame(first, 0, true)}</span>`);
   start.href = address(first);
@@ -301,7 +301,7 @@ function draw() {
   const trunk = small ? 26 : hero.firstChild.offsetLeft;
   const parts = [
     ...chart.sections,
-    ...(chart.outside.length ? [{ ...atlas.outside, branches: chart.outside, alone: true }] : []),
+    ...(chart.outside.length ? [{ ...chart.elsewhere, branches: chart.outside, alone: true }] : []),
   ];
 
   // The first line leaves the phone, underlines the title, and turns down the page.
@@ -325,10 +325,13 @@ function draw() {
     const tree = div('tree');
     section.append(tree);
     map.append(section);
-    const width = tree.clientWidth,
-      glass = small
-        ? look.small[3]
-        : Math.max(chart.frame === 'phone' ? 146 : 152, width * look.tree);
+    const width = tree.clientWidth;
+    const laid = small ? [] : wide(part.branches),
+      span = Math.max(0, ...laid.map((spot) => spot[1]));
+    // Many branches side by side make each one smaller, so none stands over the next.
+    const room = (width - 8 * span) / (span + 1) / look.edge,
+      usual = Math.max(chart.frame === 'phone' ? 146 : 152, width * look.tree);
+    const glass = small ? look.small[3] : Math.min(usual, room);
     const outer = glass * look.edge;
     const high = (key) => glass * slim(key) * (sizeOf(key)[1] / sizeOf(key)[0] + look.edge - 1);
     const reach = part.alone ? 58 : 128,
@@ -358,9 +361,7 @@ function draw() {
       for (const key of part.branches) lay(key, 0);
       tree.style.height = y + 'px';
     } else {
-      const laid = wide(part.branches),
-        span = Math.max(...laid.map((spot) => spot[1])),
-        deep = Math.max(...laid.map((spot) => spot[2]));
+      const deep = Math.max(...laid.map((spot) => spot[2]));
       const pitch = Math.min((width - outer) / Math.max(span, 1), outer * 1.72);
       const tops = [reach];
       for (let depth = 0; depth <= deep; depth++) {
@@ -654,11 +655,11 @@ function build(key) {
     'article',
     'view',
     `
-    <nav class="crumbs" aria-label="${safe(atlas.labels.where)}"><ol><li><a href="${address()}">${safe(atlas.title)}</a></li>${steps}<li aria-current="page">${safe(node.title)}</li></ol>
-      <a class="x" href="${address()}" aria-label="${safe(atlas.labels.back)}"><svg viewBox="0 0 12 12"><path d="M1 1l10 10M11 1L1 11"/></svg></a></nav>
+    <nav class="crumbs" aria-label="${safe(chart.labels.where)}"><ol><li><a href="${address()}">${safe(atlas.title)}</a></li>${steps}<li aria-current="page">${safe(node.title)}</li></ol>
+      <a class="x" href="${address()}" aria-label="${safe(chart.labels.back)}"><svg viewBox="0 0 12 12"><path d="M1 1l10 10M11 1L1 11"/></svg></a></nav>
     <div class="look"><div class="stage">${frame(key, 0, true)}</div>
-      <div class="words"><h1 tabindex="-1">${safe(node.title)}</h1><p>${safe(node.says)}</p><p class="requirement">${safe(atlas.labels.requirement)} ${safe(node.requirement)}</p></div>
-      <div class="on-from">${ways ? `<h2>${safe(atlas.labels.next)}</h2><div class="ways">${ways}</div>` : ''}</div></div>`
+      <div class="words"><h1 tabindex="-1">${safe(node.title)}</h1><p>${safe(node.says)}</p><p class="requirement">${safe(chart.labels.requirement)} ${safe(node.requirement)}</p></div>
+      <div class="on-from">${ways ? `<h2>${safe(chart.labels.next)}</h2><div class="ways">${ways}</div>` : ''}</div></div>`
   );
   made.dataset.key = key;
   fill($('.on-from', made), true);

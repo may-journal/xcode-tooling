@@ -185,15 +185,31 @@ func Test0018_3(t *testing.T) {
 
 func Test0018_4(t *testing.T) {
 	t.Parallel()
-	app := pebbles(t)
-	own := filepath.Join(app, "site", "img", "blog", "2026", "beach.jpg")
-	mustDo(t, os.MkdirAll(filepath.Dir(own), 0o755))
-	mustDo(t, os.WriteFile(own, []byte("a picture"), 0o644))
-	out, code := runScript(t, app, "journey.sh", "JOURNEY_SITE=site")
-	sees(t, out, code, 0)
-	if _, err := os.Stat(own); err != nil {
-		t.Errorf("the site lost its own picture: %v", err)
-	}
+	t.Run("0018.4.1 its pictures", func(t *testing.T) {
+		t.Parallel()
+		app := pebbles(t)
+		own := filepath.Join(app, "site", "img", "blog", "2026", "beach.jpg")
+		mustDo(t, os.MkdirAll(filepath.Dir(own), 0o755))
+		mustDo(t, os.WriteFile(own, []byte("a picture"), 0o644))
+		// The second build is the one that clears away pictures the first one saved.
+		for range 2 {
+			out, code := runScript(t, app, "journey.sh", "JOURNEY_SITE=site")
+			sees(t, out, code, 0)
+		}
+		if _, err := os.Stat(own); err != nil {
+			t.Errorf("the site lost its own picture: %v", err)
+		}
+	})
+	t.Run("0018.4.2 its home page", func(t *testing.T) {
+		t.Parallel()
+		app := pebbles(t)
+		home := filepath.Join(app, "site", "index.html")
+		mustDo(t, os.MkdirAll(filepath.Dir(home), 0o755))
+		mustDo(t, os.WriteFile(home, []byte("my home page"), 0o644))
+		out, code := runScript(t, app, "journey.sh", "JOURNEY_SITE=site")
+		sees(t, out, code, 1, "site already has its own index.html")
+		holds(t, "the home page", readsText(t, app, "site", "index.html"), "my home page")
+	})
 }
 
 func Test0018_5(t *testing.T) {
@@ -209,7 +225,7 @@ func Test0018_5(t *testing.T) {
 			t.Skip("the check needs Playwright's Chromium, which this machine lacks")
 		}
 		out, code := runScript(t, app, "journey-check.sh")
-		sees(t, out, code, 0, "1440x900: 9 screens", "1024x768: 9 screens", "390x844: 9 screens", "0 faults")
+		sees(t, out, code, 0, "1440x900: 9 screens", "1024x768: 9 screens", "768x1024: 9 screens", "390x844: 9 screens", "0 faults")
 	})
 	t.Run("0018.5.2 no browser", func(t *testing.T) {
 		t.Parallel()

@@ -6,11 +6,12 @@ JPG beside the config. Without one it writes the pages again over the pictures a
 """
 
 import glob
+import html
 import os
 import re
 import tempfile
 
-from shared import journey, on_device, read, sips, size, stop, trail, tree, write
+from shared import journey, no_pictures, on_device, read, sips, size, stop, trail, tree, write
 
 
 class Pages:
@@ -44,7 +45,7 @@ class Pages:
 
     def image(self, link, source, width, alt):
         """A picture of that width, which opens `link`."""
-        return f'<a href="{link}"><img src="{self.link(source)}" width="{width}" alt="{alt}"></a>'
+        return f'<a href="{link}"><img src="{self.link(source)}" width="{width}" alt="{html.escape(alt)}"></a>'
 
     def elsewhere(self, name):
         """The same screen on every other device that has it. Each picture opens at its full size."""
@@ -83,7 +84,8 @@ class Pages:
 
 def table(cells):
     """A table of (words, picture) cells: the words lead each column, with the picture under them."""
-    words, pictures = zip(*cells)
+    # An upright bar in the app's words would start a cell of its own.
+    words, pictures = zip(*([part.replace("|", "\\|") for part in cell] for cell in cells))
     return "\n".join("| " + " | ".join(row) + " |" for row in (words, [":-:"] * len(cells), pictures))
 
 
@@ -93,16 +95,17 @@ def tables(cells, across):
 
 
 def save_pictures(captures, found):
-    """Each device's captures as JPGs, for the devices that have some."""
+    """Each device's captures as JPGs, for the devices that have some, once every capture is there."""
+    ready = []
     for device, about in found["devices"].items():
-        if not os.path.isdir(os.path.join(captures, device)):
-            continue
-        for name, screen in on_device(found, device).items():
-            capture, out = os.path.join(captures, device, f"{screen['frame']}.png"), found.picture(device, name)
-            if not os.path.exists(capture):
-                stop(f"{name} has no capture at {capture}")
-            os.makedirs(os.path.dirname(out), exist_ok=True)
-            save_picture(capture, out, about)
+        if os.path.isdir(os.path.join(captures, device)):
+            for name, screen in on_device(found, device).items():
+                ready.append((os.path.join(captures, device, f"{screen['frame']}.png"), found.picture(device, name), about))
+    if lost := [capture for capture, _, _ in ready if not os.path.exists(capture)]:
+        stop(f"no capture at {', '.join(lost)}")
+    for capture, out, about in ready:
+        os.makedirs(os.path.dirname(out), exist_ok=True)
+        save_picture(capture, out, about)
 
 
 def save_picture(capture, out, about):
@@ -119,11 +122,13 @@ def save_picture(capture, out, about):
 
 def main():
     found = journey()
+    pages = Pages(found)
+    # Every page is ready, and every picture is there, before anything old goes.
+    ready = {name: pages.screen(name) for name in found["screens"]} | {"README": pages.first()}
     if captures := os.environ.get("JOURNEY_CAPTURES"):
         save_pictures(captures, found)
-    pages = Pages(found)
-    # Every page is ready before an old one goes, so a fault leaves them all as they were.
-    ready = {name: pages.screen(name) for name in found["screens"]} | {"README": pages.first()}
+    if lost := no_pictures(found):
+        stop(f"no picture at {', '.join(lost)}")
     os.makedirs(pages.folder, exist_ok=True)
     for old in glob.glob(f"{pages.folder}/*.md"):
         if read(old).startswith(pages.made):

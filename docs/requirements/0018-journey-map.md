@@ -35,9 +35,11 @@ screens the app has
    1. GIVEN Owner has a site with pictures of its own
       1. WHEN the map is built into the site's folder
          1. THEN the site's pictures are still there
+      2. WHEN that folder has a home page already
+         1. THEN the run stops naming it
 5. Opens every screen before a reader does
    1. GIVEN Owner has an app whose map is ready to check
       1. WHEN Owner runs `journey-check.sh`
-         1. THEN it opens every screen at three window sizes
+         1. THEN it opens every screen at four window sizes
       2. WHEN the Mac has no browser for it
          1. THEN the run stops naming what to install

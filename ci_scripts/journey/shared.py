@@ -100,9 +100,30 @@ def journey():
     return found
 
 
+def lacking(found):
+    """What each screen, missing screen and way on the map does not say, or names wrongly."""
+    screens, says = found["screens"], []
+    for name, screen in screens.items():
+        says += [f"{name} lacks {key}" for key in ("title", "says", "requirement", "leads") if key not in screen]
+    for name, screen in found["missing"].items():
+        says += [f"{name} lacks {key}" for key in ("title", "says", "requirement") if key not in screen]
+        if "from" in screen and "tap" not in screen:
+            says.append(f"{name} is from {screen['from']}, but lacks tap")
+    if says:
+        return says
+    for device in found["devices"]:
+        there = on_device(found, device)
+        for name, screen in there.items():
+            lost = [to for to in screen.get("branches", []) if to not in screen["leads"]]
+            says += [f"{name} branches to {to} on {device}, but does not lead there" for to in lost]
+    return says
+
+
 def check(found):
     """Ends the run on a way to nowhere on any device, or on a screen that no way or no part reaches."""
     screens = found["screens"]
+    if lacks := lacking(found):
+        stop("; ".join(lacks), 78)
     led_to = {to for screen in screens.values() for to in screen["leads"]}
     shown = {name for part in found["parts"] for name in part["screens"]}
     first = next(iter(screens))
@@ -209,6 +230,11 @@ def trail(name, children):
     while way[0] in parents:
         way.insert(0, parents[way[0]])
     return way
+
+
+def no_pictures(found):
+    """The pictures the config asks for that are not there."""
+    return [path for device in found["devices"] for name in on_device(found, device) if not os.path.exists(path := found.picture(device, name))]
 
 
 def size(path):
