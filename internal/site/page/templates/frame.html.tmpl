@@ -1,0 +1,11 @@
+{{define "frame" -}}
+<span class="frame frame--{{.Frame}} {{.Size}}{{if .Slim}} frame--slim{{end}}{{if .Blank}} frame--blank{{end}}"><span class="frame__edge"><span class="frame__glass">
+  {{- if .Blank -}}
+    <span class="frame__words">{{.Blank}}</span>
+  {{- else if .Key -}}
+    <img class="frame__picture" data-picture="{{.Key}}" width="{{.Width}}" height="{{.Height}}" alt="{{.Alt}}">
+  {{- else -}}
+    <img class="frame__picture" src="{{.Source}}" width="{{.Width}}" height="{{.Height}}" alt="{{.Alt}}" loading="{{.Loading}}" decoding="async">
+  {{- end -}}
+</span></span></span>
+{{- end}}

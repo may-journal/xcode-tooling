@@ -1,5 +1,5 @@
 // What the check does inside the page. Each function runs there alone, so it is given every name it needs.
-import type { Names } from './names.ts';
+import type { Names } from '../page/scripts/names.ts';
 
 export interface Found {
   faults: string[];
@@ -21,6 +21,7 @@ export async function readScreens({
   const all = (selector: string, from: ParentNode = document): HTMLElement[] => [
     ...from.querySelectorAll<HTMLElement>(selector),
   ];
+  const shown = (item: HTMLElement): boolean => item.getClientRects().length > 0;
   const meet = (a: DOMRect, b: DOMRect): boolean =>
     a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
 
@@ -37,43 +38,38 @@ export async function readScreens({
       item.getBoundingClientRect(),
     ]);
     for (const [place, [name, box]] of boxes.entries()) {
-      for (const [other, beside] of boxes.slice(place + 1)) {
+      for (const [other, beside] of boxes.slice(place + 1))
         if (meet(box, beside)) faults.push(`${where}: ${name} is over ${other}`);
-      }
     }
   };
   const measure = async (where: string, from: ParentNode): Promise<void> => {
-    for (const image of from.querySelectorAll<HTMLImageElement>('img:not(.large)')) {
+    for (const image of [...from.querySelectorAll('img')].filter(shown)) {
+      image.loading = 'eager';
       for (let tries = 0; image.naturalWidth === 0 && tries < 100; tries++) await wait(50);
-      const kept =
-        image.offsetWidth / image.offsetHeight / (image.naturalWidth / image.naturalHeight);
+      const ratio =
+        image.offsetWidth /
+        image.offsetHeight /
+        (Number(image.getAttribute('width')) / Number(image.getAttribute('height')));
+      const kept = Math.abs(
+        image.offsetWidth / image.offsetHeight / (image.naturalWidth / image.naturalHeight) - 1
+      );
       pictures += 1;
-      if (!(Math.abs(kept - 1) < 0.012)) {
-        faults.push(`${where}: the picture of ${image.alt} is missing or out of shape`);
-      }
+      if (!(Math.abs(ratio - 1) < 0.012 && kept < 0.012))
+        faults.push(
+          `${where}: the picture ${image.currentSrc.slice(-60)} is missing or out of shape`
+        );
     }
   };
 
-  const map = all(names.map)[0];
-  const sheet = all(names.sheet)[0];
-  if (!map || !sheet) return { faults: ['the page has no map'], screens: 0, pictures };
-  const addresses = (): string[] => [
-    ...new Set(
-      [...map.querySelectorAll<HTMLAnchorElement>('.node')].map((node) => node.hash.slice(1))
-    ),
-  ];
+  const screens = document.querySelector<HTMLElement>(names.screens);
+  const closed = (): boolean => !screens?.classList.contains(names.open);
   location.hash = device;
-  await until(
-    device,
-    () =>
-      sheet.hasAttribute(names.hidden) &&
-      addresses().some((address) => address.startsWith(`${device}/`))
-  );
-  await measure(device, map);
+  await until(device, () => document.documentElement.dataset.shown === device && closed());
+  await measure(device, document);
   if (document.documentElement.scrollWidth > innerWidth)
     faults.push(`${device}: the map scrolls sideways`);
-  const parts = all('.node .frame, .node b, .node .tap, .part h2, .part header p').filter(
-    (part) => part.offsetWidth > 0
+  const parts = all('.node .frame, .node__title, .node__tap, .part__title, .part__says').filter(
+    shown
   );
   for (const part of parts) {
     const box = part.getBoundingClientRect();
@@ -82,35 +78,42 @@ export async function readScreens({
   }
   overlaps(device, parts);
 
-  const every = addresses();
-  for (const address of every) {
+  const addresses = [
+    ...new Set(all('.map [data-screen]').map((item) => item.dataset.screen ?? '')),
+  ].filter((address) => address.startsWith(`${device}/`));
+  for (const address of addresses) {
     location.hash = address;
-    await until(
-      address,
-      () => all(names.view).length === 1 && address.endsWith(`/${all(names.view)[0]?.dataset.key}`)
-    );
+    const openTitle = (): string | undefined =>
+      all(names.screen)
+        .filter(shown)
+        .map((screen) => screen.getAttribute('aria-labelledby') ?? '')
+        .join();
+    await until(address, () => openTitle() === `${address}-title`);
     await Promise.allSettled(document.getAnimations().map((moving) => moving.finished));
-    const view = all(names.view)[0];
-    if (!view) continue;
-    await measure(address, view);
-    for (const link of view.querySelectorAll('a')) {
+    const screen = all(names.screen).find(shown);
+    if (!screen) continue;
+    await measure(address, screen);
+    for (const link of screen.querySelectorAll('a')) {
       const to = link.hash.slice(1);
-      if (to !== device && !every.includes(to))
+      if (to !== device && !addresses.includes(to))
         faults.push(`${address}: a link leads nowhere, to ${to}`);
     }
-    if (sheet.scrollWidth > sheet.clientWidth) faults.push(`${address}: scrolls sideways`);
-    const frame = all(names.bezel, view);
-    overlaps(address, [...frame, ...all('h1, .words p, .way, .crumbs ol', view)]);
-    if (innerWidth > 760 && frame.some((one) => one.getBoundingClientRect().bottom > innerHeight)) {
+    if (screens && screens.scrollWidth > screens.clientWidth)
+      faults.push(`${address}: scrolls sideways`);
+    const frame = all('.screen__stage .frame', screen);
+    overlaps(address, [
+      ...frame,
+      ...all('.screen__title, .screen__says, .screen__requirement, .way, .crumbs', screen),
+    ]);
+    if (innerWidth > 760 && frame.some((one) => one.getBoundingClientRect().bottom > innerHeight))
       faults.push(`${address}: the screen is cut off`);
-    }
   }
   for (let steps = 0; location.hash.includes('/') && steps < 9; steps++) {
     dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     await wait(60);
   }
-  await until(`${device}, by Escape`, () => sheet.hasAttribute(names.hidden));
-  return { faults, screens: every.length, pictures };
+  await until(`${device}, by Escape`, closed);
+  return { faults, screens: addresses.length, pictures };
 }
 
 /** Zooms into a screen and back with the page's motion, turns a zoom round halfway, and changes device on the way. */
@@ -120,6 +123,7 @@ export async function tryMotion(names: Names): Promise<string[]> {
   const all = (selector: string): HTMLElement[] => [
     ...document.querySelectorAll<HTMLElement>(selector),
   ];
+  const shown = (item: HTMLElement): boolean => item.getClientRects().length > 0;
   const until = async (what: string, right: () => boolean): Promise<void> => {
     for (let tries = 0; tries < 100; tries++) {
       if (right()) return;
@@ -129,18 +133,27 @@ export async function tryMotion(names: Names): Promise<string[]> {
   };
   const still = (): boolean =>
     document.getAnimations().every((moving) => moving.playState !== 'running');
-  const closed = (): boolean => all(names.sheet).every((sheet) => sheet.hasAttribute(names.hidden));
+  const closed = (): boolean =>
+    !document.querySelector(names.screens)?.classList.contains(names.open);
+  const openOnes = (): HTMLElement[] => all(names.screen).filter(shown);
 
   await wait(300);
-  const early = all(names.line).filter((mark) => mark.getBoundingClientRect().top > innerHeight);
+  const early = all('.line--trunk:not(.is-off) .line__mark').filter(
+    (mark) => mark.getBoundingClientRect().top > innerHeight
+  );
   if (early.length > 0) faults.push('motion: a trunk drew itself before anyone reached it');
 
-  const node = all(names.node).at(-2);
-  if (!node) return ['motion: the map has no screens'];
+  const node = all(names.node)
+    .filter(shown)
+    .findLast((item) => item.parentElement?.querySelector('.tree__branches') !== null);
+  if (!node) return ['motion: no screen on the map leads to another'];
   node.scrollIntoView({ block: 'center' });
   const spot = (): string =>
-    JSON.stringify([scrollY, node.querySelector('.frame')?.getBoundingClientRect()]);
-  await until('the map never finished drawing', () => !node.matches('.off') && still());
+    JSON.stringify([scrollY, node.querySelector(names.frame)?.getBoundingClientRect()]);
+  await until(
+    'the map never finished drawing',
+    () => !node.classList.contains('is-off') && still()
+  );
   const before = spot();
   node.click();
   await until('a zoom never ended', () => !closed() && still());
@@ -157,31 +170,65 @@ export async function tryMotion(names: Names): Promise<string[]> {
   node.click();
   await until(
     'a zoom that turned round did not leave one screen',
-    () => !closed() && all(names.view).length === 1 && still()
+    () => !closed() && openOnes().length === 1 && still()
   );
 
-  for (const link of all(names.device)) {
-    const name = link.dataset.kind ?? '';
+  for (const link of all(names.switch)) {
+    const name = link.dataset.name ?? '';
+    location.hash = all('.way').filter(shown)[0]?.dataset.screen ?? name;
     await wait(200);
     location.hash = name;
     await until(
       `${name} stayed under a screen`,
-      () => closed() && link.matches(names.chosen) && still()
-    );
-    const first = document.querySelector<HTMLAnchorElement>(names.start);
-    location.hash = first?.hash ?? '';
-    await until(
-      `the first screen of ${name} never opened`,
-      () => all(names.view).length === 1 && still()
+      () => document.documentElement.dataset.shown === name && closed() && still()
     );
   }
+  const last = all('.hero__screen').findLast(shown);
+  location.hash = last?.dataset.screen ?? '';
+  await until('the first screen never opened', () => openOnes().length === 1 && still());
   return faults;
 }
 
 /** Looks at an open screen once its window has turned from wide to narrow: each way on has to fit in it. */
-export async function afterTurn(names: Names): Promise<string[]> {
+export async function afterTurn(): Promise<string[]> {
   await new Promise((done) => setTimeout(done, 800));
-  const ways = [...document.querySelectorAll<HTMLElement>(names.way)];
+  const ways = [...document.querySelectorAll<HTMLElement>('.way')].filter(
+    (way) => way.getClientRects().length > 0
+  );
   const out = ways.filter((way) => way.getBoundingClientRect().right > innerWidth + 1);
   return out.map((way) => `a turned window left ${way.textContent?.trim()} outside it`);
+}
+
+/** What a page with no script shows at an address. Timers don't run there, so the waiting is done outside. */
+export interface Plain {
+  maps: string[];
+  screens: string[];
+  waysBack: number;
+  mainHeadings: number;
+}
+
+export function goTo(address: string): string {
+  location.hash = address;
+  return address;
+}
+
+export function lookAt(names: Names): Plain {
+  const shown = (selector: string): HTMLElement[] =>
+    [...document.querySelectorAll<HTMLElement>(selector)].filter(
+      (item) => item.getClientRects().length > 0
+    );
+  return {
+    maps: shown(names.device).map((device) => device.id),
+    screens: shown(names.screen).map((screen) => screen.id),
+    waysBack: shown('.screen__close').length,
+    mainHeadings: document.querySelectorAll('h1').length,
+  };
+}
+
+/** The address of every device, and of the first screens on each one's map. */
+export function addressesIn(names: Names): string[] {
+  return [...document.querySelectorAll<HTMLElement>(names.device)].flatMap((device) => {
+    const nodes = [...device.querySelectorAll<HTMLElement>(names.node)].slice(0, 2);
+    return [device.id, ...nodes.flatMap((node) => [node.dataset.screen ?? '', device.id])];
+  });
 }

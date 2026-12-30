@@ -1,0 +1,36 @@
+{{define "device" -}}
+<section class="device {{.Look}}" id="{{.Name}}" data-device="{{.Name}}" aria-labelledby="{{.Name}}-title">
+          <h2 class="unseen" id="{{.Name}}-title">{{.Title}}</h2>
+          {{- range .Parts}}
+          <section class="part{{if .Alone}} part--alone{{end}}" id="{{.Address}}" aria-labelledby="{{.Address}}-title">
+            <header class="part__words">
+              <h3 class="part__title" id="{{.Address}}-title">{{.Title}}</h3>
+              <p class="lead part__says">{{.Says}}</p>
+            </header>
+            <ul class="tree {{.Span}}">
+              {{- range .Nodes}}
+              {{template "node" .}}
+              {{- end}}
+            </ul>
+          </section>
+          {{- end}}
+        </section>
+{{- end}}
+
+{{define "node" -}}
+<li class="tree__item">
+                <a class="node {{.Place}}" href="{{.Link}}" data-screen="{{.Address}}">
+                  <span class="node__picture">{{template "frame" .Small}}</span>
+                  <span class="node__words">
+                    {{- with .Tap}}<span class="node__tap">{{.}}</span> {{end -}}
+                    <span class="node__title">{{.Title}}</span></span>
+                </a>
+                {{- with .Children}}
+                <ul class="tree__branches">
+                  {{- range .}}
+                  {{template "node" .}}
+                  {{- end}}
+                </ul>
+                {{- end}}
+              </li>
+{{- end}}

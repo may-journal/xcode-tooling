@@ -51,7 +51,7 @@ Numbers on nodes and letters on arrows match the callout table. The scripts and 
 | 3   | Xcode Cloud building an app, whose shim fetches the cloud scripts. | Each app runs the release its tag points at when the run starts. |
 | 4   | Builds, tester groups and Xcode Cloud runs. | The team's API key signs each call. |
 | 5   | The XcodeGen release the post-clone script downloads. | One generator version for every app. |
-| 6   | `cmd/journey`, which writes an app's screens as pages and as a map. | `journey.sh` builds it with the owner's Go when it runs, so no release holds a binary. |
+| 6   | `cmd/journey`, which writes an app's screens as pages and as a map. | `journey.sh` builds it with the owner's Go and Node when it runs, so no release holds a binary. |
 | A   | Runs `fastlane archive` or a status lane. | A Mac proves a build without uploading it. |
 | B   | The shared lanes read builds and groups, and start a run on main. | Nothing here uploads a build. |
 | C   | `archive` runs the post-clone script, which fetches XcodeGen. | Local and cloud projects match. |

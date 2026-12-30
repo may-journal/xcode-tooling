@@ -1,11 +1,13 @@
-// Opens every screen of a built map in Chromium, at four window sizes, and stops on a fault.
+// Opens every screen of a built map in Chromium, at four window sizes, and stops on a fault. journey-check.sh runs it with the map's folder.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { NAMES } from '../page/scripts/names.ts';
+import type { Names } from '../page/scripts/names.ts';
 import { findChromium, start } from './browser.ts';
 import type { Browser, Size, Tab } from './browser.ts';
 import { afterTurn, readScreens, tryMotion } from './inside.ts';
 import type { Found } from './inside.ts';
-import { NAMES } from './names.ts';
+import { checkPlain } from './plain.ts';
 import { readFound, readTexts } from './reads.ts';
 import { serve } from './server.ts';
 
@@ -21,14 +23,14 @@ const LIMIT = 600_000;
 /** The exit code for a tool that is not there. */
 const UNAVAILABLE = 69;
 
-const devicesIn = (devices: string): string[] =>
-  [...document.querySelectorAll<HTMLElement>(devices)].map((link) => link.dataset.kind ?? '');
+const devicesIn = (names: Names): string[] =>
+  [...document.querySelectorAll<HTMLElement>(names.switch)].map((link) => link.dataset.name ?? '');
 
 /** Everything one window size is checked for. */
 async function checkSize(browser: Browser, address: string, size: Size): Promise<Found> {
   const total: Found = { faults: [], screens: 0, pictures: 0 };
   const calm = await browser.open(address, { size, motion: false, script: true });
-  for (const device of await calm.run(devicesIn, NAMES.device, readTexts)) {
+  for (const device of await calm.run(devicesIn, NAMES, readTexts)) {
     const found = await calm.run(readScreens, { device, names: NAMES }, readFound);
     total.faults.push(...found.faults);
     total.screens += found.screens;
@@ -40,9 +42,12 @@ async function checkSize(browser: Browser, address: string, size: Size): Promise
   const moving = await browser.open(address, { size, motion: true, script: true });
   total.faults.push(...(await moving.run(tryMotion, NAMES, readTexts)));
   await moving.resize(NARROW);
-  total.faults.push(...(await moving.run(afterTurn, NAMES, readTexts)));
+  total.faults.push(...(await moving.run(afterTurn, undefined, readTexts)));
   await moving.close();
 
+  const plain = await browser.open(address, { size, motion: false, script: false });
+  total.faults.push(...(await checkPlain(plain)));
+  await plain.close();
   return total;
 }
 
@@ -52,8 +57,8 @@ async function shoot(tab: Tab, [width]: Size): Promise<void> {
   if (!folder) return;
   mkdirSync(folder, { recursive: true });
   const named = (process.env.JOURNEY_SHOOT ?? '').split(' ').filter((address) => address !== '');
-  for (const address of [...(await tab.run(devicesIn, NAMES.device, readTexts)), ...named]) {
-    await tab.run(show, { address, parts: NAMES.part }, String);
+  for (const address of [...(await tab.run(devicesIn, NAMES, readTexts)), ...named]) {
+    await tab.run(show, address, String);
     writeFileSync(
       join(folder, `${address.replaceAll('/', '-')}-${width}.png`),
       await tab.picture()
@@ -62,14 +67,16 @@ async function shoot(tab: Tab, [width]: Size): Promise<void> {
 }
 
 /** Runs in the page: shows an address, and a map from where its tree starts. */
-async function show({ address, parts }: { address: string; parts: string }): Promise<string> {
+async function show(address: string): Promise<string> {
   const wait = (time: number): Promise<void> => new Promise((done) => setTimeout(done, time));
   location.hash = address;
   await wait(1200);
-  const part = [...document.querySelectorAll<HTMLElement>(parts)].find(
+  const part = [...document.querySelectorAll<HTMLElement>('.part')].find(
     (one) => one.getClientRects().length > 0
   );
-  scrollTo(0, address.includes('/') || !part ? 0 : part.getBoundingClientRect().top + scrollY);
+  scrollTo({
+    top: address.includes('/') || !part ? 0 : part.getBoundingClientRect().top + scrollY,
+  });
   await wait(600);
   return address;
 }

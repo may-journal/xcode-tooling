@@ -9,12 +9,6 @@
 
 # It is for a developer's Mac, not Xcode Cloud: it needs Node and Playwright's Chromium, and exits 69 without them.
 set -eu
-
-# Node takes the types out of the check itself, which it does from 22.18 on.
-node -e 'process.exit(process.features.typescript ? 0 : 1)' >/dev/null 2>&1 || {
-	echo "journey-check: needs Node 22.18 or later" >&2
-	exit 69
-}
 here=$(cd "$(dirname "$0")" && pwd)
 site=$(mktemp -d)
 trap 'rm -rf "$site"' EXIT

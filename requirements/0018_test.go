@@ -80,7 +80,7 @@ func Test0018_2(t *testing.T) {
 		sees(t, out, code, 0, "14 screens on 2 devices")
 		page := readsText(t, app, "out/map/index.html")
 		holds(t, "the page", page, "<title>The Pebbles journey</title>")
-		holds(t, "the map", page+readsText(t, app, "out/map/data.js"), "Tap a note", "Click the gear", "what to click for the next.")
+		holds(t, "the page with no script run", page, "<h1", `id="phone/note"`, `href="#phone/note"`, "Tap a note", "Click the gear", "what to click for the next.")
 		holds(t, "the style", readsText(t, app, "out/map/journey.css"), "#b4532a", "#f0a27c")
 		asksNearby(t, page)
 		for _, picture := range []string{"phone/large/note.jpg", "phone/small/note.jpg", "computer/large/list.jpg"} {
@@ -96,7 +96,7 @@ func Test0018_2(t *testing.T) {
 		sees(t, out, code, 0)
 		page := readsText(t, app, "out/journey.html")
 		holds(t, "the one file", page, "data:image/jpeg;base64,", "Tap a note", "#b4532a")
-		for _, asked := range []string{`src="data.js"`, `src="journey.js"`, `href="journey.css"`} {
+		for _, asked := range []string{`src="journey.js"`, `href="journey.css"`} {
 			if strings.Contains(page, asked) {
 				t.Errorf("the one file still asks for %s", asked)
 			}

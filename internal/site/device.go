@@ -2,6 +2,7 @@ package site
 
 import (
 	"cmp"
+	"encoding/json"
 	"slices"
 
 	"github.com/may-journal/xcode-tooling/internal/config"
@@ -9,27 +10,25 @@ import (
 	"github.com/may-journal/xcode-tooling/internal/picture"
 )
 
-// device is one device's map: its tree, its words and the size of each of its pictures.
-type device struct {
-	config.Device
-	Labels   config.Labels
-	Says     string
-	tree     journey.Tree
-	sections []section
-	size     picture.Size
-	sizes    map[string]picture.Size
-}
-
 // newDevice reads one device's screens, and the size of each of its pictures.
-func newDevice(c *config.Config, one config.Device) (*device, error) {
+func newDevice(c *config.Config, one config.Device, whole bool) (*device, error) {
 	d := &device{
-		Device: one,
-		Labels: spokenLabels(c.Labels, one),
-		Says:   journey.Spoken(c.Map.Says, one),
-		tree:   journey.Grow(journey.WithMissing(c, one)),
-		sizes:  map[string]picture.Size{},
+		Device:  one,
+		Labels:  spokenLabels(c.Labels, one),
+		Says:    journey.Spoken(c.Map.Says, one),
+		Journey: c.Title,
+		instead: c.LayoutOf(one).Instead,
+		tree:    journey.Grow(journey.WithMissing(c, one)),
+		screens: map[string]*screen{},
+		sizes:   map[string]picture.Size{},
+		whole:   whole,
 	}
-	d.sections = d.parts(c)
+	for _, node := range d.tree.Nodes {
+		d.screens[node.Name] = &screen{Node: node, device: d}
+		d.Screens = append(d.Screens, d.screens[node.Name])
+	}
+	d.First = d.screens[d.tree.First.Name]
+	d.Parts = d.parts(c)
 	return d, d.measure(c)
 }
 
@@ -60,9 +59,9 @@ func spokenLabels(labels config.Labels, one config.Device) config.Labels {
 	}
 }
 
-// parts are the first screen's branches in the parts of the map.
-func (d *device) parts(c *config.Config) []section {
-	var parts []section
+// parts are the first screen's branches in the parts of the map, then what no screen leads to.
+func (d *device) parts(c *config.Config) []part {
+	var parts []part
 	for at, one := range c.Map.Parts {
 		nodes := d.branches(c, at)
 		// A device can lack every screen of a part, and an empty part has nowhere for its line to go.
@@ -72,20 +71,26 @@ func (d *device) parts(c *config.Config) []section {
 		if len(parts) == 0 {
 			one.Says = cmp.Or(c.LayoutOf(d.Device).Says, one.Says)
 		}
-		parts = append(parts, section{d.spoken(one.Words), namesOf(nodes)})
+		parts = append(parts, d.part(len(parts), one.Words, nodes))
+	}
+	if outside := d.outside(); len(outside) > 0 {
+		words := c.Map.Outside
+		words.Title = cmp.Or(words.Title, c.Labels.Missing)
+		last := d.part(len(parts), words, outside)
+		last.Alone = true
+		parts = append(parts, last)
 	}
 	return parts
 }
 
-func (d *device) spoken(told config.Words) words {
-	return words{journey.Spoken(told.Title, d.Device), journey.Spoken(told.Says, d.Device)}
-}
-
-// elsewhere is what the map says of the screens that no way leads to.
-func (d *device) elsewhere(c *config.Config) words {
-	told := c.Map.Outside
-	told.Title = cmp.Or(told.Title, c.Labels.Missing)
-	return d.spoken(told)
+func (d *device) part(at int, words config.Words, nodes []*journey.Node) part {
+	row := journey.Lay(nodes)
+	return part{
+		Address: d.Name + "/parts/" + string(rune('1'+at)),
+		Words:   config.Words{Title: journey.Spoken(words.Title, d.Device), Says: journey.Spoken(words.Says, d.Device)},
+		Row:     row,
+		Nodes:   d.of(row.Nodes),
+	}
 }
 
 // branches are the first screen's that one part names. A branch that no part names joins the last one.
@@ -105,4 +110,14 @@ func homeOf(parts []config.Part, name string) int {
 
 func (d *device) outside() []*journey.Node {
 	return slices.DeleteFunc(slices.Clone(d.tree.Nodes), d.tree.Reached)
+}
+
+// Instead is the screens the device lacks, each with the one that stands in for it, as JSON for the page's code.
+func (d *device) Instead() (string, error) {
+	pairs := map[string]string{}
+	for _, pair := range d.instead {
+		pairs[pair.To] = pair.Says
+	}
+	body, err := json.Marshal(pairs)
+	return string(body), err
 }

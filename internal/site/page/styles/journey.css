@@ -1,0 +1,1303 @@
+:root {
+  /* Color */
+  --paper: #fff;
+  --text: #1d1d1f;
+  --quiet: #6e6e73;
+  --ink: #0066cc;
+  --pencil: #c3c4c8;
+  --hair: #e4e4e8;
+  --track: #ededf0;
+  --thumb: #fff;
+  --blank: #fafafb;
+  --metal-edge: #9c9da2;
+  --metal-dark: #55565b;
+  --metal-light: #707176;
+  --metal-far: #66676c;
+  --metal: linear-gradient(
+    90deg,
+    var(--metal-edge),
+    var(--metal-dark) 3%,
+    var(--metal-light) 12%,
+    var(--metal-far) 88%,
+    var(--metal-dark) 97%,
+    var(--metal-edge)
+  );
+  --hinge: #6d6e73;
+  --crease: #3c3d41;
+  --lens: #2b2d38;
+  --glass-rim: #050506;
+  --glass-off: #111;
+  --island: #000;
+  --rim: rgb(0 0 0 / 0.16);
+  --shadow-thumb: rgb(0 0 0 / 0.14);
+  --shadow-near: rgb(0 0 0 / 0.14);
+  --shadow-far: rgb(20 24 34 / 0.3);
+
+  /* Type */
+  --text-tiny: 0.8125rem;
+  --text-small: 0.875rem;
+  --text-body: 1.0625rem;
+  --text-lead: 1.3125rem;
+  --text-heading: 1.5rem;
+  --face: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif;
+  --face-display: -apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, sans-serif;
+
+  /* Space */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2.5rem;
+  --space-7: 3rem;
+  --bar: 3.25rem;
+  --side: max(1.5rem, 5.5vw, calc((100vw - 93.75rem) / 2));
+  --view: 100vh;
+
+  /* What stands over what */
+  --under: -1;
+  --over-lines: 1;
+  --over-words: 2;
+  --over-words-too: 3;
+  --over-map: 20;
+  --over-screens: 30;
+  --over-all: 31;
+
+  /* Motion */
+  --ease: cubic-bezier(0.32, 0.72, 0, 1);
+  --quick: 0.25s;
+  --calm: 0.45s;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #000;
+    --text: #f5f5f7;
+    --quiet: #98989d;
+    --ink: #2997ff;
+    --pencil: #48484c;
+    --hair: #242427;
+    --track: #1f1f22;
+    --thumb: #545458;
+    --blank: #0e0e10;
+    --metal-edge: #b4b5ba;
+    --metal-dark: #6b6c71;
+    --metal-light: #85868b;
+    --metal-far: #7b7c81;
+    --rim: rgb(255 255 255 / 0.28);
+    --shadow-near: transparent;
+    --shadow-far: transparent;
+  }
+}
+
+@media (width < 47.5rem) {
+  :root {
+    --bar: 6rem;
+    --side: 1.25rem;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+:root {
+  background: var(--paper);
+  scrollbar-gutter: stable;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+:root.is-looking {
+  overflow: hidden;
+}
+
+body {
+  margin: 0;
+  color: var(--text);
+  font: 100% / 1.47 var(--face);
+  font-size: var(--text-body);
+  letter-spacing: -0.022em;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+p,
+ol,
+ul {
+  margin: 0;
+  padding: 0;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--face-display);
+  font-weight: 600;
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+ol,
+ul {
+  list-style: none;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+img,
+svg {
+  display: block;
+}
+
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 5px;
+  border-radius: 0.375rem;
+}
+
+/* Words for a screen reader, which the picture beside them shows. */
+.unseen {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The first stop for a keyboard, out of sight until it gets there. */
+.skip {
+  position: fixed;
+  z-index: var(--over-all);
+  inset-block-start: var(--space-2);
+  inset-inline-start: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  border-radius: 0.5rem;
+  background: var(--paper);
+  translate: 0 -200%;
+}
+
+.skip:focus-visible {
+  translate: none;
+}
+
+/* The paragraph under a title */
+.lead {
+  color: var(--quiet);
+  font-size: var(--text-lead);
+  line-height: 1.38;
+  letter-spacing: -0.012em;
+}
+
+@media (width < 47.5rem) {
+  .lead {
+    font-size: 1.1875rem;
+  }
+}
+
+/* How wide the glass of each device gets: in the opening, on its own page, as a way on and on the map. */
+.look--phone {
+  --edge: 1.076;
+  --hero: 22.5rem;
+  --alone: 21.875rem;
+  --way: 10.25rem;
+  --least: 9.125rem;
+  --share: 0.138;
+}
+
+.look--fold-closed {
+  --edge: 1.068;
+  --hero: 30rem;
+  --alone: 27.5rem;
+  --way: 11rem;
+  --least: 9.5rem;
+  --share: 0.15;
+}
+
+.look--fold-open {
+  --edge: 1.044;
+  --hero: 37.5rem;
+  --alone: 36.25rem;
+  --way: 14.5rem;
+  --least: 9.5rem;
+  --share: 0.172;
+}
+
+.look--tablet {
+  --edge: 1.068;
+  --hero: 33.75rem;
+  --alone: 30rem;
+  --way: 11.25rem;
+  --least: 9.5rem;
+  --share: 0.166;
+}
+
+.look--window {
+  --edge: 1;
+  --hero: 40rem;
+  --alone: 40rem;
+  --way: 15.625rem;
+  --least: 9.5rem;
+  --share: 0.178;
+}
+
+/* The same on a narrow screen */
+.look--phone {
+  --narrow-hero: 14.375rem;
+  --narrow-alone: 16rem;
+  --narrow-way: 9.375rem;
+  --narrow-map: 7.375rem;
+}
+
+.look--fold-closed {
+  --narrow-hero: 16.875rem;
+  --narrow-alone: 18.75rem;
+  --narrow-way: 9.5rem;
+  --narrow-map: 8.5rem;
+}
+
+.look--fold-open {
+  --narrow-hero: 20.3125rem;
+  --narrow-alone: 20.3125rem;
+  --narrow-way: 9.625rem;
+  --narrow-map: 9.875rem;
+}
+
+.look--tablet {
+  --narrow-hero: 18.125rem;
+  --narrow-alone: 18.75rem;
+  --narrow-way: 9.5rem;
+  --narrow-map: 8.75rem;
+}
+
+.look--window {
+  --narrow-hero: 20.625rem;
+  --narrow-alone: 21.125rem;
+  --narrow-way: 9.75rem;
+  --narrow-map: 10.25rem;
+}
+
+/* A device, drawn from the width of its glass, so it looks the same at any size */
+.frame {
+  --glass: calc(var(--wide) * var(--slim, 1));
+  --body: calc(var(--round) + var(--metal-share) + var(--black-share));
+  position: relative;
+  display: block;
+  inline-size: calc(var(--glass) * (1 + 2 * var(--metal-share) + 2 * var(--black-share)));
+  padding: calc(var(--glass) * var(--metal-share));
+  border-radius: calc(var(--glass) * var(--body));
+  background: var(--metal);
+  box-shadow:
+    0 calc(var(--glass) * 0.012) calc(var(--glass) * 0.035) var(--shadow-near),
+    0 calc(var(--glass) * 0.13) calc(var(--glass) * 0.24) calc(var(--glass) * -0.09)
+      var(--shadow-far);
+}
+
+.frame__edge {
+  position: relative;
+  display: block;
+  padding: calc(var(--glass) * var(--black-share));
+  border-radius: calc(var(--glass) * (var(--round) + var(--black-share)));
+  background: var(--glass-rim);
+}
+
+.frame__glass {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  inline-size: var(--glass);
+  aspect-ratio: var(--across) / var(--down);
+  border-radius: calc(var(--glass) * var(--round));
+  background: var(--glass-off);
+}
+
+.frame__picture {
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+/* A phone, with its island and its buttons */
+.frame--phone {
+  --round: 0.15;
+  --metal-share: 0.011;
+  --black-share: 0.027;
+}
+
+/* The island */
+.frame--phone .frame__glass::after {
+  content: '';
+  position: absolute;
+  inset-block-start: 1.65%;
+  inset-inline-start: 50%;
+  inline-size: 30.5%;
+  block-size: 4.2%;
+  border-radius: 99px;
+  background: var(--island);
+  transform: translateX(-50%);
+}
+
+/* The buttons on both sides */
+.frame--phone::before,
+.frame--phone::after {
+  content: '';
+  position: absolute;
+  z-index: var(--under);
+  inline-size: calc(var(--glass) * 0.02);
+  background: var(--metal);
+}
+
+.frame--phone::before {
+  inset-inline-start: calc(var(--glass) * -0.008);
+  inset-block-start: 20%;
+  block-size: 17%;
+  border-start-start-radius: 2px;
+  border-end-start-radius: 2px;
+  -webkit-mask: linear-gradient(var(--island) 40%, transparent 40% 60%, var(--island) 60%);
+  mask: linear-gradient(var(--island) 40%, transparent 40% 60%, var(--island) 60%);
+}
+
+.frame--phone::after {
+  inset-inline-end: calc(var(--glass) * -0.008);
+  inset-block-start: 25%;
+  block-size: 12%;
+  border-start-end-radius: 2px;
+  border-end-end-radius: 2px;
+}
+
+/* A phone that folds, closed and open */
+.frame--fold-closed {
+  --round: 0.075;
+  --metal-share: 0.01;
+  --black-share: 0.024;
+}
+
+/* The hinge, down the closed side */
+.frame--fold-closed::before {
+  content: '';
+  position: absolute;
+  z-index: var(--under);
+  inset-block: 4%;
+  inset-inline-start: calc(var(--glass) * -0.012);
+  inline-size: calc(var(--glass) * 0.03);
+  border-radius: calc(var(--glass) * 0.012);
+  background: var(--hinge);
+}
+
+.frame--fold-open {
+  --round: 0.035;
+  --metal-share: 0.006;
+  --black-share: 0.016;
+}
+
+/* The hinge, at the top and the bottom of the fold */
+.frame--fold-open::before {
+  --cut: calc(var(--glass) * 0.006);
+  content: '';
+  position: absolute;
+  z-index: var(--over-lines);
+  inset: 0;
+  margin: auto;
+  inline-size: 4.6%;
+  background: linear-gradient(
+    var(--crease) var(--cut),
+    transparent 0 calc(100% - var(--cut)),
+    var(--crease) 0
+  );
+}
+
+/* A tablet, with its camera */
+.frame--tablet {
+  --round: 0.03;
+  --metal-share: 0.006;
+  --black-share: 0.028;
+}
+
+/* The camera */
+.frame--tablet .frame__edge::before {
+  content: '';
+  position: absolute;
+  inset-block-start: calc(var(--glass) * 0.011);
+  inset-inline-start: 50%;
+  inline-size: calc(var(--glass) * 0.006);
+  block-size: calc(var(--glass) * 0.006);
+  border-radius: 50%;
+  background: var(--lens);
+}
+
+/* A window has a hairline edge and a deeper shadow, and its title bar is in the picture. */
+.frame--window {
+  --round: 0.014;
+  --metal-share: 0;
+  --black-share: 0;
+  border-radius: max(5px, var(--glass) * var(--round));
+  background: none;
+  box-shadow:
+    0 0 0 1px var(--rim),
+    0 calc(var(--glass) * 0.006) calc(var(--glass) * 0.02) var(--shadow-near),
+    0 calc(var(--glass) * 0.05) calc(var(--glass) * 0.11) calc(var(--glass) * -0.03)
+      var(--shadow-far);
+}
+
+.frame--window .frame__edge,
+.frame--window .frame__glass {
+  padding: 0;
+  border-radius: inherit;
+}
+
+.frame--window .frame__glass {
+  background: var(--paper);
+}
+
+/* A window much taller than the rest, such as one of settings */
+.frame--slim {
+  --round: 0.034;
+}
+
+/* A screen with no picture yet is only a pencil outline. */
+.frame--blank {
+  --line: 1.5px;
+  padding: 0;
+  border: var(--line) solid var(--pencil);
+  background: var(--paper);
+  box-shadow: none;
+}
+
+.frame--blank::before,
+.frame--blank::after,
+.frame--blank .frame__edge::before,
+.frame--blank .frame__glass::after {
+  display: none;
+}
+
+.frame--blank .frame__edge {
+  padding: calc(var(--glass) * (var(--black-share) + var(--metal-share)) - var(--line));
+  background: var(--paper);
+}
+
+.frame--blank .frame__glass {
+  display: grid;
+  place-items: center;
+  inline-size: auto;
+  background: var(--blank);
+}
+
+.frame__words {
+  padding: 8%;
+  color: var(--quiet);
+  font-size: var(--text-small);
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  text-align: center;
+}
+
+/* The bar over every page: the name of the app, the parts of the map and the devices */
+.bar {
+  position: fixed;
+  z-index: var(--over-screens);
+  inset-block-start: 0;
+  inset-inline: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-5);
+  block-size: var(--bar);
+  padding-inline: var(--side);
+  background: var(--paper);
+}
+
+.bar::after {
+  content: '';
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline: 0;
+  block-size: 1px;
+  background: var(--hair);
+  opacity: 0;
+  transition: opacity var(--quick);
+}
+
+.is-scrolled .bar::after,
+.is-looking .bar::after {
+  opacity: 1;
+}
+
+.bar__name {
+  font-size: 1.1875rem;
+  font-weight: 600;
+}
+
+.bar__parts {
+  margin-inline-start: auto;
+  transition:
+    opacity var(--quick),
+    visibility var(--quick);
+}
+
+.is-looking .bar__parts {
+  visibility: hidden;
+  opacity: 0;
+}
+
+.bar__list {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.bar__part {
+  display: block;
+  padding: 0.375rem var(--space-3);
+  color: var(--quiet);
+  font-size: var(--text-tiny);
+  letter-spacing: -0.01em;
+  transition: color var(--quick);
+}
+
+.bar__part:hover,
+.bar__part[aria-current] {
+  color: var(--text);
+}
+
+@media (width <= 77.5rem) {
+  .bar__parts {
+    display: none;
+  }
+}
+
+@media (width < 47.5rem) {
+  .bar {
+    flex-wrap: wrap;
+    align-content: center;
+    gap: 0.375rem;
+  }
+}
+
+/* The choice of device, with a thumb that slides under the chosen one */
+.switch__list {
+  position: relative;
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  padding: 2px;
+  border-radius: 0.5625rem;
+  background: var(--track);
+}
+
+/* The thumb under the chosen device */
+.switch__list::before {
+  content: '';
+  position: absolute;
+  inset-block: 2px;
+  inset-inline-start: 2px;
+  inline-size: calc((100% - 4px) / var(--devices));
+  border-radius: 0.4375rem;
+  background: var(--thumb);
+  box-shadow: 0 1px 3px var(--shadow-thumb);
+  transform: translateX(calc(100% * var(--chosen, 0)));
+  transition: transform 0.4s var(--ease);
+}
+
+.switch__device {
+  position: relative;
+  display: block;
+  padding-inline: var(--space-4);
+  font-size: var(--text-tiny);
+  font-weight: 500;
+  line-height: 1.75rem;
+  letter-spacing: -0.01em;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.switch__device:focus-visible {
+  outline-offset: 0;
+}
+
+@media (width <= 68.75rem) {
+  .switch__device {
+    padding-inline: var(--space-3);
+  }
+}
+
+@media (width < 47.5rem) {
+  .switch {
+    inline-size: 100%;
+  }
+
+  .switch__device {
+    padding: 0;
+    font-size: 0.75rem;
+    line-height: 1.875rem;
+    letter-spacing: -0.03em;
+  }
+}
+
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 5vw;
+  min-block-size: min(var(--view), 61.25rem);
+  padding: calc(var(--bar) + var(--space-5)) var(--side) var(--space-7);
+}
+
+.hero__words {
+  padding-inline-start: var(--space-7);
+  transition: opacity 0.35s;
+}
+
+.hero__title {
+  font-size: clamp(3.25rem, 6.6vw, 6.5rem);
+  line-height: 1.03;
+  letter-spacing: -0.035em;
+}
+
+.hero__says,
+.hero__choose {
+  max-inline-size: 21em;
+}
+
+.hero__says {
+  margin-block-start: 3.25rem;
+}
+
+.hero__choose {
+  margin-block-start: 0.875rem;
+  color: var(--text);
+  font-weight: 600;
+}
+
+.hero__screen {
+  display: block;
+  transition: opacity 0.35s;
+}
+
+.hero__screen .frame {
+  --wide: min(var(--hero), 36vw, (var(--view) - 10.25rem) * var(--across) / var(--down));
+  transition: transform var(--calm) var(--ease);
+}
+
+.hero__screen.look--low .frame {
+  --wide: min(var(--hero), 42vw, (var(--view) - 10.25rem) * var(--across) / var(--down));
+}
+
+@media (hover: hover) {
+  .hero__screen:hover .frame {
+    transform: translateY(-6px);
+  }
+}
+
+@media (width < 47.5rem) {
+  .hero {
+    display: block;
+    min-block-size: 0;
+    padding-block-start: calc(var(--bar) + 2rem);
+  }
+
+  .hero__words {
+    padding-inline-start: 0;
+  }
+
+  .hero__title {
+    font-size: 3.125rem;
+  }
+
+  .hero__says {
+    margin-block-start: var(--space-4);
+  }
+
+  .hero__choose {
+    margin-block-start: var(--space-2);
+  }
+
+  .hero__screen {
+    inline-size: fit-content;
+    margin: var(--space-6) auto 0;
+  }
+
+  .hero__screen .frame,
+  .hero__screen.look--low .frame {
+    --wide: var(--narrow-hero);
+  }
+}
+
+/* The parts of the map, each with its words and its tree */
+.map {
+  position: relative;
+  overflow: clip;
+  padding-block-end: 8.75rem;
+}
+
+.part {
+  position: relative;
+  padding-block: 6.875rem 0;
+  padding-inline: calc(var(--side) + var(--space-7)) var(--side);
+  scroll-margin-block-start: -2.125rem;
+}
+
+.part__words {
+  transition: opacity 0.35s;
+}
+
+.part__title {
+  font-size: clamp(2.375rem, 4.4vw, 4rem);
+  line-height: 1.06;
+  letter-spacing: -0.028em;
+}
+
+.part__says {
+  max-inline-size: 32em;
+  margin-block-start: 0.875rem;
+}
+
+/* The tree is one grid: a row for each depth, and each screen moved along it by its column. */
+.tree {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: 100%;
+  align-items: start;
+  row-gap: 9.75rem;
+  margin-block-start: 1.75rem;
+  padding-block-start: 8rem;
+}
+
+.part--alone .tree {
+  padding-block-start: 3.625rem;
+}
+
+.tree__item,
+.tree__branches {
+  display: contents;
+}
+
+@media (width < 47.5rem) {
+  .part {
+    padding-block: 5.5rem 0;
+    padding-inline: 3.25rem 1.25rem;
+  }
+
+  .tree,
+  .part--alone .tree {
+    row-gap: var(--space-6);
+    padding-block: 1.625rem var(--space-6);
+  }
+
+  .part--alone .tree {
+    padding-block-start: 0;
+  }
+}
+
+/* One screen on the map, with what to tap over it and its title under it */
+.node {
+  /* Many branches side by side make each one smaller, so none stands over the next. */
+  --room: calc((100cqi - 8px * var(--span)) / (var(--span) + 1) / var(--edge));
+  --wide: min(max(var(--least), var(--share) * 100cqi), var(--room));
+  --outer: calc(var(--wide) * var(--edge));
+  --pitch: min((100cqi - var(--outer)) / max(var(--span), 1), var(--outer) * 1.72);
+  --along: calc(var(--column) * var(--pitch));
+  position: relative;
+  grid-row: calc(var(--depth) + 1);
+  grid-column: 1;
+  display: block;
+  inline-size: var(--outer);
+  margin-inline-start: var(--along);
+  transition: opacity 0.35s;
+}
+
+.node__picture {
+  display: block;
+  transition:
+    opacity 0.6s,
+    translate 0.7s var(--ease);
+}
+
+.node .frame {
+  margin-inline: auto;
+  transition: transform var(--calm) var(--ease);
+}
+
+.node__words {
+  display: block;
+}
+
+.node__title {
+  display: block;
+  margin-block-start: 1.125rem;
+  font-weight: 600;
+  line-height: 1.24;
+  letter-spacing: -0.018em;
+  text-align: center;
+  text-wrap: balance;
+  transition:
+    opacity 0.6s,
+    translate 0.7s var(--ease);
+}
+
+/* What to tap is against the line, over the screen it leads to. */
+.node__tap {
+  position: absolute;
+  inset-block-end: calc(100% + var(--space-5));
+  inset-inline-start: calc(var(--outer) / 2 + 0.9375rem);
+  inline-size: max-content;
+  max-inline-size: min(
+    11.875rem,
+    var(--pitch) - 2.125rem,
+    max(5.25rem, 100cqi - var(--along) - var(--outer) / 2 + 0.5rem)
+  );
+  font-size: var(--text-small);
+  line-height: 1.29;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+  transition: opacity 0.5s 0.1s;
+}
+
+/* A screen the reader has not reached yet */
+.node.is-off .node__picture,
+.node.is-off .node__title {
+  opacity: 0;
+  translate: 0 1.125rem;
+}
+
+.node.is-off .node__tap {
+  opacity: 0;
+}
+
+/* The screen that grew into its own page leaves its place empty. */
+.is-away .frame {
+  visibility: hidden;
+}
+
+/* With one branch in focus, the others step back. */
+.has-focus [data-screen]:not(.is-on) {
+  opacity: 0.22;
+}
+
+.has-focus .part__words {
+  opacity: 0.3;
+}
+
+.has-focus .is-on .node__tap {
+  color: var(--ink);
+}
+
+@media (hover: hover) {
+  .node:hover .frame {
+    transform: translateY(-6px);
+  }
+}
+
+/* A narrow screen shows the tree as an outline, with the words beside each picture. */
+@media (width < 47.5rem) {
+  .node {
+    --wide: var(--narrow-map);
+    grid-row: auto;
+    display: grid;
+    grid-template-columns: var(--outer) minmax(0, 1fr);
+    gap: 0 1.125rem;
+    align-items: start;
+    inline-size: auto;
+    margin-inline-start: calc(var(--depth) * 1.625rem);
+  }
+
+  .node .frame {
+    margin-inline: 0;
+  }
+
+  .node__words {
+    margin-block-start: 2.125rem;
+  }
+
+  .look--low .node__words {
+    margin-block-start: 0.875rem;
+  }
+
+  .node__tap {
+    position: static;
+    display: block;
+    inline-size: auto;
+    max-inline-size: none;
+  }
+
+  .node__title {
+    margin-block-start: var(--space-1);
+    font-size: 1.1875rem;
+    text-align: start;
+  }
+}
+
+/* The lines are a pencil under an ink. Each stretch is uncovered by sliding, and is never drawn again. */
+.lines,
+.line__layer {
+  position: absolute;
+  inset: 0;
+}
+
+.lines {
+  pointer-events: none;
+}
+
+.line__layer--ink {
+  z-index: var(--over-lines);
+  transition: opacity 0.35s;
+}
+
+/* The room a trunk stands in, which says when the reader reaches it */
+.line__mark {
+  position: absolute;
+  inset-block-start: var(--from);
+  inline-size: 1px;
+  block-size: var(--reach);
+}
+
+.stretch {
+  position: absolute;
+  inset-inline-start: var(--x);
+  inset-block-start: var(--y);
+  inline-size: var(--w);
+  block-size: var(--h);
+  overflow: hidden;
+  transition: transform var(--time) linear var(--late);
+}
+
+.stretch__drawing {
+  transition: transform var(--time) linear var(--late);
+}
+
+.stretch__path {
+  fill: none;
+  stroke: var(--pencil);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.stretch__dot {
+  fill: var(--pencil);
+}
+
+.line__layer--ink .stretch__path {
+  stroke: var(--ink);
+  stroke-width: 3;
+}
+
+.line__layer--ink .stretch__dot {
+  fill: var(--ink);
+}
+
+/* A covered stretch and its drawing slide opposite ways, so the drawing itself never moves. */
+.is-off .stretch--down {
+  transform: translateY(-100%);
+}
+
+.is-off .stretch--down .stretch__drawing {
+  transform: translateY(100%);
+}
+
+.is-off .stretch--right {
+  transform: translateX(-100%);
+}
+
+.is-off .stretch--right .stretch__drawing {
+  transform: translateX(100%);
+}
+
+.is-off .stretch--left {
+  transform: translateX(100%);
+}
+
+.is-off .stretch--left .stretch__drawing {
+  transform: translateX(-100%);
+}
+
+.has-focus .line__layer--ink:not(.is-on) {
+  opacity: 0;
+}
+
+/* The sheet the pages stand on, over the map. Without script, the address alone opens one. */
+.screens {
+  position: fixed;
+  z-index: var(--over-map);
+  inset: 0;
+  display: none;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  padding-block-start: var(--bar);
+}
+
+.screens.is-open,
+:root:not([data-shown]) .screens:has(.screen:target) {
+  display: block;
+}
+
+.screens__shade {
+  position: fixed;
+  inset: 0;
+  background: var(--paper);
+}
+
+.screen {
+  position: relative;
+  display: none;
+  padding: 0 var(--side) 5rem;
+}
+
+.screen.is-open,
+.screen.is-leaving,
+:root:not([data-shown]) .screen:target {
+  display: block;
+}
+
+.screen.is-leaving {
+  position: absolute;
+  inset-block-start: calc(var(--bar) - var(--scrolled, 0px));
+  inset-inline: 0;
+  pointer-events: none;
+}
+
+/* The page of one screen: its picture, its words and its ways on */
+.screen__top {
+  position: relative;
+  z-index: var(--over-words);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-block-size: 4.5rem;
+}
+
+.screen__close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  inline-size: 2.125rem;
+  block-size: 2.125rem;
+  border-radius: 50%;
+  background: var(--track);
+  color: var(--quiet);
+}
+
+.screen__close:hover {
+  color: var(--text);
+}
+
+.screen__cross {
+  inline-size: 0.75rem;
+  block-size: 0.75rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.screen__body {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0 clamp(2.5rem, 6vw, 6rem);
+}
+
+.screen__stage {
+  position: sticky;
+  z-index: var(--over-words-too);
+  inset-block-start: var(--space-2);
+  grid-row: 1 / 3;
+  align-self: start;
+}
+
+.screen__stage .frame {
+  --wide: min(var(--alone), 42vw, (var(--view) - 11.75rem) * var(--across) / var(--down));
+  transform-origin: 0 0;
+}
+
+.screen__words {
+  padding-block-start: 1.75rem;
+}
+
+.screen__title {
+  font-size: clamp(2.5rem, 4.7vw, 4.25rem);
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}
+
+.screen__says {
+  max-inline-size: 30em;
+  margin-block-start: var(--space-4);
+}
+
+.screen__requirement {
+  margin-block-start: 0.625rem;
+  color: var(--quiet);
+  font-size: var(--text-small);
+  line-height: 1.38;
+  letter-spacing: -0.01em;
+}
+
+.screen__next {
+  padding-block-start: 2.75rem;
+}
+
+.screen__heading {
+  font-size: var(--text-heading);
+  letter-spacing: -0.02em;
+}
+
+@media (width < 47.5rem) {
+  .screen__top {
+    min-block-size: 3.5rem;
+  }
+
+  .screen__body {
+    display: block;
+  }
+
+  .screen__stage {
+    position: relative;
+    inset-block-start: 0;
+    margin-block-start: 1.75rem;
+  }
+
+  .screen__stage .frame {
+    --wide: var(--narrow-alone);
+    margin-inline: auto;
+  }
+
+  .screen__words {
+    padding-block-start: var(--space-6);
+  }
+}
+
+/* The way down to a screen, with every step a link */
+.crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  font-size: var(--text-small);
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+}
+
+.crumbs__step + .crumbs__step::before {
+  content: '›';
+  content: '›' / '';
+  margin-inline: 0.5625rem;
+  color: var(--quiet);
+}
+
+.crumbs__link {
+  display: inline-block;
+  padding-block: 0.375rem;
+  color: var(--ink);
+}
+
+.crumbs__link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* The ways on from a screen, each with what to tap */
+.ways {
+  --shown: var(--way);
+  display: grid;
+  grid-template-columns: repeat(auto-fill, calc(var(--shown) * var(--edge)));
+  gap: var(--space-6) 2rem;
+  margin-block-start: var(--space-5);
+}
+
+.way {
+  --wide: var(--shown);
+  display: block;
+}
+
+.way .frame {
+  transition: transform var(--calm) var(--ease);
+}
+
+.way__tap,
+.way__title {
+  display: block;
+  line-height: 1.3;
+  letter-spacing: -0.014em;
+  text-wrap: balance;
+}
+
+.way__tap {
+  margin-block-start: var(--space-4);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.way__title {
+  margin-block-start: 0.1875rem;
+  color: var(--quiet);
+  font-size: var(--text-small);
+}
+
+.is-gone .frame {
+  visibility: hidden;
+}
+
+@media (hover: hover) {
+  .way:hover .frame {
+    transform: translateY(-5px);
+  }
+}
+
+@media (width < 68.75rem) {
+  .ways {
+    --shown: calc(var(--way) * 0.9);
+  }
+}
+
+@media (width < 47.5rem) {
+  .ways {
+    --shown: calc(var(--narrow-way) / var(--edge));
+    grid-template-columns: 1fr 1fr;
+    gap: 2rem 1.25rem;
+  }
+}
+
+/* With less motion, everything is where it ends up at once. */
+@media (prefers-reduced-motion: reduce) {
+  .bar::after,
+  .bar__parts,
+  .bar__part,
+  .switch__list::before,
+  .hero__words,
+  .hero__screen,
+  .hero__screen .frame,
+  .part__words,
+  .node,
+  .node .frame,
+  .node__picture,
+  .node__title,
+  .node__tap,
+  .line__layer--ink,
+  .stretch,
+  .stretch__drawing,
+  .way .frame {
+    transition: none;
+  }
+
+  .hero__screen:hover .frame,
+  .node:hover .frame,
+  .way:hover .frame {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-shown]) {
+    scroll-behavior: smooth;
+  }
+}

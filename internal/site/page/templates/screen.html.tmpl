@@ -1,0 +1,42 @@
+{{define "screen" -}}
+<article class="screen {{.Look}}" id="{{.Address}}" aria-labelledby="{{.Address}}-title">
+          <header class="screen__top">
+            <nav aria-label="{{.Labels.Where}}">
+              <ol class="crumbs">
+                <li class="crumbs__step"><a class="crumbs__link" href="{{.Home}}">{{.Journey}}</a></li>
+                {{- range .Above}}
+                <li class="crumbs__step"><a class="crumbs__link" href="{{.Link}}">{{.Title}}</a></li>
+                {{- end}}
+                <li class="crumbs__step" aria-current="page">{{.Title}}</li>
+              </ol>
+            </nav>
+            <a class="screen__close" href="{{.Home}}" aria-label="{{.Labels.Back}}">
+              <svg class="screen__cross" viewBox="0 0 12 12" aria-hidden="true"><path d="M1 1l10 10M11 1L1 11"/></svg>
+            </a>
+          </header>
+          <div class="screen__body">
+            <div class="screen__stage">{{template "frame" .Large}}</div>
+            <div class="screen__words">
+              <h2 class="screen__title" id="{{.Address}}-title" tabindex="-1">{{.Title}}</h2>
+              <p class="lead screen__says">{{.Says}}</p>
+              <p class="screen__requirement">{{.Labels.Requirement}} {{.Requirement}}</p>
+            </div>
+            <div class="screen__next">
+              {{- with .Ways}}
+              <h3 class="screen__heading">{{$.Labels.Next}}</h3>
+              <ul class="ways">
+                {{- range .}}
+                <li>
+                  <a class="way" href="{{.Link}}" data-screen="{{.Address}}">
+                    {{template "frame" .Small}}
+                    <span class="way__tap">{{.Tap}}</span>
+                    <span class="way__title">{{.Title}}</span>
+                  </a>
+                </li>
+                {{- end}}
+              </ul>
+              {{- end}}
+            </div>
+          </div>
+        </article>
+{{- end}}
