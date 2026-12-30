@@ -27,9 +27,9 @@ stylesheets in the repo
       1. WHEN a commit runs `css-type-units`
          1. THEN the commit fails at that line
 4. Keeps focus in sight
-   1. GIVEN Owner has a stylesheet that removes a focus outline
+   1. GIVEN Owner has a stylesheet that removes the outline from a button
       1. WHEN a commit runs `css-focus-outline`
-         1. THEN the commit fails unless something visible replaces the outline
+         1. THEN the commit fails unless a focus rule that wins draws something visible
 5. Stops motion on request
    1. GIVEN Owner has a stylesheet with motion that nothing turns off
       1. WHEN a commit runs `css-motion`
@@ -38,3 +38,4 @@ stylesheets in the repo
    1. GIVEN Owner has a stylesheet with a left margin
       1. WHEN a commit runs `css-logical-properties`
          1. THEN the commit fails with the logical name to use
+         2. THEN a `text-align` of left fails too

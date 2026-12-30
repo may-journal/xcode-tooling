@@ -1,29 +1,69 @@
 package main
 
 import (
-	"regexp"
 	"slices"
 	"strings"
 
 	"github.com/may-journal/xcode-tooling/fitness/internal/css"
 )
 
-// drawing is something visible that a stylesheet draws for one selector.
-type drawing struct {
-	selector string
-	property string
-	line     int
+// placed is a declaration for one selector of a file.
+type placed struct {
+	css.Decl
+	file     *css.File
+	selector []css.Token
 }
 
-// drawings lists all that a file draws.
+// drawing is something visible that a stylesheet draws while an element has focus.
+type drawing struct {
+	placed
+	// around is what the selector says before the element with focus, and own what it says of it.
+	around string
+	own    []string
+	// isApart is true for what a child or a pseudo-element draws.
+	isApart bool
+}
+
+// drawings lists all that the stylesheets of a page draw for an element with focus.
 func drawings(file *css.File) []drawing {
 	var found []drawing
-	for _, decl := range file.Decls() {
-		if !isDrawing(decl.Name) || !isVisible(decl.Value) {
+	for _, other := range file.Page() {
+		for _, decl := range other.Decls() {
+			if isDrawing(decl.Name) && isVisible(decl) {
+				found = append(found, drawingsOf(other, decl)...)
+			}
+		}
+	}
+	return found
+}
+
+func drawingsOf(file *css.File, decl css.Decl) []drawing {
+	var found []drawing
+	for _, selector := range decl.In.Selectors() {
+		elements := css.Elements(selector)
+		at := slices.IndexFunc(elements, isFocused)
+		if at < 0 {
 			continue
 		}
-		for _, selector := range decl.In.Selectors() {
-			found = append(found, drawing{css.Spelled(selector), decl.Name, decl.Line})
+		own := elements[at].Own
+		found = append(found, drawing{placed{decl, file, selector}, css.Spelled(elements[at].Before), traits(own),
+			at < len(elements)-1 || isPart(own)})
+	}
+	return found
+}
+
+// isFocused reports whether a selector picks an element while a keyboard may have put focus there.
+func isFocused(element css.Element) bool {
+	asked, ruledOut := css.Negated(element.Own)
+	return css.HasState(asked, focusStates...) && !css.HasState(ruledOut, focusStates...)
+}
+
+// traits lists what a selector says of one element, apart from its focus and its pseudo-elements.
+func traits(own []css.Token) []string {
+	var found []string
+	for _, simple := range css.Simples(own) {
+		if !css.HasState(simple, focusStates...) && !isPseudoElement(simple) && !simple[0].Is("*") {
+			found = append(found, css.Text(simple))
 		}
 	}
 	return found
@@ -39,34 +79,43 @@ var drawn = []string{
 	"text-decoration", "text-decoration-line",
 }
 
-func isVisible(value []css.Token) bool {
-	top := css.Top(value)
-	if len(top) == 0 || css.IsWide(top) || css.Has(top, "none", "transparent") {
-		return false
+// isVisible reports whether a value shows. An outline that reverts is the browser's own.
+func isVisible(decl css.Decl) bool {
+	top := css.Top(decl.Value)
+	if css.IsWide(top) {
+		return decl.Name == "outline" && top[0].IsAny("revert", "revert-layer")
 	}
-	return len(top) > 1 || !top[0].IsZero()
+	return !css.Has(top, "none", "transparent") && !isZero(top)
 }
 
-var focus = regexp.MustCompile(`:focus\b(-visible)?`)
+func isZero(top []css.Token) bool { return len(top) == 0 || len(top) == 1 && top[0].IsZero() }
 
-// isReplaced reports whether something is drawn on the element that lost its outline, or on its child.
-// A :focus may leave that to :focus-visible.
-func isReplaced(selector []css.Token, removed *css.Decl, drawn []drawing) bool {
-	own := css.Spelled(selector)
-	visible := focus.ReplaceAllString(own, ":focus-visible")
-	return slices.ContainsFunc(drawn, func(d drawing) bool {
-		return d.replaces(own, removed) || d.replaces(visible, removed)
-	})
+// replaces reports whether a drawing shows focus on every element that lost its outline. An outline
+// on the element itself must also win over the one that is gone.
+func (d drawing) replaces(removed placed) bool {
+	return d.covers(removed.selector) && (d.isApart || d.Name != "outline" || d.wins(removed))
 }
 
-func (d drawing) replaces(selector string, removed *css.Decl) bool {
-	rest, isOn := strings.CutPrefix(d.selector, selector)
-	if !isOn {
+// covers reports whether a drawing's selector asks for nothing more than another, except for focus.
+func (d drawing) covers(selector []css.Token) bool {
+	elements := css.Elements(selector)
+	last := elements[len(elements)-1]
+	if d.around != "" && d.around != css.Spelled(last.Before) {
 		return false
 	}
-	// An outline on the element itself counts only when it comes after the one that removes it.
-	if rest == "" {
-		return d.property != "outline" || d.line > removed.Line
+	asked := traits(last.Own)
+	return !slices.ContainsFunc(d.own, func(trait string) bool { return !slices.Contains(asked, trait) })
+}
+
+// wins follows the cascade: importance and layers, then the selector, then the place. No stylesheet
+// says which of two files loads first, so there a drawing counts as later.
+func (d drawing) wins(removed placed) bool {
+	if ahead := css.Ahead(d.Decl, removed.Decl, d.file.PageLayers()); ahead != 0 {
+		return ahead > 0
 	}
-	return strings.ContainsAny(rest[:1], " >+~") || strings.HasPrefix(rest, "::")
+	one, other := css.WeightOf(d.selector), css.WeightOf(removed.selector)
+	if one != other {
+		return slices.Compare(one[:], other[:]) > 0
+	}
+	return d.file != removed.file || d.Line > removed.Line
 }

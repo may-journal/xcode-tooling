@@ -196,7 +196,7 @@ func (r *Rule) add(head []Token, line int) *Rule {
 
 // declare adds a declaration. Text without a colon is none, and a browser drops it too.
 func (r *Rule) declare(head []Token) {
-	name, value, found := cut(head, ":")
+	name, value, found := Cut(head, ":")
 	if !found || len(name) != 1 {
 		return
 	}
@@ -204,12 +204,12 @@ func (r *Rule) declare(head []Token) {
 	if !decl.IsCustom() {
 		decl.Name = strings.ToLower(decl.Name)
 	}
-	decl.Value, _, decl.Important = cut(value, "!")
+	decl.Value, _, decl.Important = Cut(value, "!")
 	r.Decls = append(r.Decls, decl)
 }
 
-// cut splits tokens at the first one that is this mark, outside any bracket.
-func cut(tokens []Token, mark string) (before, after []Token, found bool) {
+// Cut splits tokens at the first one that is this mark, outside any bracket.
+func Cut(tokens []Token, mark string) (before, after []Token, found bool) {
 	depth := 0
 	for i, t := range tokens {
 		if depth == 0 && t.Is(mark) {

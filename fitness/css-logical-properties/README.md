@@ -1,3 +1,3 @@
 # css-logical-properties
 
-Margins, padding, borders and positions follow the text, never the left or right of the screen.
+Space, borders, positions and alignment follow the text, never the left or right of the screen.

@@ -42,7 +42,7 @@ func Top(tokens []Token) []Token {
 func Split(tokens []Token) [][]Token {
 	var parts [][]Token
 	for {
-		before, after, found := cut(tokens, ",")
+		before, after, found := Cut(tokens, ",")
 		if len(before) > 0 {
 			parts = append(parts, before)
 		}
@@ -76,7 +76,7 @@ func grow(words [][]Token, word []Token) [][]Token {
 
 // Before is the tokens in front of a mark that is outside every bracket, or all of them.
 func Before(tokens []Token, mark string) []Token {
-	before, _, _ := cut(tokens, mark)
+	before, _, _ := Cut(tokens, mark)
 	return before
 }
 

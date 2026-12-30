@@ -10,7 +10,7 @@ import (
 
 // site is what the stylesheets of one page say about motion.
 type site struct {
-	order []string
+	layers []string
 	// calmer holds each declaration under reduce, and stops those of them that turn motion off.
 	calmer []placed
 	stops  []placed
@@ -26,14 +26,9 @@ type placed struct {
 
 // gather reads the stylesheets that share a layer order with a file, which are those of its page.
 func gather(file *css.File) *site {
-	s := &site{tokens: map[string][]placed{}}
-	if by := orderer(file); by != nil {
-		s.order = by.LayerNames()
-	}
-	for _, other := range file.Set {
-		if orderer(other) == orderer(file) {
-			s.read(other)
-		}
+	s := &site{layers: file.PageLayers(), tokens: map[string][]placed{}}
+	for _, other := range file.Page() {
+		s.read(other)
 	}
 	// A fade may read a token, so the tokens that reduce sets back come first.
 	s.halt(isStill)
@@ -62,13 +57,6 @@ func (s *site) read(file *css.File) {
 	}
 }
 
-func orderer(file *css.File) *css.File {
-	if by := file.OrderedBy(); len(by) > 0 {
-		return by[0]
-	}
-	return nil
-}
-
 // isStopped reports whether, for a person who asked for less, the stops win over a declaration
 // on every element it styles.
 func (s *site) isStopped(decl placed) bool {
@@ -86,39 +74,15 @@ func (s *site) wins(stop, decl placed, selector []css.Token) bool {
 	if kindOf(stop.Decl) != kindOf(decl.Decl) || !covers(stop.In, selector) {
 		return false
 	}
-	if ahead := s.ahead(stop, decl); ahead != 0 {
+	if ahead := css.Ahead(stop.Decl, decl.Decl, s.layers); ahead != 0 {
 		return ahead > 0
 	}
 	return isSame(stop.In, selector) && isLater(stop, decl)
 }
 
-// ahead is above 0 when importance or layers let a stop win, below 0 when it loses, or else 0.
-func (s *site) ahead(stop, decl placed) int {
-	if stop.Important != decl.Important {
-		return map[bool]int{true: 1, false: -1}[stop.Important]
-	}
-	if stop.Important {
-		// Among !important rules, the earliest layer wins.
-		return s.rank(decl.In) - s.rank(stop.In)
-	}
-	return s.rank(stop.In) - s.rank(decl.In)
-}
-
 // isLater reports whether a stop comes after a declaration. Two files load in an order that no
 // stylesheet states, so there it counts as later.
 func isLater(stop, decl placed) bool { return stop.file != decl.file || stop.Line >= decl.Line }
-
-// rank is the place of a rule's layer, where a higher one wins and a rule in no layer wins over all.
-func (s *site) rank(rule *css.Rule) int {
-	name, isIn := rule.Layer()
-	if !isIn {
-		return len(s.order) + 1
-	}
-	if place := slices.Index(s.order, name); place >= 0 {
-		return place
-	}
-	return len(s.order)
-}
 
 // covers reports whether a rule reaches every element of a selector, by the same selector or by *.
 func covers(rule *css.Rule, selector []css.Token) bool {

@@ -59,6 +59,20 @@ func Test0023_2(t *testing.T) {
 	if !slices.Equal(got, want) {
 		t.Errorf("got %q\nwant %q", got, want)
 	}
+	checkWeights(t)
+}
+
+func checkWeights(t *testing.T) {
+	t.Helper()
+	for selector, want := range map[string]Weight{
+		"#a .b[c]:hover p::before":            {1, 3, 2},
+		"*:where(#a) > :not(.b, #c d)":        {1, 0, 1},
+		":is(a, .b):nth-child(2n + 1):before": {0, 2, 1},
+	} {
+		if got := WeightOf(scan(selector)); got != want {
+			t.Errorf("%s weighs %v, want %v", selector, got, want)
+		}
+	}
 }
 
 func Test0023_3(t *testing.T) {

@@ -22,6 +22,7 @@ stylesheets in the repo
    1. GIVEN Owner has a rule nested in another
       1. WHEN a check asks for its selectors
          1. THEN each one is spelled out in full
+         2. THEN each one has the weight a browser gives it
 3. Knows the line
    1. GIVEN Owner has a stylesheet with values over several lines
       1. WHEN a check reads the stylesheet
