@@ -20,6 +20,13 @@
   --rim: rgb(0 0 0 / 0.16);
   --near: rgb(0 0 0 / 0.14);
   --far: rgb(20 24 34 / 0.3);
+  --thumb-shadow: rgb(0 0 0 / 0.14);
+  --glass-rim: #050506;
+  --glass-off: #111;
+  --island: #000;
+  --hinge: #6d6e73;
+  --crease: #3c3d41;
+  --lens: #2b2d38;
   --bar: 52px;
   --side: max(24px, 5.5vw, calc((100vw - 1500px) / 2));
   --ease: cubic-bezier(0.32, 0.72, 0, 1);
@@ -156,7 +163,7 @@ a {
   width: calc((100% - 4px) / var(--count));
   border-radius: 7px;
   background: var(--thumb);
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.14);
+  box-shadow: 0 1px 3px var(--thumb-shadow);
   transform: translateX(calc(100% * var(--at)));
   transition: transform 0.4s var(--ease);
 }
@@ -235,7 +242,7 @@ a {
   display: block;
   padding: calc(var(--w) * var(--black));
   border-radius: calc(var(--w) * (var(--round) + var(--black)));
-  background: #050506;
+  background: var(--glass-rim);
 }
 .glass {
   position: relative;
@@ -244,7 +251,7 @@ a {
   width: var(--w);
   aspect-ratio: var(--across) / var(--down);
   border-radius: calc(var(--w) * var(--round));
-  background: #111;
+  background: var(--glass-off);
 }
 .glass img {
   position: absolute;
@@ -273,7 +280,7 @@ a {
   width: 30.5%;
   height: 4.2%;
   border-radius: 99px;
-  background: #000;
+  background: var(--island);
   transform: translateX(-50%);
 }
 .phone::before,
@@ -312,7 +319,7 @@ a {
   left: calc(var(--w) * -0.012);
   width: calc(var(--w) * 0.03);
   border-radius: calc(var(--w) * 0.012);
-  background: #6d6e73;
+  background: var(--hinge);
 }
 .fold-open {
   --round: 0.035;
@@ -327,9 +334,9 @@ a {
   margin: auto;
   width: 4.6%;
   background: linear-gradient(
-    #3c3d41 calc(var(--w) * 0.006),
+    var(--crease) calc(var(--w) * 0.006),
     transparent 0 calc(100% - var(--w) * 0.006),
-    #3c3d41 0
+    var(--crease) 0
   );
 }
 .tablet {
@@ -345,7 +352,7 @@ a {
   width: calc(var(--w) * 0.006);
   height: calc(var(--w) * 0.006);
   border-radius: 50%;
-  background: #2b2d38;
+  background: var(--lens);
 }
 /* A window has a hairline edge and a deeper shadow, and its title bar is in the picture */
 .window {
