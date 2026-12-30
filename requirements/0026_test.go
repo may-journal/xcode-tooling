@@ -1,6 +1,7 @@
 package requirements
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -14,7 +15,7 @@ func builtMap(t *testing.T) string {
 	app := pebbles(t)
 	out, code := runJourney(t, app, nil, "build")
 	sees(t, out, code, 0)
-	return filepath.Join(app, "out", "map")
+	return filepath.Join(app, ".build", "journey")
 }
 
 // opensMap checks a map that is already in a folder, which the command itself never does.
@@ -64,7 +65,7 @@ func Test0026_1(t *testing.T) {
 		}
 		needsBrowser(t)
 		out, code = opensMap(t, filepath.Join(app, "out", "one"), "1440x900")
-		sees(t, out, code, 0, "54 pictures, 0 faults")
+		sees(t, out, code, 0, "40 pictures, 0 faults")
 	})
 }
 
@@ -99,23 +100,28 @@ func Test0026_3(t *testing.T) {
 	t.Parallel()
 	needsBrowser(t)
 	app := pebbles(t)
-	mustDo(t, os.WriteFile(filepath.Join(app, "marketing", "journey", "journey.json"), []byte(flatJourney), 0o644))
+	// With no arrow out of the first node and no captures, nothing hangs from anything but the first screen.
+	mustDo(t, os.RemoveAll(filepath.Join(app, ".build", "captures")))
+	changesText(t, app, "docs/architecture/05-user-journey.md", "notes --> find", "", "find --> notes", "", "notes --> look", "")
 	out, code := runJourney(t, app, nil, "check", "-sizes", "1440x900")
-	sees(t, out, code, 0, "3 screens, ", "0 faults")
+	sees(t, out, code, 0, "20 screens, ", "0 faults")
 }
 
-// flatJourney is an app whose first screen leads straight to every other one.
-const flatJourney = `{
-  "app": "Pebbles", "title": "Journey", "says": "One screen at a time.", "paths": {},
-  "devices": { "phone": { "title": "Phone", "frame": "phone", "width": 804 } },
-  "parts": [{ "title": "Notes", "says": "All of them.", "screens": ["list", "note", "write"] }],
-  "map": {
-    "headline": "The Pebbles journey.", "says": "Every screen.",
-    "parts": [{ "title": "Write it down.", "says": "A note opens from the list.", "branches": ["note", "write"] }]
-  },
-  "screens": {
-    "list": { "title": "My notes", "says": "The newest first.", "requirement": "0101.1", "leads": { "note": "Tap a note", "write": "Tap the plus" } },
-    "note": { "title": "A note", "says": "Words.", "requirement": "0101.2", "leads": { "list": "Go back" } },
-    "write": { "title": "A new note", "says": "A pebble.", "requirement": "0101.3", "leads": { "list": "Go back" } }
-  }
-}`
+func Test0026_6(t *testing.T) {
+	t.Parallel()
+	needsBrowser(t)
+	app := pebbles(t)
+	var many strings.Builder
+	for at := 3; at <= 14; at++ {
+		fmt.Fprintf(&many, "%d. Sorts by the rule numbered %d\n   1. GIVEN Guest has notes\n      1. WHEN I tap that rule\n         1. THEN it sorts them\n", at, at)
+		name := fmt.Sprintf("0102.%d-open.jpg", at)
+		for _, device := range []string{"phone", "computer"} {
+			folder := filepath.Join(app, "marketing", "journey", device)
+			mustDo(t, os.Link(filepath.Join(folder, "0102.1-open.jpg"), filepath.Join(folder, name)))
+		}
+	}
+	changesText(t, app, "docs/requirements/0102-find-it-again.md", "2. Sorts notes", many.String()+"2. Sorts notes")
+	mustDo(t, os.RemoveAll(filepath.Join(app, ".build", "captures")))
+	out, code := runJourney(t, app, nil, "check", "-sizes", "1440x900 768x1024 390x844")
+	sees(t, out, code, 0, "44 screens, ", "0 faults")
+}

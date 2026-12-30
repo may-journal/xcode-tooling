@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io"
 	"maps"
 	"os"
 	"path/filepath"
@@ -23,20 +22,23 @@ var ErrOwnFile = errors.New("name an empty folder")
 
 // folder is where the map goes. It can hold other files, which stay as they are.
 type folder struct {
-	root, head string
+	root string
 	// before are the pictures an earlier build put there.
 	before []string
 	// ours says that an earlier build put its files there too.
 	ours bool
 }
 
+// signed starts the list of every build, whatever release of this wrote it.
+const signed = "Written by journey"
+
 // openFolder reads what an earlier build left in the folder.
-func openFolder(c *config.Config, root string) *folder {
-	f := &folder{root: root, head: fmt.Sprintf("Written by journey from %s. Edit that file.", c.Path)}
+func openFolder(root string) *folder {
+	f := &folder{root: root}
 	// With no list, no earlier build was here.
 	body, _ := os.ReadFile(filepath.Join(root, list))
 	lines := strings.Split(strings.TrimSpace(string(body)), "\n")
-	if f.ours = lines[0] == f.head; f.ours {
+	if f.ours = strings.HasPrefix(lines[0], signed); f.ours {
 		f.before = lines[1:]
 	}
 	return f
@@ -78,7 +80,9 @@ func (f *folder) fill(ctx context.Context, c *config.Config, places []place, fil
 		return err
 	}
 	return errors.Join(
-		each(places, func(one place) error { return copyFile(filepath.Join(work, one.path), filepath.Join(f.root, one.path)) }),
+		each(places, func(one place) error {
+			return picture.Copy(filepath.Join(work, one.path), filepath.Join(f.root, one.path))
+		}),
 		each(slices.Sorted(maps.Keys(files)), func(name string) error { return f.write(name, files[name]) }),
 		f.clear(places),
 	)
@@ -98,13 +102,13 @@ func each[T any](items []T, do func(T) error) error {
 func (p place) save(ctx context.Context, c *config.Config, root string) error {
 	from, to := c.Picture(p.device, p.screen), filepath.Join(root, p.path)
 	if p.scale == "large" {
-		return copyFile(from, to)
+		return picture.Copy(from, to)
 	}
 	return picture.Shrink(ctx, from, to, widths[p.frame].small, 82)
 }
 
 func (f *folder) listed(places []place) string {
-	lines := []string{f.head}
+	lines := []string{signed + " from the app's requirement docs and tests."}
 	for _, one := range places {
 		lines = append(lines, one.path)
 	}
@@ -129,21 +133,4 @@ func (f *folder) write(name string, body []byte) error {
 		return err
 	}
 	return os.WriteFile(filepath.Join(f.root, name), body, 0o644)
-}
-
-func copyFile(from, to string) error {
-	source, err := os.Open(from)
-	if err != nil {
-		return err
-	}
-	defer source.Close()
-	if err := os.MkdirAll(filepath.Dir(to), 0o755); err != nil {
-		return err
-	}
-	target, err := os.Create(to)
-	if err != nil {
-		return err
-	}
-	_, err = io.Copy(target, source)
-	return errors.Join(err, target.Close())
 }

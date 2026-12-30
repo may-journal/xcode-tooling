@@ -31,7 +31,7 @@ var widths = map[string]struct{ small, light int }{
 }
 
 // Built is what a build made.
-type Built struct{ Screens, Devices int }
+type Built struct{ Screens, Missing, Devices int }
 
 // Build writes the map into the folder out: its page, its style, its code and its pictures.
 func Build(ctx context.Context, c *config.Config, out string) (Built, error) {
@@ -44,11 +44,16 @@ func Build(ctx context.Context, c *config.Config, out string) (Built, error) {
 		return Built{}, err
 	}
 	files := map[string][]byte{"index.html": body, "journey.css": []byte(shown.Style), "journey.js": []byte(shown.Script)}
-	places, folder := placesOf(shown.Devices), openFolder(c, out)
+	places, folder := placesOf(shown.Devices), openFolder(out)
 	if err := folder.clash(places, files); err != nil {
 		return Built{}, err
 	}
-	return Built{Screens: len(places) / 2, Devices: len(shown.Devices)}, folder.fill(ctx, c, places, files)
+	built := Built{Screens: len(places) / 2, Devices: len(shown.Devices)}
+	for _, one := range shown.Devices {
+		built.Missing += len(one.Screens)
+	}
+	built.Missing -= built.Screens
+	return built, folder.fill(ctx, c, places, files)
 }
 
 // OneFile writes the whole map as one page, with a light copy of each picture inside it.
@@ -78,9 +83,9 @@ func newPage(ctx context.Context, c *config.Config, whole bool) (*page, error) {
 	shown := &page{
 		App: c.App,
 		// The headline's own full stop has no place in a window's title.
-		Name:     strings.TrimSuffix(c.Map.Headline, "."),
-		Headline: c.Map.Headline,
-		Says:     c.Map.Says,
+		Name:     strings.TrimSuffix(c.Headline, "."),
+		Headline: c.Headline,
+		Says:     c.Says,
 		Labels:   c.Labels,
 		Devices:  devices,
 		Whole:    whole,

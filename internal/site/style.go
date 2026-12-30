@@ -34,7 +34,7 @@ func newStyle(c *config.Config, devices []*device) (string, error) {
 		whole.WriteString("\n")
 	}
 	err := made.Execute(&whole, map[string]any{
-		"Ink": c.Map.Ink, "Devices": devices, "Sizes": sizesOf(devices), "Numbers": numbersOf(devices),
+		"Ink": c.Ink, "Devices": devices, "Sizes": sizesOf(devices), "Numbers": numbersOf(devices),
 	})
 	if err != nil {
 		return "", fmt.Errorf("writing the style: %w", err)

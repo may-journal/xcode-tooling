@@ -107,10 +107,13 @@ interface Sheet {
 /** Draws the lines to every screen of one part, and returns where they leave the trunk. */
 function drawPart(sheet: Sheet, part: HTMLElement): number {
   const tree = need('.tree', part).getBoundingClientRect();
-  const bus = tree.top - sheet.origin.top + 26;
-  let leaves = bus - sheet.radius;
-  for (const node of all(NAMES.node, part)) {
+  const top = tree.top - sheet.origin.top;
+  let leaves = top + 26 - sheet.radius;
+  for (const node of all(`${NAMES.node}:not(${NAMES.lone})`, part)) {
     const [up, to] = [above(node), placeOf(node, sheet.origin)];
+    // A row under the first has less room over it, so its line runs as close as one between two screens.
+    const bus = node.classList.contains('row-0') ? top + 26 : to.top - 104;
+    if (!up) leaves = Math.max(leaves, bus - sheet.radius);
     const from = up && placeOf(up, sheet.origin);
     const line = lineOf(stretchesTo(sheet, from, to, bus), !node.querySelector('.frame--blank'));
     line.dataset.line = node.dataset.screen;

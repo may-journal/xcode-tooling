@@ -19,7 +19,7 @@
 
 {{define "node" -}}
 <li class="tree__item">
-                <a class="node {{.Place}}" href="{{.Link}}" data-screen="{{.Address}}">
+                <a class="node{{if .Lone}} node--lone{{end}} {{.Place}}" href="{{.Link}}" data-screen="{{.Address}}">
                   <span class="node__picture">{{template "frame" .Small}}</span>
                   <span class="node__words">
                     {{- with .Tap}}<span class="node__tap">{{.}}</span> {{end -}}

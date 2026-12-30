@@ -18,6 +18,7 @@ runs that go wrong
    1. GIVEN Owner has the compiled command without its source
       1. WHEN Owner runs `journey help`
          1. THEN it lists each command with its flags
+         2. THEN it names each file the map comes from
       2. WHEN Owner names no command
          1. THEN the run stops with the same list
 2. Stops on a wrong word

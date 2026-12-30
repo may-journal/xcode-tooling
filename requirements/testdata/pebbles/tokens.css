@@ -1,0 +1,25 @@
+/* The colors of a made-up brand. */
+@layer tokens {
+  :root {
+    --clay: #888;
+  }
+
+  :root,
+  [data-theme='light'] {
+    --clay: #b4532a;
+  }
+
+  [data-theme='dark'] {
+    --clay: #f0a27c;
+  }
+
+  @media print {
+    :root {
+      --clay: #000;
+    }
+
+    [data-theme='light'] {
+      --clay: #000;
+    }
+  }
+}

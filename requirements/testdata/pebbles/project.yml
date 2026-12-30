@@ -1,0 +1,6 @@
+name: PebblesApp
+targets:
+  PebblesApp:
+    settings:
+      base:
+        INFOPLIST_KEY_CFBundleDisplayName: Pebbles

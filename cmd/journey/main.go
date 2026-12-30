@@ -1,4 +1,5 @@
-// Command journey writes an app's screens as pages and as a map, and opens that map in a browser to check it.
+// Command journey writes a map of an app's screens, and opens that map in a browser to check it. It reads the app's
+// requirement docs, its journey diagram, its capture config and the pictures its tests took.
 //
 // An app runs it from its root, at the release it pins, with nothing to install but Go and Node:
 //
@@ -14,15 +15,13 @@ import (
 	"fmt"
 	"os"
 	"os/signal"
-	"strings"
 	"syscall"
 
-	"github.com/may-journal/xcode-tooling/internal/config"
-	"github.com/may-journal/xcode-tooling/internal/journey"
+	"github.com/may-journal/xcode-tooling/internal/app"
 	"github.com/may-journal/xcode-tooling/internal/site"
 )
 
-// errFaults is a config with faults in it.
+// errFaults is an app whose docs or captures have faults in them.
 var errFaults = errors.New("needs these fixes")
 
 // codes are what a run exits with, by the numbers the BSD tools give each kind of fault. Any other one exits 1.
@@ -32,10 +31,11 @@ var codes = []struct {
 }{
 	{flag.ErrHelp, 0},
 	{errUsage, 64},
-	{config.ErrNoFile, 66},
+	{app.ErrNoFile, 66},
 	{site.ErrNoNode, 69},
 	{errFaults, 78},
-	{config.ErrNotJSON, 78},
+	{app.ErrNotJSON, 78},
+	{app.ErrCheckedIn, 78},
 }
 
 func main() {
@@ -93,7 +93,7 @@ func run(ctx context.Context, args []string) error {
 	return errUsage
 }
 
-// start reads the command's flags, then the config, once it knows that Node is there.
+// start reads the command's flags, then the app, once it knows that Node is there.
 func start(ctx context.Context, word string, args []string) error {
 	var ask asked
 	if err := ask.read(word, args); err != nil {
@@ -102,25 +102,8 @@ func start(ctx context.Context, word string, args []string) error {
 	if err := site.FindNode(ctx); err != nil {
 		return err
 	}
-	c, err := load(ask.config)
-	if err != nil {
-		return err
-	}
 	if word == "check" {
-		return check(ctx, c, ask)
+		return check(ctx, ask)
 	}
-	return build(ctx, c, ask)
-}
-
-// load reads the config, and stops on its faults once it has named them all.
-func load(path string) (*config.Config, error) {
-	c, faults, err := config.Load(path)
-	if err != nil {
-		return nil, err
-	}
-	faults = append(faults, journey.Faults(c)...)
-	if len(faults) > 0 {
-		return nil, fmt.Errorf("%s %w\n  %s", path, errFaults, strings.Join(faults, "\n  "))
-	}
-	return c, nil
+	return build(ctx, ask)
 }

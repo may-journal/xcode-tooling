@@ -20,7 +20,9 @@ captures:
 release-captures:
 	$(CAPTURE) release marketing/releases/$(RELEASE).json
 
-# Writes a page for each screen, and one map of them all. It needs Go and Node, on a Mac or in CI.
+# Writes one map of every screen in .build/journey, from the requirement docs, the journey diagram, the sizes in
+# fastlane/screenshots.json and what the tests captured. Nobody keeps a config for it. It needs Go and Node, on a
+# Mac or in CI.
 journey:
 	$(JOURNEY) build
 

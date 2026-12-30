@@ -6,6 +6,7 @@ export const NAMES = {
   close: '.screen__close',
   device: '.device',
   frame: '.frame',
+  lone: '.node--lone',
   looking: 'is-looking',
   node: '.node',
   on: 'is-on',

@@ -30,9 +30,10 @@ func says(t *testing.T, runs map[string]spoken) {
 
 func Test0028_1(t *testing.T) {
 	says(t, map[string]spoken{
+		"0028.1.1 its files":   {[]string{"help"}, 0, "docs/architecture/05-user-journey.md  what leads"},
 		"0028.1.1 help":        {[]string{"help"}, 0, "journey check opens each screen"},
 		"0028.1.1 a command's": {[]string{"build", "-help"}, 0, "-captures folder"},
-		"0028.1.2 no command":  {nil, 64, "journey build writes a Markdown page"},
+		"0028.1.2 no command":  {nil, 64, "journey build keeps the pictures that changed"},
 	})
 }
 

@@ -1,0 +1,14 @@
+{
+  "requirement": "0103.1",
+  "moment": "paper",
+  "step": "1.2",
+  "after": "0103.1-open",
+  "taps": [
+    {
+      "action": "tap",
+      "label": "Paper",
+      "role": "button"
+    }
+  ],
+  "parts": []
+}

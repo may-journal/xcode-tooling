@@ -1,9 +1,17 @@
 package journey
 
-import "math"
+import (
+	"math"
+	"slices"
+)
 
-// Row is a set of nodes laid out side by side, each with what hangs from it.
-type Row struct {
+// Across is how many columns one row of a part holds before the next screens start a row of their own. More of them
+// would leave a small window no room for the words.
+const Across = 5
+
+// Part is the screens of one part of the map, laid out in rows.
+type Part struct {
+	// Nodes are the ones at the top of each group: the ones a line leads to, then the lone ones.
 	Nodes []*Node
 	// Span is how many columns are between the first and the last.
 	Span float64
@@ -16,15 +24,44 @@ type spot struct {
 	depth  int
 }
 
-// Lay gives each node its column and depth. A parent stands over the middle of its children, and groups stand
-// as close as their outlines allow.
-func Lay(nodes []*Node) Row {
-	row := Row{Nodes: nodes}
-	for _, spot := range together(groups(nodes)) {
-		spot.node.Column, spot.node.Depth = spot.column, spot.depth
-		row.Span = max(row.Span, spot.column)
+// Lay gives each node its column and row. A parent stands over the middle of its children, and a lone node under
+// all the others.
+func Lay(led, lone []*Node) Part {
+	part := Part{Nodes: append(slices.Clone(led), lone...)}
+	for _, node := range lone {
+		node.Lone = true
 	}
-	return row
+	row := 0
+	for _, nodes := range append(bands(led), bands(lone)...) {
+		next := row
+		for _, spot := range together(groups(nodes)) {
+			spot.node.Column, spot.node.Depth, spot.node.Row = spot.column, spot.depth, row+spot.depth
+			part.Span, next = max(part.Span, spot.column), max(next, spot.node.Row+1)
+		}
+		row = next
+	}
+	return part
+}
+
+// bands are the nodes in as many rows as keep each one within Across. A node with a wider group has a row alone.
+func bands(nodes []*Node) [][]*Node {
+	var all [][]*Node
+	for len(nodes) > 0 {
+		many := 1
+		for many < len(nodes) && spanOf(nodes[:many+1]) < Across {
+			many++
+		}
+		all, nodes = append(all, nodes[:many]), nodes[many:]
+	}
+	return all
+}
+
+func spanOf(nodes []*Node) float64 {
+	span := 0.0
+	for _, spot := range together(groups(nodes)) {
+		span = max(span, spot.column)
+	}
+	return span
 }
 
 func groups(nodes []*Node) [][]spot {
@@ -38,7 +75,7 @@ func groups(nodes []*Node) [][]spot {
 // group is a node over the middle of its children's groups.
 func group(node *Node) []spot {
 	spots := []spot{{node: node}}
-	below := together(groups(node.Children))
+	below := together(groups(node.Below()))
 	middle := middleOf(below)
 	for _, one := range below {
 		spots = append(spots, spot{one.node, one.column - middle, one.depth + 1})

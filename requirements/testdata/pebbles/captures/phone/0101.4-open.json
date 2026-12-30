@@ -1,0 +1,14 @@
+{
+  "requirement": "0101.4",
+  "moment": "open",
+  "step": "1.1",
+  "after": "0101.2-open",
+  "taps": [
+    {
+      "action": "tap",
+      "label": "Share",
+      "role": "button"
+    }
+  ],
+  "parts": []
+}

@@ -44,7 +44,7 @@ type device struct {
 	Screens []*screen
 
 	tree    journey.Tree
-	instead config.Ways
+	instead map[string]string
 	screens map[string]*screen
 	size    picture.Size
 	sizes   map[string]picture.Size
@@ -65,7 +65,7 @@ type part struct {
 	Address string
 	config.Words
 	Alone bool
-	Row   journey.Row
+	Row   journey.Part
 	Nodes []*screen
 }
 
@@ -90,10 +90,10 @@ func (s *screen) Tap() string           { return s.Tapped() }
 
 // Place is the classes that say where the screen stands in its part.
 func (s *screen) Place() string {
-	return numbered("column", s.Column) + " " + numbered("depth", float64(s.Depth))
+	return numbered("column", s.Column) + " " + numbered("row", float64(s.Row)) + " " + numbered("depth", float64(s.Depth))
 }
 
-func (s *screen) Children() []*screen { return s.device.of(s.Node.Children) }
+func (s *screen) Children() []*screen { return s.device.of(s.Below()) }
 func (s *screen) Above() []*screen    { return s.device.of(s.Node.Above()) }
 
 // Ways are the ways on, each with what to tap.
