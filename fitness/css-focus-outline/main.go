@@ -34,8 +34,10 @@ func lost(file *css.File, rule *css.Rule, drawn []drawing) [][]css.Token {
 		return nil
 	}
 	return slices.DeleteFunc(rule.Selectors(), func(selector []css.Token) bool {
-		one := placed{*removed, file, selector}
-		return !takesFocus(selector) || slices.ContainsFunc(drawn, func(d drawing) bool { return d.replaces(one) })
+		return !slices.ContainsFunc(css.Expand(selector), func(one []css.Token) bool {
+			gone := placed{*removed, file, one, css.WeightOf(selector)}
+			return takesFocus(one) && !slices.ContainsFunc(drawn, func(d drawing) bool { return d.replaces(gone) })
+		})
 	})
 }
 

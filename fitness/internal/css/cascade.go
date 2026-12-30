@@ -17,12 +17,18 @@ func Simples(compound []Token) [][]Token {
 	return parts
 }
 
-// startsSimple reports whether a part starts at a token. The second colon of ::before is no start.
+// startsSimple reports whether a part starts at a token. The second colon of ::before is no start,
+// and a name is one only where no mark stands before it.
 func startsSimple(compound []Token, i int) bool {
 	if i == 0 || compound[i].Kind == Hash || compound[i].IsAny(".", "[", "*") {
 		return true
 	}
-	return compound[i].Is(":") && !compound[i-1].Is(":")
+	return !compound[i-1].IsAny(".", ":") && opensPart(compound[i])
+}
+
+// opensPart reports whether a token is a name, or the colon of a pseudo-class.
+func opensPart(t Token) bool {
+	return t.Is(":") || t.Kind == Ident
 }
 
 // Element is one element of a selector, with all the selector says before it.

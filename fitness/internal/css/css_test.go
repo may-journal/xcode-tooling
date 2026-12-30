@@ -60,6 +60,7 @@ func Test0023_2(t *testing.T) {
 		t.Errorf("got %q\nwant %q", got, want)
 	}
 	checkWeights(t)
+	checkExpand(t)
 }
 
 func checkWeights(t *testing.T) {
@@ -100,4 +101,21 @@ func FuzzParse(f *testing.F) {
 			file.Decls()
 		}
 	})
+}
+
+func checkExpand(t *testing.T) {
+	t.Helper()
+	for selector, want := range map[string]string{
+		"a:hover":                         "a:hover",
+		".x > :is(a, .n b):where(.c, #d)": ".x>a.c, .x>a#d, .x>.n b.c, .x>.n b#d",
+		"i:not(:is(a, b)):is(:is(.c), p)": "i:not(:is(a, b)).c, i:not(:is(a, b))p",
+	} {
+		var got []string
+		for _, one := range Expand(scan(selector)) {
+			got = append(got, Spelled(one))
+		}
+		if strings.Join(got, ", ") != want {
+			t.Errorf("%s gives %q, want %s", selector, got, want)
+		}
+	}
 }

@@ -30,6 +30,7 @@ stylesheets in the repo
    1. GIVEN Owner has a stylesheet that removes the outline from a button
       1. WHEN a commit runs `css-focus-outline`
          1. THEN the commit fails unless a focus rule that wins draws something visible
+         2. THEN a focus rule for a list in `:is()` counts for each selector in it
 5. Stops motion on request
    1. GIVEN Owner has a stylesheet with motion that nothing turns off
       1. WHEN a commit runs `css-motion`

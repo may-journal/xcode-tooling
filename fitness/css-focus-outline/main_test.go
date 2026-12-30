@@ -15,6 +15,12 @@ func Test0024_4(t *testing.T) {
 		{Name: "a bare rule in an earlier layer", Files: map[string]string{
 			"a.css": "@layer reset, focus;\n@layer reset { button:hover { outline: none } }", "b.css": "@layer focus { :focus-visible { outline: 3px solid } }"}},
 		{Name: "a bare rule that the browser's outline wins over", Files: map[string]string{"a.css": "button { outline: 0 }\nbutton:focus-visible { outline: revert }"}},
+		{Name: "a list in :is()", Files: map[string]string{"a.css": "a, button { outline: none }\n:is(a, button):focus-visible { outline: 3px solid }\n.b { outline: 0 }\n.b:is(:focus, :focus-visible) { outline: 3px solid }"}},
+		{Name: "a list in a list", Files: map[string]string{"a.css": "button { outline: 0 }\n.nav a { outline: 0 }\n:is(:where(button, p), .nav a):focus-visible { outline: 3px solid }"}},
+		{Name: "a :where() that still wins", Files: map[string]string{"a.css": ":where(a, button) { outline: 0 }\n:where(button):focus-visible { outline: 3px solid }\n:where(a:focus-visible) { outline: 3px solid }"}},
+		{Name: "a :where() that is too light", Files: map[string]string{"a.css": "button { outline: 0 }\n:where(a, button:focus-visible) { outline: 3px solid }"}, Want: []string{"a.css:1: button" + lost}},
+		{Name: "an :is() as heavy as its heaviest", Files: map[string]string{"a.css": ":is(#a, button) { outline: 0 }\nbutton:focus-visible, #a:focus-visible { outline: 3px solid }"}, Want: []string{"a.css:1: :is(#a, button)" + lost}},
+		{Name: "a list that leaves one out", Files: map[string]string{"a.css": ":is(a, button) { outline: 0 }\n:is(a, p):focus-visible { outline: 3px solid }"}, Want: []string{"a.css:1: :is(a, button)" + lost}},
 		{Name: "bare rules", Files: map[string]string{"a.css": "* { outline: 0 }\n.button { outline: none; box-shadow: 0 1px 3px }\n.button.wide:focus-visible { outline: 3px solid }"}, Want: []string{"a.css:1: *" + lost, "a.css:2: .button" + lost}},
 		{Name: "a bare rule that wins by weight, place or force", Files: map[string]string{
 			"a.css": ":focus-visible { outline: 3px solid }\n.a { outline: 0 }\n.b .c { outline: 0 }\nb { outline: 0 !important }",

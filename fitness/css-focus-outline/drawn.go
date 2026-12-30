@@ -12,6 +12,8 @@ type placed struct {
 	css.Decl
 	file     *css.File
 	selector []css.Token
+	// weight is that of the selector as written, with its :is() and :where().
+	weight css.Weight
 }
 
 // drawing is something visible that a stylesheet draws while an element has focus.
@@ -40,16 +42,21 @@ func drawings(file *css.File) []drawing {
 func drawingsOf(file *css.File, decl css.Decl) []drawing {
 	var found []drawing
 	for _, selector := range decl.In.Selectors() {
-		elements := css.Elements(selector)
-		at := slices.IndexFunc(elements, isFocused)
-		if at < 0 {
-			continue
+		for _, one := range css.Expand(selector) {
+			found = appendDrawing(found, placed{decl, file, one, css.WeightOf(selector)})
 		}
-		own := elements[at].Own
-		found = append(found, drawing{placed{decl, file, selector}, css.Spelled(elements[at].Before), traits(own),
-			at < len(elements)-1 || isPart(own)})
 	}
 	return found
+}
+
+func appendDrawing(found []drawing, one placed) []drawing {
+	elements := css.Elements(one.selector)
+	at := slices.IndexFunc(elements, isFocused)
+	if at < 0 {
+		return found
+	}
+	own := elements[at].Own
+	return append(found, drawing{one, css.Spelled(elements[at].Before), traits(own), at < len(elements)-1 || isPart(own)})
 }
 
 // isFocused reports whether a selector picks an element while a keyboard may have put focus there.
@@ -113,7 +120,7 @@ func (d drawing) wins(removed placed) bool {
 	if ahead := css.Ahead(d.Decl, removed.Decl, d.file.PageLayers()); ahead != 0 {
 		return ahead > 0
 	}
-	one, other := css.WeightOf(d.selector), css.WeightOf(removed.selector)
+	one, other := d.weight, removed.weight
 	if one != other {
 		return slices.Compare(one[:], other[:]) > 0
 	}
