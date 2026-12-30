@@ -5,6 +5,8 @@
 package main
 
 import (
+	"strconv"
+
 	"github.com/may-journal/xcode-tooling/fitness/internal/kit"
 	"github.com/may-journal/xcode-tooling/fitness/internal/page"
 )
@@ -29,7 +31,7 @@ var natives = map[string]string{
 	"menuitemradio":    "a <button role=\"menuitemradio\">",
 }
 
-// rule fails each box that has a control's role or takes focus.
+// rule fails each box that has a control's role, a click handler or a tab stop.
 var rule = page.Rule("html-native-elements", func(doc *page.Doc) []kit.Finding {
 	var found []kit.Finding
 	for _, n := range doc.Elements("div", "span") {
@@ -38,15 +40,27 @@ var rule = page.Rule("html-native-elements", func(doc *page.Doc) []kit.Finding {
 	return found
 })
 
-// posing is what is wrong with one box, its role first.
+// posing is the first thing wrong with one box.
 func posing(n *page.Node) []kit.Finding {
 	if native, found := natives[n.Role()]; found {
 		return []kit.Finding{n.FindingAt(n.Attrs("role")[0], "<"+n.Name+"> has the role "+n.Role(), "use "+native)}
 	}
+	for _, a := range n.Attrs("onclick") {
+		return []kit.Finding{n.FindingAt(a, "<"+n.Name+"> has a click handler", "use a <button>, or an <a> with an href")}
+	}
 	for _, a := range n.Attrs("tabindex") {
-		return []kit.Finding{n.FindingAt(a, "<"+n.Name+"> has a tabindex", "use a <button> or an <a>, or a <section> for a part that scrolls or takes focus")}
+		if isTabStop(a) {
+			return []kit.Finding{n.FindingAt(a, "<"+n.Name+"> is a stop for the Tab key", "use a <button> or an <a>, a <section> for a part that scrolls, or tabindex=\"-1\" for a place a script moves focus to")}
+		}
 	}
 	return nil
+}
+
+// isTabStop reports whether a tabindex puts its element in the order of the Tab
+// key. A negative one only lets a script move focus there, as to a dialog.
+func isTabStop(a page.Attr) bool {
+	place, err := strconv.Atoi(page.Printed(a.Value))
+	return err == nil && place >= 0
 }
 
 func main() { kit.Main(rule) }

@@ -33,13 +33,19 @@ func blocking(n *page.Node) []kit.Finding {
 		return nil
 	}
 	if len(n.Attrs("src")) == 0 {
-		// A browser ignores defer on a script with no address.
+		// A browser ignores defer and async on a script with no address.
 		return []kit.Finding{n.Finding("an inline <script> blocks the page", "move it to a file that loads with defer, or give it type=\"module\"")}
 	}
-	if !n.Has("defer") {
-		return []kit.Finding{n.Finding("a <script> without defer blocks the page", "add defer, or type=\"module\"")}
+	if !loadsBeside(n) {
+		return []kit.Finding{n.Finding("a <script> with no defer or async blocks the page", "add defer, async or type=\"module\"")}
 	}
 	return nil
+}
+
+// loadsBeside reports whether the page goes on while a script loads. A template
+// may write defer in one branch and async in the other.
+func loadsBeside(n *page.Node) bool {
+	return n.Has("defer") || n.Has("async") || (len(n.Attrs("defer")) > 0 && len(n.Attrs("async")) > 0)
 }
 
 // leadsNowhere fails a link that only a script can follow.

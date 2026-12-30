@@ -29,10 +29,13 @@ pages in the repo
          1. THEN the commit fails at the empty `<main>`
          2. THEN a script that blocks the page fails too
          3. THEN a link that leads nowhere fails too
+         4. THEN a script with `defer` or `async` passes
 4. Keeps controls native
    1. GIVEN Owner has a page with a `div` for a button
       1. WHEN a commit runs `html-native-elements`
          1. THEN the commit fails naming the element to use
+         2. THEN a `div` with a click handler fails too
+         3. THEN a `div` that only a script moves focus to passes
 5. Describes each image
    1. GIVEN Owner has a page with an image that lacks its `alt` or its size
       1. WHEN a commit runs `html-images`
