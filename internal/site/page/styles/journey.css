@@ -69,6 +69,12 @@
   --calm: 0.45s;
 }
 
+@supports (height: 100dvh) {
+  :root {
+    --view: 100dvh;
+  }
+}
+
 @media (prefers-color-scheme: dark) {
   :root {
     --paper: #000;
@@ -300,9 +306,11 @@ svg {
   border-radius: calc(var(--glass) * var(--body));
   background: var(--metal);
   box-shadow:
-    0 calc(var(--glass) * 0.012) calc(var(--glass) * 0.035) var(--shadow-near),
-    0 calc(var(--glass) * 0.13) calc(var(--glass) * 0.24) calc(var(--glass) * -0.09)
-      var(--shadow-far);
+    0 0 0 var(--rim-width, 0) var(--rim),
+    0 calc(var(--glass) * var(--near-drop, 0.012)) calc(var(--glass) * var(--near-blur, 0.035))
+      var(--shadow-near),
+    0 calc(var(--glass) * var(--far-drop, 0.13)) calc(var(--glass) * var(--far-blur, 0.24))
+      calc(var(--glass) * var(--far-shrink, -0.09)) var(--shadow-far);
 }
 
 .frame__edge {
@@ -443,11 +451,12 @@ svg {
   --black-share: 0;
   border-radius: max(5px, var(--glass) * var(--round));
   background: none;
-  box-shadow:
-    0 0 0 1px var(--rim),
-    0 calc(var(--glass) * 0.006) calc(var(--glass) * 0.02) var(--shadow-near),
-    0 calc(var(--glass) * 0.05) calc(var(--glass) * 0.11) calc(var(--glass) * -0.03)
-      var(--shadow-far);
+  --rim-width: 1px;
+  --near-drop: 0.006;
+  --near-blur: 0.02;
+  --far-drop: 0.05;
+  --far-blur: 0.11;
+  --far-shrink: -0.03;
 }
 
 .frame--window .frame__edge,
@@ -1299,5 +1308,39 @@ svg {
 @media (prefers-reduced-motion: no-preference) {
   :root:not([data-shown]) {
     scroll-behavior: smooth;
+  }
+}
+
+/* With forced colors, every shape that was only a color gets an edge of its own. */
+@media (forced-colors: active) {
+  .frame,
+  .switch__list,
+  .screen__close {
+    border: 1px solid CanvasText;
+  }
+
+  .switch__list::before {
+    border: 2px solid Highlight;
+  }
+
+  .bar__part[aria-current],
+  .switch__device[aria-current] {
+    text-decoration: underline;
+  }
+
+  .stretch__path {
+    stroke: GrayText;
+  }
+
+  .stretch__dot {
+    fill: GrayText;
+  }
+
+  .line__layer--ink .stretch__path {
+    stroke: CanvasText;
+  }
+
+  .line__layer--ink .stretch__dot {
+    fill: CanvasText;
   }
 }
