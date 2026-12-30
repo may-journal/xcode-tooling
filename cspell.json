@@ -82,6 +82,7 @@
     "splitext",
     "splitlines",
     "gohtml",
-    "kittest"
+    "kittest",
+    "xlink"
   ]
 }

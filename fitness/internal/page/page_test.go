@@ -78,6 +78,7 @@ func Test0020_2(t *testing.T) {
 		"one arm":              {`<a {{if .A}}id=x{{end}} b>`, `a(id=x b*=)`},
 		"both arms":            {`<a {{if .A}}id="x" c{{else}}id=y{{end}}>`, `a(id*=x c= id*=y)`},
 		"a chain that may end": {`<a {{if .A}}id=x{{else if .B}}id=y{{end}}>`, `a(id=x id=y)`},
+		"no space":             {`<a {{if(eq .A 1)}}id=x{{else}}id=y{{end}}>{{iffy}}{{template"b"}}`, `a(id*=x id*=y {{iffy}})`},
 		"a whole chain":        {`<a {{if .A}}id=x{{else if .B}}id=y{{else}}id=z{{end}}>`, `a(id*=x id*=y id*=z)`},
 		"a stray end":          {`<a {{end}} b>{{end}}{{else}}`, `a(b*=)`},
 		"tags in two arms":     {`{{if .A}}<a>{{else}}<b>{{end}}x{{if .A}}</a>{{else}}</b>{{end}}y`, `a(x) b() y`},

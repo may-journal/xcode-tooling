@@ -14,7 +14,7 @@ func (d *Doc) AccessibleName(n *Node) string {
 		func(n *Node) string { return n.Value("aria-label") },
 		d.label,
 		ownName,
-		content,
+		Text,
 		func(n *Node) string { return n.Value("title") },
 	} {
 		if name := source(n); name != "" {
@@ -22,6 +22,11 @@ func (d *Doc) AccessibleName(n *Node) string {
 		}
 	}
 	return ""
+}
+
+// GivenName is the name an element gets from its own attributes, whatever it holds.
+func (d *Doc) GivenName(n *Node) string {
+	return cmpOr(cmpOr(d.labelledBy(n), n.Value("aria-label")), n.Value("title"))
 }
 
 // labelledBy is the text of each element that aria-labelledby names. A dynamic
@@ -34,7 +39,7 @@ func (d *Doc) labelledBy(n *Node) string {
 	var names []string
 	for _, id := range strings.Fields(ids) {
 		if named := d.byID(id); named != nil {
-			names = append(names, cmpOr(named.Value("aria-label"), content(named)))
+			names = append(names, cmpOr(named.Value("aria-label"), Text(named)))
 		}
 	}
 	return strings.TrimSpace(strings.Join(names, " "))
@@ -67,7 +72,7 @@ func (d *Doc) label(n *Node) string {
 		return ""
 	}
 	for _, l := range d.Elements("label") {
-		if text := content(l); text != "" && points(l, n) {
+		if text := Text(l); text != "" && points(l, n) {
 			return text
 		}
 	}
@@ -101,8 +106,8 @@ func ownName(n *Node) string {
 // silent are the elements whose content is no part of a name.
 var silent = []string{"script", "style", "template", "noscript", "iframe", "select", "textarea"}
 
-// content is the text inside an element, with the alt text of its images.
-func content(n *Node) string {
+// Text is the text inside an element, with the alt text of its images.
+func Text(n *Node) string {
 	if slices.Contains(silent, n.Name) {
 		return ""
 	}
@@ -125,5 +130,5 @@ func spoken(n *Node) string {
 	case n.Name == "img":
 		return cmpOr(n.Value("aria-label"), n.Value("alt"))
 	}
-	return cmpOr(n.Value("aria-label"), content(n))
+	return cmpOr(n.Value("aria-label"), Text(n))
 }

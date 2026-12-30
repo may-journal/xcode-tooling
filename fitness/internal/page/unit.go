@@ -72,15 +72,24 @@ func docs(files []kit.File) []*Doc {
 	for _, file := range files {
 		s.units = append(s.units, split(file.Path, lex(file.Path, file.Text))...)
 	}
-	var built []*Doc
-	for _, root := range s.roots() {
-		built = append(built, s.docsOf(root)...)
-	}
+	built := s.build(s.roots())
 	// What is left no root shows, such as a block that every page replaces.
 	for _, u := range s.units {
 		if !s.shown[u] {
 			built = append(built, s.docsOf(u)...)
 		}
+	}
+	for _, doc := range built {
+		doc.all = built
+	}
+	return built
+}
+
+// build makes the Docs of each root.
+func (s *site) build(roots []*unit) []*Doc {
+	var built []*Doc
+	for _, root := range roots {
+		built = append(built, s.docsOf(root)...)
 	}
 	return built
 }

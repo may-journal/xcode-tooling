@@ -44,6 +44,8 @@ type Doc struct {
 	root *Node
 	// elements lists the tree's elements in page order.
 	elements []*Node
+	// all are the Docs of the whole repo.
+	all []*Doc
 }
 
 // Elements returns every element of the given names in page order, or all of
@@ -87,4 +89,29 @@ func Where(nodes []*Node, keep func(*Node) bool) []*Node {
 		}
 	}
 	return kept
+}
+
+// Repeated returns each node that one page shows beside an earlier one of the list,
+// or shows more than once.
+func Repeated(nodes []*Node) []*Node {
+	var repeated []*Node
+	for i, n := range nodes {
+		if n.Repeats() || slices.ContainsFunc(nodes[:i], n.Meets) {
+			repeated = append(repeated, n)
+		}
+	}
+	return repeated
+}
+
+// Around returns every element that may share a page with this Doc. That is its own
+// for a page, and any of the repo for a fragment.
+func (d *Doc) Around() []*Node {
+	if d.IsPage() {
+		return d.elements
+	}
+	var around []*Node
+	for _, doc := range d.all {
+		around = append(around, doc.elements...)
+	}
+	return around
 }

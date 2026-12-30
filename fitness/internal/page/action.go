@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"unicode"
 )
 
 // The verbs of a template action. Every other action that prints is an output.
@@ -104,11 +105,14 @@ func stringEnd(src string, pos int) int {
 	return -1
 }
 
-// readAction reads the text of one action, braces included.
+// readAction reads the text of one action, braces included. Plain text prints too.
 func readAction(text string) action {
+	if !strings.HasPrefix(text, "{{") {
+		return action{verb: verbOutput}
+	}
 	inner := strings.TrimSuffix(strings.TrimPrefix(text, "{{"), "}}")
 	inner = strings.TrimSpace(strings.TrimSuffix(strings.TrimPrefix(inner, "-"), "-"))
-	word, rest, _ := strings.Cut(inner, " ")
+	word, rest := leadingWord(inner)
 	if slices.Contains(verbs, word) {
 		rest = strings.TrimSpace(rest)
 		return action{verb: word, name: quotedName(rest), chained: word == verbElse && rest != ""}
@@ -117,6 +121,15 @@ func readAction(text string) action {
 		return action{verb: verbSilent}
 	}
 	return action{verb: verbOutput}
+}
+
+// leadingWord cuts text after its first name, as in if(eq .A 1).
+func leadingWord(text string) (word, rest string) {
+	endsName := func(r rune) bool { return r != '_' && !unicode.IsLetter(r) && !unicode.IsDigit(r) }
+	if end := strings.IndexFunc(text, endsName); end >= 0 {
+		return text[:end], text[end:]
+	}
+	return text, ""
 }
 
 // quotedName is the string that starts text, or empty.
@@ -147,23 +160,57 @@ func isAssignment(inner string) bool {
 	return strings.HasPrefix(rest, ":=") || strings.HasPrefix(rest, "= ")
 }
 
-// Printed is the text a value shows, trimmed. An action that prints stays as it
-// is written, and any other goes.
+// Printed is the text a value shows, trimmed. An action that prints stays as it is
+// written, and so does a value whose branches print, since only one of them will.
 func Printed(value string) string {
 	var out strings.Builder
+	cut := pieces(value)
+	for _, piece := range cut {
+		if prints(readAction(piece)) {
+			out.WriteString(piece)
+		}
+	}
+	shown := strings.TrimSpace(html.UnescapeString(out.String()))
+	if shown != "" && slices.ContainsFunc(cut, opensBranch) {
+		return strings.TrimSpace(value)
+	}
+	return shown
+}
+
+// opensBranch reports whether a piece of a value starts a branch.
+func opensBranch(piece string) bool {
+	return slices.Contains(openers, readAction(piece).verb)
+}
+
+// pieces cuts a value into its actions and the text between them.
+func pieces(value string) []string {
+	var cut []string
+	start := 0
 	for pos := 0; pos < len(value); {
 		end := actionEnd(value, pos)
 		if end < 0 {
-			out.WriteByte(value[pos])
 			pos++
 			continue
 		}
-		if prints(readAction(value[pos:end])) {
-			out.WriteString(value[pos:end])
-		}
-		pos = end
+		cut = append(cut, value[start:pos], value[pos:end])
+		start, pos = end, end
 	}
-	return strings.TrimSpace(html.UnescapeString(out.String()))
+	return append(cut, value[start:])
+}
+
+// Words splits a value at its spaces, apart from those inside an action.
+func Words(value string) []string {
+	var words []string
+	start := 0
+	for pos := 0; pos <= len(value); pos++ {
+		if pos == len(value) || strings.IndexByte(" \t\r\n\f", value[pos]) >= 0 {
+			words = append(words, value[start:pos])
+			start = pos + 1
+			continue
+		}
+		pos = max(pos, actionEnd(value, pos)-1)
+	}
+	return slices.DeleteFunc(words, func(word string) bool { return word == "" })
 }
 
 // prints reports whether an action puts text on the page.
