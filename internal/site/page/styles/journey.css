@@ -1,5 +1,5 @@
 /* A later layer wins over an earlier one, whatever its selectors weigh. */
-@layer tokens, base, frame, bar, hero, map, lines, screen, devices, motion, contrast;
+@layer tokens, base, frame, bar, hero, map, lines, screen, devices;
 
 @layer tokens {
   :root {
@@ -204,6 +204,12 @@
   .skip:focus-visible {
     translate: none;
   }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not([data-shown]) {
+      scroll-behavior: smooth;
+    }
+  }
 }
 
 /* The paragraph under a title */
@@ -346,6 +352,12 @@
   .frame__picture {
     inline-size: 100%;
     block-size: 100%;
+  }
+
+  @media (forced-colors: active) {
+    .frame {
+      border: 1px solid CanvasText;
+    }
   }
 }
 
@@ -615,6 +627,20 @@
       gap: 0.375rem;
     }
   }
+
+  @media (prefers-reduced-motion: reduce) {
+    .bar::after,
+    .bar__parts,
+    .bar__part {
+      transition: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .bar__part[aria-current] {
+      text-decoration: underline;
+    }
+  }
 }
 
 /* The choice of device, with a thumb that slides under the chosen one */
@@ -675,6 +701,26 @@
       font-size: 0.75rem;
       line-height: 1.875rem;
       letter-spacing: -0.03em;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .switch__list::before {
+      transition: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .switch__list {
+      border: 1px solid CanvasText;
+    }
+
+    .switch__list::before {
+      border: 2px solid Highlight;
+    }
+
+    .switch__device[aria-current] {
+      text-decoration: underline;
     }
   }
 }
@@ -768,6 +814,18 @@
       --wide: var(--narrow-hero);
     }
   }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hero__words,
+    .hero__screen,
+    .hero__screen .frame {
+      transition: none;
+    }
+
+    .hero__screen:hover .frame {
+      transform: none;
+    }
+  }
 }
 
 /* The parts of the map, each with its words and its tree */
@@ -787,6 +845,11 @@
 
   .part__words {
     transition: opacity 0.35s;
+  }
+
+  /* With one branch in focus, the words step back. */
+  .has-focus .part__words {
+    opacity: 0.3;
   }
 
   .part__title {
@@ -834,6 +897,12 @@
 
     .part--alone .tree {
       padding-block-start: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .part__words {
+      transition: none;
     }
   }
 }
@@ -924,10 +993,6 @@
     opacity: 0.22;
   }
 
-  .has-focus .part__words {
-    opacity: 0.3;
-  }
-
   .has-focus .is-on .node__tap {
     color: var(--ink);
   }
@@ -974,6 +1039,20 @@
       margin-block-start: var(--space-1);
       font-size: 1.1875rem;
       text-align: start;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .node,
+    .node .frame,
+    .node__picture,
+    .node__title,
+    .node__tap {
+      transition: none;
+    }
+
+    .node:hover .frame {
+      transform: none;
     }
   }
 }
@@ -1065,6 +1144,32 @@
 
   .has-focus .line__layer--ink:not(.is-on) {
     opacity: 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .line__layer--ink,
+    .stretch,
+    .stretch__drawing {
+      transition: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .stretch__path {
+      stroke: GrayText;
+    }
+
+    .stretch__dot {
+      fill: GrayText;
+    }
+
+    .line__layer--ink .stretch__path {
+      stroke: CanvasText;
+    }
+
+    .line__layer--ink .stretch__dot {
+      fill: CanvasText;
+    }
   }
 }
 
@@ -1223,6 +1328,12 @@
       padding-block-start: var(--space-6);
     }
   }
+
+  @media (forced-colors: active) {
+    .screen__close {
+      border: 1px solid CanvasText;
+    }
+  }
 }
 
 /* The way down to a screen, with every step a link */
@@ -1317,77 +1428,14 @@
       gap: 2rem 1.25rem;
     }
   }
-}
 
-/* With less motion, everything is where it ends up at once. */
-@layer motion {
   @media (prefers-reduced-motion: reduce) {
-    .bar::after,
-    .bar__parts,
-    .bar__part,
-    .switch__list::before,
-    .hero__words,
-    .hero__screen,
-    .hero__screen .frame,
-    .part__words,
-    .node,
-    .node .frame,
-    .node__picture,
-    .node__title,
-    .node__tap,
-    .line__layer--ink,
-    .stretch,
-    .stretch__drawing,
     .way .frame {
       transition: none;
     }
 
-    .hero__screen:hover .frame,
-    .node:hover .frame,
     .way:hover .frame {
       transform: none;
-    }
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    :root:not([data-shown]) {
-      scroll-behavior: smooth;
-    }
-  }
-}
-
-/* With forced colors, every shape that was only a color gets an edge of its own. */
-@layer contrast {
-  @media (forced-colors: active) {
-    .frame,
-    .switch__list,
-    .screen__close {
-      border: 1px solid CanvasText;
-    }
-
-    .switch__list::before {
-      border: 2px solid Highlight;
-    }
-
-    .bar__part[aria-current],
-    .switch__device[aria-current] {
-      text-decoration: underline;
-    }
-
-    .stretch__path {
-      stroke: GrayText;
-    }
-
-    .stretch__dot {
-      fill: GrayText;
-    }
-
-    .line__layer--ink .stretch__path {
-      stroke: CanvasText;
-    }
-
-    .line__layer--ink .stretch__dot {
-      fill: CanvasText;
     }
   }
 }
