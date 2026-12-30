@@ -30,7 +30,7 @@ type File struct {
 }
 
 // Files returns each tracked file whose name ends in one of the endings, in path
-// order. A file deleted from the working folder is left out.
+// order. It leaves out a file deleted from the working folder, and a link to a folder.
 func (r *Repo) Files(endings ...string) ([]File, error) {
 	paths, err := r.Paths()
 	if err != nil {
@@ -89,14 +89,23 @@ func (r *Repo) open(path string) (File, error) {
 // text is what the file at path holds.
 func (r *Repo) text(path string) (string, error) {
 	if r.Texts == nil {
-		data, err := os.ReadFile(filepath.Join(r.Root, filepath.FromSlash(path)))
-		return string(data), err
+		return onDisk(filepath.Join(r.Root, filepath.FromSlash(path)))
 	}
 	text, found := r.Texts[path]
 	if !found {
 		return "", fs.ErrNotExist
 	}
 	return text, nil
+}
+
+// onDisk reads a file. Git tracks a link to a folder as it tracks a file, but no
+// file is there to read.
+func onDisk(path string) (string, error) {
+	if info, err := os.Stat(path); err == nil && info.IsDir() {
+		return "", fs.ErrNotExist
+	}
+	data, err := os.ReadFile(path)
+	return string(data), err
 }
 
 // endsIn reports whether path ends in one of the endings, in any case.
