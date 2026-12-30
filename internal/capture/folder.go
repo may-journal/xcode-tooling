@@ -72,7 +72,8 @@ func (r *Run) Save(list *List) error {
 	if err := r.ignore(); err != nil {
 		return err
 	}
-	whole := &List{Captures: slices.Concat(list.Captures, r.older(list)), Missing: list.Missing, Absent: list.Absent}
+	whole := &List{Captures: slices.Concat(list.Captures, r.older(list)), Missing: list.Missing, Absent: list.Absent,
+		NeverMatched: list.NeverMatched}
 	if err := r.clear(whole.Captures); err != nil {
 		return err
 	}

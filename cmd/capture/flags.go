@@ -121,6 +121,7 @@ alone, such as a phone that folds shut, so no store picture is made for it. One 
 
 A run goes on past a device that fails, then fails naming each picture it lacks. That device keeps its last pictures.
 A test that cancels itself on a device, with Test.cancel, says that the device has no such screen, which is no fault.
+A test that no device ran never matched, and fails the run. One that only some targets have is no fault.
 The folder for the pictures is one that a run made, or a new one, since git ignores all that is in it.
 
 A run exits 64 for a wrong flag, 66 without a file it needs, 69 without jq, 75 while a simulator or the app is busy,

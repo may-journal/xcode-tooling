@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -12,8 +13,12 @@ import (
 	"strings"
 )
 
-// ErrNeverRan is a test that names a moment and was turned off, though its run passed.
-var ErrNeverRan = errors.New("never ran")
+var (
+	// ErrNeverRan is a test that names a moment and was turned off, though its run passed.
+	ErrNeverRan = errors.New("never ran")
+	// ErrNeverMatched is a test that a run asked for and no device has. Xcode passes over such a test in silence.
+	ErrNeverMatched = errors.New("never matched")
+)
 
 // node is one part of the results that Xcode saves: a suite, a test, one case of it, or what the test said.
 type node struct {
@@ -40,8 +45,11 @@ func (n node) cancelled() bool {
 	})
 }
 
-// results are a run's tests on one device in one look, by the path that xcodebuild knows each by.
+// results are a run's tests on one device in one look, each by its path.
 type results map[string]node
+
+// keyOf is a test's path without empty brackets, which Xcode's results give an XCTest and its command does not.
+func keyOf(path string) string { return strings.TrimSuffix(path, "()") }
 
 // readResults reads what Xcode saved for one device in one look, or nothing when it saved none.
 func readResults(ctx context.Context, at Shot) (results, error) {
@@ -65,30 +73,48 @@ func resultsIn(printed []byte) (results, error) {
 	found := results{}
 	for _, one := range (node{Children: read.TestNodes}).all() {
 		if one.Type == "Test Case" {
-			found[one.Identifier] = one
+			found[keyOf(one.Identifier)] = one
 		}
 	}
 	return found, nil
 }
 
-// sort puts each wanted shot that never arrived in the list: absent where its test cancelled itself, and missing
-// anywhere else. It fails when a test for a missing one was turned off.
-func (r *Run) sort(ctx context.Context, list *List, wanted []Shot) error {
+// judge puts each wanted shot that never arrived in the list, and fails with each test that did not run.
+func (r *Run) judge(ctx context.Context, list *List, wanted []Shot) error {
 	var faults []error
+	ran := results{}
 	for _, at := range EachPlace(r.Config, r.Looks, "", "") {
-		late := slices.DeleteFunc(slices.Clone(wanted), func(shot Shot) bool { return shot.place() != at || list.Has(shot) })
-		if len(late) == 0 {
-			continue
-		}
 		read, err := readResults(ctx, at)
-		faults = append(faults, err)
-		for _, shot := range late {
-			faults = append(faults, list.lacks(shot, r.resultsOf(shot, read)))
-		}
+		maps.Copy(ran, read)
+		faults = append(faults, err, r.sort(list, wanted, at, read))
 	}
 	inOrder := func(a, b Shot) int { return slices.Index(wanted, a) - slices.Index(wanted, b) }
 	slices.SortFunc(list.Missing, inOrder)
 	slices.SortFunc(list.Absent, inOrder)
+	return errors.Join(append(faults, r.match(list, ran))...)
+}
+
+// sort lists the shots that never arrived from one place: absent where the test cancelled itself, or else missing.
+func (r *Run) sort(list *List, wanted []Shot, at Shot, read results) error {
+	var faults []error
+	for _, shot := range wanted {
+		if shot.place() == at && !list.Has(shot) {
+			faults = append(faults, list.lacks(shot, r.resultsOf(shot, read)))
+		}
+	}
+	return errors.Join(faults...)
+}
+
+// match lists each test that no device ran. One that some target lacks is fine once another device ran it.
+func (r *Run) match(list *List, ran results) error {
+	var faults []error
+	for _, test := range r.Tests {
+		isRun := func(path string) bool { _, has := ran[keyOf(path)]; return has }
+		if !slices.ContainsFunc(test.Paths, isRun) {
+			list.NeverMatched = append(list.NeverMatched, test.Path)
+			faults = append(faults, fmt.Errorf("%s %w, so no device ran it", test.Path, ErrNeverMatched))
+		}
+	}
 	return errors.Join(faults...)
 }
 
@@ -96,7 +122,7 @@ func (r *Run) sort(ctx context.Context, list *List, wanted []Shot) error {
 func (r *Run) resultsOf(shot Shot, read results) []node {
 	var found []node
 	for _, test := range r.Tests {
-		if one, ran := read[test.Path]; ran && test.Requirement == shot.Requirement && test.Names(shot.Moment) {
+		if one, ran := read[keyOf(test.Path)]; ran && test.Requirement == shot.Requirement && test.Names(shot.Moment) {
 			found = append(found, one)
 		}
 	}

@@ -17,6 +17,7 @@ tests that name a moment
 1. Finds a test in every form
    1. GIVEN Owner has tests that reach a moment through a property or a closure or a type
    2. GIVEN a test with words after its number
+   3. GIVEN a test after a stored property
       1. WHEN Owner runs `capture all`
          1. THEN each of them runs
          2. THEN a test whose own function has the name of a helper does not
@@ -30,3 +31,14 @@ tests that name a moment
    1. GIVEN Owner has a test that names one picture twice
       1. WHEN Owner runs `capture all`
          1. THEN the run fails with every picture in place
+4. Names a test that nothing ran
+   1. GIVEN Owner has a phone plus a Mac whose tests differ
+      1. WHEN neither target has a test that the capture asks for
+         1. THEN the run fails naming that test as never matched
+         2. THEN the list holds its path apart from the missing pictures
+      2. WHEN the Mac alone has it
+         1. THEN the run passes
+      3. WHEN the lost test names its moment through a function
+         1. THEN the run fails naming that test too
+      4. WHEN the test is an older one of XCTest
+         1. THEN the run knows it by its path without brackets

@@ -22,6 +22,8 @@ type Test struct {
 	Requirement string
 	// Path is how xcodebuild names it, after its target.
 	Path string
+	// Paths are that one and the function's others, where an alias gives its suite more names.
+	Paths []string
 	// Moments are the ones it names in plain text.
 	Moments []string
 	// Open is whether it can name others, such as from a function that it calls.
@@ -69,10 +71,18 @@ func testsOf(one swift.Func, helpers helpers, aliases []swift.Alias) []Test {
 	for _, use := range one.Uses() {
 		test.reads(use, helpers.has(one, use))
 	}
-	var tests []Test
 	for _, types := range standsFor(aliases, one.Types) {
-		test.Path = pathOf(one, types)
-		tests = append(tests, test)
+		test.Paths = append(test.Paths, pathOf(one, types))
+	}
+	return test.each()
+}
+
+// each is the test once for each of its paths.
+func (t Test) each() []Test {
+	tests := make([]Test, len(t.Paths))
+	for at, path := range t.Paths {
+		tests[at] = t
+		tests[at].Path = path
 	}
 	return tests
 }

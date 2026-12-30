@@ -32,7 +32,8 @@ screencapture*|*" screenshot "*) cp "$SHOTS_PLAY/screen.png" "$last"; exit ;;
 	: >"$bundle/nodes"
 	# notes <result> <what the test said>: adds a test to the results, as Xcode saves them.
 	notes() {
-		jq -n --arg id "${test#*/}" --arg result "$1" --arg says "$2" '{nodeType: "Test Case", nodeIdentifier: $id, result: $result,
+		id=${test#*/}
+		jq -n --arg id "${id%"()"}$(expr "$id" : '.*(.*:)$' >/dev/null || echo "()")" --arg result "$1" --arg says "$2" '{nodeType: "Test Case", nodeIdentifier: $id, result: $result,
 			children: [{nodeType: "Arguments", name: "1", children: [{nodeType: "Skip Message", name: $says} | select(.name != "")]}]}' >>"$bundle/nodes"
 	}
 	shutter=$TEST_RUNNER_SCREENSHOT_SHUTTER
@@ -195,7 +196,10 @@ func framing(t *testing.T) string {
 }
 
 // listed is captures.json, with each entry as its fields.
-type listed struct{ Captures, Missing, Absent []map[string]string }
+type listed struct {
+	Captures, Missing, Absent []map[string]string
+	NeverMatched              []string
+}
 
 func readsList(t *testing.T, app, folder string) listed {
 	t.Helper()

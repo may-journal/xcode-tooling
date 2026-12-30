@@ -58,6 +58,8 @@ type List struct {
 	Missing  []Shot    `json:"missing"`
 	// Absent are the ones whose test cancelled itself, since that device has no such screen.
 	Absent []Shot `json:"absent"`
+	// NeverMatched are the paths of the tests that no device ran, though the run asked for them.
+	NeverMatched []string `json:"neverMatched"`
 }
 
 // Has is whether the run took a shot.
@@ -85,7 +87,7 @@ func (r *Run) Take(ctx context.Context, wanted []Shot) (*List, error) {
 	if err != nil {
 		return nil, err
 	}
-	return list, errors.Join(failed, r.sort(ctx, list, wanted))
+	return list, errors.Join(failed, r.judge(ctx, list, wanted))
 }
 
 func neverRan(err error) bool {
@@ -153,7 +155,7 @@ func gitSays(ctx context.Context, args ...string) (string, error) {
 var named = regexp.MustCompile(`^(\d{4}\.\d+)-(.+)\.png$`)
 
 func (r *Run) arrived(commit string) (*List, error) {
-	list := &List{Captures: []Picture{}, Missing: []Shot{}, Absent: []Shot{}}
+	list := &List{Captures: []Picture{}, Missing: []Shot{}, Absent: []Shot{}, NeverMatched: []string{}}
 	for _, at := range EachPlace(r.Config, r.Looks, "", "") {
 		files, err := filesIn(filepath.Join(RawFolder, ShotIn(at.Device, at.Look)))
 		if err != nil {

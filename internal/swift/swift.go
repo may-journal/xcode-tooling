@@ -186,19 +186,28 @@ func (p *parser) property() {
 
 // start reads how a type starts, by the type's name.
 func (p *parser) start() {
-	types := slices.Concat(p.open...)
-	if len(types) > 0 && p.passTo("(") {
-		p.group("(", ")")
-		p.bodyOf(Func{Name: types[len(types)-1], Types: types[:len(types)-1]})
+	types, from := slices.Concat(p.open...), p.at
+	if len(types) == 0 || !p.passTo("(") {
+		p.at = from
+		return
+	}
+	p.group("(", ")")
+	if !p.bodyOf(Func{Name: types[len(types)-1], Types: types[:len(types)-1]}) {
+		p.at = from
 	}
 }
 
-// bodyOf adds a function with the body ahead, when it has one.
-func (p *parser) bodyOf(one Func) {
-	if p.passTo("{") {
-		one.body = p.group("{", "}")
-		p.found.Funcs = append(p.found.Funcs, one)
+// bodyOf adds a function with the body ahead, and says whether it has one. Without one it passes nothing, since an
+// attribute ahead belongs to the next declaration.
+func (p *parser) bodyOf(one Func) bool {
+	from := p.at
+	if !p.passTo("{") {
+		p.at = from
+		return false
 	}
+	one.body = p.group("{", "}")
+	p.found.Funcs = append(p.found.Funcs, one)
+	return true
 }
 
 // group reads what is between a mark here and the one that closes it, and passes both.
