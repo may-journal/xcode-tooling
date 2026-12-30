@@ -1,11 +1,5 @@
 /* The parts of the map, each with its words and its tree */
 @layer map {
-  .map {
-    position: relative;
-    overflow: clip;
-    padding-block-end: 8.75rem;
-  }
-
   .part {
     position: relative;
     padding-block: 6.875rem 0;

@@ -56,7 +56,7 @@ func OneFile(c *config.Config, path string) error {
 	if err != nil {
 		return err
 	}
-	if shown.Pictures, err = lightPictures(c, placesOf(shown.Devices)); err != nil {
+	if shown.Pictures, err = lightPictures(c, shown.Devices); err != nil {
 		return err
 	}
 	body, err := render(shown)
@@ -131,30 +131,37 @@ func placesOf(devices []*device) []place {
 	return all
 }
 
-// lightPictures is a light copy of each picture as an address that holds it, by its device and screen.
-func lightPictures(c *config.Config, places []place) (map[string]string, error) {
+// lightPictures is a light copy of each picture, with the address that holds it.
+func lightPictures(c *config.Config, devices []*device) ([]shared, error) {
 	folder, err := os.MkdirTemp("", "journey-")
 	if err != nil {
 		return nil, err
 	}
 	defer os.RemoveAll(folder)
-	inside := map[string]string{}
-	for _, one := range places {
+	var all []shared
+	for _, one := range placesOf(devices) {
 		if one.scale == "small" {
 			continue
 		}
-		body, err := one.lighter(c, filepath.Join(folder, "light.jpg"))
+		light, err := one.lighter(c, filepath.Join(folder, "light.jpg"))
 		if err != nil {
 			return nil, err
 		}
-		inside[one.device+"/"+one.screen] = "data:image/jpeg;base64," + base64.StdEncoding.EncodeToString(body)
+		all = append(all, light)
 	}
-	return inside, nil
+	return all, nil
 }
 
-func (p place) lighter(c *config.Config, light string) ([]byte, error) {
+func (p place) lighter(c *config.Config, light string) (shared, error) {
+	one := shared{Address: p.device + "/" + p.screen}
 	if err := picture.Shrink(c.Picture(p.device, p.screen), light, widths[p.frame].light, 40); err != nil {
-		return nil, err
+		return one, err
 	}
-	return os.ReadFile(light)
+	size, err := picture.Measure(light)
+	if err != nil {
+		return one, err
+	}
+	body, err := os.ReadFile(light)
+	one.Size, one.Source = size, template.URL("data:image/jpeg;base64,"+base64.StdEncoding.EncodeToString(body))
+	return one, err
 }

@@ -33,7 +33,7 @@ function bring(node: HTMLElement | null): void {
 
 /** The trunk is inked down to the part the branch is in. */
 function bringTrunk(node: HTMLElement): void {
-  const parts = all('.part', node.closest(NAMES.device) ?? map);
+  const parts = all(NAMES.part, node.closest(NAMES.device) ?? map);
   const last = parts.findIndex((part) => part.contains(node));
   for (const trunk of all('.line--trunk', map)) {
     const reached = Number(trunk.dataset.part) <= last;

@@ -1,0 +1,13 @@
+/* The map, which every part of a device is on */
+@layer map {
+  .map {
+    position: relative;
+    overflow: clip;
+    padding-block-end: 8.75rem;
+  }
+
+  /* Without script, nothing else keeps the keyboard out of the map while a screen covers it. */
+  :root:not([data-shown]):has(.screen:target) .map {
+    visibility: hidden;
+  }
+}

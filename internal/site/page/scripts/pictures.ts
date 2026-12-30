@@ -1,5 +1,5 @@
 // Loads the pictures a zoom needs in time, and tries again when a small server drops one.
-import { allOf, needOf } from './dom.ts';
+import { allOf } from './dom.ts';
 
 const TRIES = 4;
 const tries = new WeakMap<HTMLImageElement, number>();
@@ -7,7 +7,10 @@ const asked = new Map<string, Promise<void>>();
 
 /** Asks for the large picture of a screen, once. */
 export function readyLarge(article: HTMLElement): Promise<void> {
-  const from = needOf(HTMLImageElement, '.screen__stage img', article).src;
+  // A page that is one file holds every picture already, and has no image to wait for.
+  const [image] = allOf(HTMLImageElement, '.screen__stage img', article);
+  if (!image) return Promise.resolve();
+  const from = image.src;
   const before = asked.get(from);
   if (before) return before;
   const large = new Image();
@@ -41,20 +44,6 @@ function again(event: Event): void {
   }, 300 * count);
 }
 
-/** Gives each picture its source when the page is one file, which holds every picture once. */
-function fill(): void {
-  const held = document.querySelector('#pictures');
-  if (!held) return;
-  const inside: unknown = JSON.parse(held.textContent ?? '{}');
-  if (typeof inside !== 'object' || inside === null) return;
-  const sources = new Map<string, unknown>(Object.entries(inside));
-  for (const image of allOf(HTMLImageElement, 'img[data-picture]')) {
-    const source = sources.get(image.dataset.picture ?? '');
-    if (typeof source === 'string') image.src = source;
-  }
-}
-
 export function startPictures(): void {
-  fill();
   document.addEventListener('error', again, { capture: true });
 }

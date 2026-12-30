@@ -94,6 +94,11 @@
     translate: none;
   }
 
+  /* Without script it would close the screen that is open. */
+  :root:not([data-shown]):has(.screen:target) .skip {
+    display: none;
+  }
+
   @media (prefers-reduced-motion: no-preference) {
     :root:not([data-shown]) {
       scroll-behavior: smooth;

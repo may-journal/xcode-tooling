@@ -19,8 +19,19 @@ type page struct {
 	Whole                     bool
 	// Style and Script are the page's own, which Assets puts in its head.
 	Style, Script string
-	Pictures      map[string]string
+	// Pictures are in a page that is one file, once each, however often the page shows them.
+	Pictures []shared
 }
+
+// shared is a picture that a page holds once, and draws wherever a frame asks for it.
+type shared struct {
+	Address string
+	Size    picture.Size
+	Source  template.URL
+}
+
+// ID is the name the frames ask for it by.
+func (s shared) ID() string { return "picture/" + s.Address }
 
 // device is one device's map and its screens.
 type device struct {
@@ -136,6 +147,9 @@ type frame struct {
 func (f frame) Size() string { return sizeClass(f.size) }
 func (f frame) Width() int   { return f.size.Width }
 func (f frame) Height() int  { return f.size.Height }
+
+// Shared is where the page holds the picture.
+func (f frame) Shared() template.URL { return link(shared{Address: f.Key}.ID()) }
 
 func sizeClass(size picture.Size) string { return fmt.Sprintf("size-%dx%d", size.Width, size.Height) }
 

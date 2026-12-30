@@ -29,6 +29,16 @@ export interface Look {
   script: boolean;
 }
 
+/** A key, by the names and the number a browser knows it by, and what it types. */
+interface Key {
+  key: string;
+  code: number;
+  text?: string;
+}
+
+export const TAB: Key = { key: 'Tab', code: 9 };
+export const ENTER: Key = { key: 'Enter', code: 13, text: '\r' };
+
 export class Tab {
   readonly #browser: Browser;
   readonly #session: string;
@@ -49,6 +59,14 @@ export class Tab {
       deviceScaleFactor: 1,
       mobile: false,
     });
+  }
+
+  /** Presses a key as a person does, so that the page can't tell the difference. */
+  async press({ key, code, text }: Key, shift = false): Promise<void> {
+    const modifiers = shift ? 8 : 0;
+    const pressed = { key, code: key, windowsVirtualKeyCode: code, modifiers };
+    await this.send('Input.dispatchKeyEvent', { ...pressed, type: 'keyDown', text });
+    await this.send('Input.dispatchKeyEvent', { ...pressed, type: 'keyUp' });
   }
 
   /** Runs a function in the page and gives back what it returns. It can use nothing from outside itself. */

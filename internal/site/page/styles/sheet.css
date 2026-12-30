@@ -8,6 +8,8 @@
     overflow: hidden auto;
     overscroll-behavior: contain;
     padding-block-start: var(--bar);
+    /* An address puts its screen at the top of what can be seen, which starts under the bar. */
+    scroll-padding-block-start: var(--bar);
   }
 
   .screens.is-open,

@@ -3,7 +3,7 @@
   {{- if .Blank -}}
     <span class="frame__words">{{.Blank}}</span>
   {{- else if .Key -}}
-    <img class="frame__picture" data-picture="{{.Key}}" width="{{.Width}}" height="{{.Height}}" alt="{{.Alt}}">
+    <svg class="frame__picture" viewBox="0 0 {{.Width}} {{.Height}}" {{if .Alt}}role="img" aria-label="{{.Alt}}"{{else}}aria-hidden="true"{{end}}><use href="{{.Shared}}"/></svg>
   {{- else -}}
     <img class="frame__picture" src="{{.Source}}" width="{{.Width}}" height="{{.Height}}" alt="{{.Alt}}" loading="{{.Loading}}" decoding="async">
   {{- end -}}

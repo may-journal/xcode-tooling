@@ -1,25 +1,28 @@
-// Opens every screen of a built map in Chromium, at four window sizes, and stops on a fault. journey-check.sh runs it with the map's folder.
+// Opens every screen of a built map in Chromium, at each window size, and stops on a fault.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { NAMES } from '../page/scripts/names.ts';
 import type { Names } from '../page/scripts/names.ts';
 import { findChromium, start } from './browser.ts';
 import type { Browser, Size, Tab } from './browser.ts';
-import { afterTurn, readScreens, tryMotion } from './inside.ts';
+import { addressesIn, afterTurn, readScreens, tryMotion } from './inside.ts';
 import type { Found } from './inside.ts';
+import { checkKeys } from './keys.ts';
 import { checkPlain } from './plain.ts';
 import { readFound, readTexts } from './reads.ts';
 import { serve } from './server.ts';
 
-const SIZES: Size[] = [
-  [1440, 900],
-  [1024, 768],
-  [768, 1024],
-  [390, 844],
-];
+/** The window sizes, or the ones JOURNEY_SIZES names, such as "390x844". */
+const SIZES = (process.env.JOURNEY_SIZES || '1440x900 1024x768 768x1024 390x844')
+  .split(' ')
+  .map((size): Size => {
+    const [width, height] = size.split('x').map(Number);
+    if (!width || !height) throw new Error(`JOURNEY_SIZES has ${size}, which is no size`);
+    return [width, height];
+  });
 const NARROW: Size = [390, 844];
-/** The run ends after this many milliseconds, ten minutes unless JOURNEY_LIMIT says less. */
-const LIMIT = Number(process.env.JOURNEY_LIMIT ?? 600_000);
+/** The run ends after this many milliseconds, twenty minutes unless JOURNEY_LIMIT says less. */
+const LIMIT = Number(process.env.JOURNEY_LIMIT ?? 1_200_000);
 /** The exit code for a tool that is not there. */
 const UNAVAILABLE = 69;
 
@@ -39,16 +42,31 @@ async function checkSize(browser: Browser, address: string, size: Size): Promise
   await shoot(calm, size);
   await calm.close();
 
+  total.faults.push(...(await tryPaths(browser, address, size)));
+  return total;
+}
+
+/** Everything a reader does on the way: with motion, with the keyboard alone, and with no script. */
+async function tryPaths(browser: Browser, address: string, size: Size): Promise<string[]> {
+  const faults: string[] = [];
   const moving = await browser.open(address, { size, motion: true, script: true });
-  total.faults.push(...(await moving.run(tryMotion, NAMES, readTexts)));
+  faults.push(...(await moving.run(tryMotion, NAMES, readTexts)));
   await moving.resize(NARROW);
-  total.faults.push(...(await moving.run(afterTurn, undefined, readTexts)));
+  faults.push(...(await moving.run(afterTurn, undefined, readTexts)));
   await moving.close();
 
-  const plain = await browser.open(address, { size, motion: false, script: false });
-  total.faults.push(...(await checkPlain(plain)));
-  await plain.close();
-  return total;
+  for (const script of [true, false]) {
+    const look = { size, motion: false, script };
+    const tab = await browser.open(address, look);
+    if (!script) faults.push(...(await checkPlain(tab)));
+    const device = (await tab.run(devicesIn, NAMES, readTexts)).at(-1) ?? '';
+    const [screen = ''] = (await tab.run(addressesIn, NAMES, readTexts)).filter((one) =>
+      one.startsWith(`${device}/`)
+    );
+    faults.push(...(await checkKeys(tab, screen)));
+    await tab.close();
+  }
+  return faults;
 }
 
 /** Takes a picture of each device's map, and of each address JOURNEY_SHOOT names, when JOURNEY_SHOTS names a folder. */
@@ -58,7 +76,7 @@ async function shoot(tab: Tab, [width]: Size): Promise<void> {
   mkdirSync(folder, { recursive: true });
   const named = (process.env.JOURNEY_SHOOT ?? '').split(' ').filter((address) => address !== '');
   for (const address of [...(await tab.run(devicesIn, NAMES, readTexts)), ...named]) {
-    await tab.run(show, address, String);
+    await tab.run(show, { address, part: NAMES.part }, String);
     writeFileSync(
       join(folder, `${address.replaceAll('/', '-')}-${width}.png`),
       await tab.picture()
@@ -67,11 +85,11 @@ async function shoot(tab: Tab, [width]: Size): Promise<void> {
 }
 
 /** Runs in the page: shows an address, and a map from where its tree starts. */
-async function show(address: string): Promise<string> {
+async function show({ address, part: name }: { address: string; part: string }): Promise<string> {
   const wait = (time: number): Promise<void> => new Promise((done) => setTimeout(done, time));
   location.hash = address;
   await wait(1200);
-  const part = [...document.querySelectorAll<HTMLElement>('.part')].find(
+  const part = [...document.querySelectorAll<HTMLElement>(name)].find(
     (one) => one.getClientRects().length > 0
   );
   scrollTo({

@@ -43,6 +43,15 @@ export async function readScreens({
     }
   };
   const measure = async (where: string, from: ParentNode): Promise<void> => {
+    // A page that is one file draws each picture from the one copy it holds.
+    for (const drawn of [...from.querySelectorAll('use')].filter(
+      (use) => use.getClientRects().length > 0
+    )) {
+      pictures += 1;
+      const held = document.getElementById(drawn.href.baseVal.slice(1));
+      if (!held?.querySelector('image'))
+        faults.push(`${where}: the page lacks ${drawn.href.baseVal}`);
+    }
     for (const image of [...from.querySelectorAll('img')].filter(shown)) {
       image.loading = 'eager';
       for (let tries = 0; image.naturalWidth === 0 && tries < 100; tries++) await wait(50);
@@ -220,7 +229,11 @@ export function lookAt(names: Names): Plain {
   return {
     maps: shown(names.device).map((device) => device.id),
     screens: shown(names.screen).map((screen) => screen.id),
-    waysBack: shown('.screen__close').length,
+    // A link that something covers is no way back.
+    waysBack: shown(names.close).filter((link) => {
+      const { left, top, width, height } = link.getBoundingClientRect();
+      return link.contains(document.elementFromPoint(left + width / 2, top + height / 2));
+    }).length,
     mainHeadings: document.querySelectorAll('h1').length,
   };
 }

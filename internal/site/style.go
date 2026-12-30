@@ -13,7 +13,7 @@ import (
 // styles are the parts of the page's style, in the order they win.
 var styles = []string{
 	"layers", "tokens", "base", "lead", "look", "frame", "phone", "fold", "tablet", "window", "blank",
-	"bar", "switch", "hero", "part", "node", "lines", "sheet", "screen", "crumbs", "ways",
+	"bar", "switch", "hero", "map", "part", "node", "lines", "sheet", "screen", "crumbs", "ways",
 }
 
 // made is the style that only this app's devices and screens decide.
