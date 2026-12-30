@@ -131,6 +131,13 @@
       font-size: 1.1875rem;
       text-align: start;
     }
+
+    /* The words are there at once, and only the picture waits for the reader. */
+    .node.is-off .node__title,
+    .node.is-off .node__tap {
+      opacity: 1;
+      translate: none;
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
