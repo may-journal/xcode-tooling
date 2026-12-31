@@ -1,20 +1,6 @@
 {
   "useGitignore": true,
   "version": "0.2",
-  "flagWords": [
-    "Bottom Line",
-    "MayCalendar",
-    "MayJournals",
-    "MayPhotos",
-    "May Calendar",
-    "May Journals",
-    "May Photos",
-    "Photo Portal",
-    "PhotoPortal",
-    "Secret Gifts",
-    "SecretGifts",
-    "Totalist"
-  ],
   "words": [
     "xcresult",
     "slugline",
@@ -46,7 +32,6 @@
     "fitnessrc",
     "Gymfile",
     "mayjournal",
-    "Totalist",
     "uploaders",
     "xcargs",
     "xcarchive",
