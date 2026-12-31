@@ -159,13 +159,17 @@ func (c *Config) sized(looks []string, change func(Size, map[string]any)) []any 
 	return all
 }
 
-// forRun is the config of a run of these tests alone, which takes bare pictures.
+// forRun is the config of a run of these tests alone, which takes bare pictures. With nil, the config's own test runs.
 func (c *Config) forRun(tests []Test, looks []string) map[string]any {
 	run := maps.Clone(c.held)
 	run["bare"] = true
 	if run["output"] == nil {
 		// The capture script asks where its framed pictures go, though a bare run has none.
 		run["output"] = RawFolder
+	}
+	if tests == nil {
+		run["sizes"] = c.sized(looks, func(Size, map[string]any) {})
+		return run
 	}
 	run["test"] = asked(c.target(Size{}), tests)
 	run["sizes"] = c.sized(looks, func(size Size, one map[string]any) {

@@ -22,13 +22,17 @@ func takeAll(ctx context.Context, ask asked) error {
 	if len(tests) == 0 {
 		return errors.New("no requirement test names a moment, such as shutter.moment(\"open\") in test0102_1")
 	}
-	run := &capture.Run{Config: config, Tests: tests, Looks: []string{"light"}, Out: ask.out}
+	return takeEach(ctx, &capture.Run{Config: config, Tests: tests, Looks: []string{"light"}, Out: ask.out})
+}
+
+// takeEach saves each picture that a run's tests leave, and then fails with what failed.
+func takeEach(ctx context.Context, run *capture.Run) error {
 	list, failed := run.Take(ctx, nil)
 	if list == nil {
 		return failed
 	}
-	defer tells(list.Absent, config)
-	return errors.Join(saves(run, list), failed, never(list, config))
+	defer tells(list.Absent, run.Config)
+	return errors.Join(saves(run, list), failed, never(list, run.Config))
 }
 
 // saves keeps what arrived. When nothing did, as after a failed build, the last run's folder stays as it is.
@@ -101,23 +105,33 @@ func absentOn(device string, absent []capture.Shot) []string {
 	return names
 }
 
+// bothLooks are the ones a release has pictures in.
+var bothLooks = []string{"light", "dark"}
+
 // takeRelease takes a release's moments, light and dark, and frames the ones for the App Store.
 func takeRelease(ctx context.Context, ask asked) error {
-	file, err := release.Load(ask.release)
+	run, file, err := readRelease(ask)
 	if err != nil {
 		return err
+	}
+	return takeAndFrame(ctx, run, file)
+}
+
+// readRelease reads a release file, and makes a run of the tests it names.
+func readRelease(ask asked) (*capture.Run, *release.File, error) {
+	file, err := release.Load(ask.release)
+	if err != nil {
+		return nil, nil, err
 	}
 	config, all, err := readApp(ask)
 	if err != nil {
-		return err
+		return nil, nil, err
 	}
 	tests, err := file.Tests(all)
 	if err != nil {
-		return err
+		return nil, nil, err
 	}
-	config = config.ForStore()
-	run := &capture.Run{Config: config, Tests: tests, Looks: []string{"light", "dark"}, Out: ask.out, ByLook: true, Made: file.Pictures()}
-	return takeAndFrame(ctx, run, file)
+	return &capture.Run{Config: config.ForStore(), Tests: tests, Looks: bothLooks, Out: ask.out, ByLook: true, Made: file.Pictures()}, file, nil
 }
 
 func takeAndFrame(ctx context.Context, run *capture.Run, file *release.File) error {

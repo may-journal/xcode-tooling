@@ -59,6 +59,15 @@ func (n node) cancelled() bool {
 // results are a run's tests on one device in one look, each by its path.
 type results map[string]node
 
+// inOrder is every result, by its test's path.
+func (r results) inOrder() []node {
+	all := make([]node, 0, len(r))
+	for _, path := range slices.Sorted(maps.Keys(r)) {
+		all = append(all, r[path])
+	}
+	return all
+}
+
 // keyOf is a test's path without empty brackets, which Xcode's results give an XCTest and its command does not.
 func keyOf(path string) string { return strings.TrimSuffix(path, "()") }
 
@@ -132,8 +141,12 @@ func (l *List) isElsewhere(shot Shot) bool {
 	return slices.ContainsFunc(l.Captures, func(one Picture) bool { return one.Name() == shot.Name() && one.Device != shot.Device })
 }
 
-// resultsOf are the results of each test here that is one of these.
+// resultsOf are the results of each test here that is one of these. For the config's own test they are all of them, since
+// nothing says which test leaves a number.
 func (r *Run) resultsOf(read results, isOne func(Test) bool) []node {
+	if r.Tests == nil {
+		return read.inOrder()
+	}
 	var found []node
 	for _, test := range r.Tests {
 		if one, ran := read[keyOf(test.Path)]; ran && isOne(test) {

@@ -8,13 +8,23 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 
 	"github.com/may-journal/xcode-tooling/internal/capture"
 )
 
-// asked is what a run's words say.
+// asked is what a run's words say. Its release is a file, or the version that a tag names.
 type asked struct{ config, out, release string }
+
+// ones are the commands for one release. A word finds the release, then its name, which is a folder unless a flag says.
+var ones = map[string]struct {
+	word          *regexp.Regexp
+	folder, needs string
+}{
+	"release": {regexp.MustCompile(`^((?:.*/)?([^/]+)\.json)$`), ".build/releases/", "a release file, such as marketing/releases/1.3.json"},
+	"tag":     {regexp.MustCompile(`^v?((\d[\w.+-]*))$`), ".build/tags/", "the version of a release, such as 1.3"},
+}
 
 // flags are the ones a command has.
 func (a *asked) flags(word string) *flag.FlagSet {
@@ -22,8 +32,8 @@ func (a *asked) flags(word string) *flag.FlagSet {
 	config := cmp.Or(os.Getenv("SCREENSHOTS_CONFIG"), "fastlane/screenshots.json")
 	set.StringVar(&a.config, "config", config, "the app's screenshots config, a `file` which names its devices")
 	out, says := ".build/captures", "the `folder` for the pictures and their list"
-	if word == "release" {
-		out, says = "", says+" (default .build/releases/<release>)"
+	if one, ok := ones[word]; ok {
+		out, says = "", says+" (default "+one.folder+"<"+word+">)"
 	}
 	set.StringVar(&a.out, "out", out, says)
 	return set
@@ -46,26 +56,21 @@ func (a *asked) read(word string, args []string) error {
 
 // wrong is what the flags package can't tell about how a command was asked for.
 func (a *asked) wrong(word string, rest []string) string {
-	if word == "release" {
-		if len(rest) == 0 || filepath.Ext(rest[0]) != ".json" {
-			return "release needs a release file, such as marketing/releases/1.3.json"
+	if one, ok := ones[word]; ok {
+		found := one.word.FindStringSubmatch(strings.Join(rest[:min(1, len(rest))], ""))
+		if found == nil {
+			return word + " needs " + one.needs
 		}
-		a.names(rest[0])
+		a.release, a.out = found[1], cmp.Or(a.out, filepath.Join(one.folder, found[2]))
 		rest = rest[1:]
 	}
 	return a.left(word, rest)
 }
 
-// names takes the release file, and a folder of its own for its pictures unless a flag gave one.
-func (a *asked) names(file string) {
-	a.release = file
-	a.out = cmp.Or(a.out, filepath.Join(".build", "releases", strings.TrimSuffix(filepath.Base(file), ".json")))
-}
-
 // left is what is wrong with the words no flag took, or with the folder.
 func (a *asked) left(word string, rest []string) string {
 	if len(rest) > 0 {
-		return fmt.Sprintf("%s takes no %s; a flag goes before the file", word, rest[0])
+		return fmt.Sprintf("%s takes no %s; a flag goes before the file or version", word, rest[0])
 	}
 	if why := taken(a.out); why != "" {
 		return fmt.Sprintf("-out is %s, %s", a.out, why)
@@ -125,13 +130,16 @@ the run ends with a list of them. A device with no picture at all is a fault.
 A test that no device ran never matched, and fails the run. One that only some targets have is no fault.
 The folder for the pictures is one that a run made, or a new one, since git ignores all that is in it.
 
-A run exits 64 for a wrong flag, 66 without a file it needs, 69 without jq, 75 while a simulator or the app is busy,
+A run exits 64 for a wrong flag, 66 without a file or a tag it needs, 69 without jq, 75 while a simulator or the app is busy,
 78 after naming each fault in a file, and 1 for anything else that is wrong. Under go run, each of these exits 1,
 and go prints the number.
 `)
 	for _, one := range []struct{ word, with, does string }{
 		{"all", "", "runs every requirement test that names a moment, on each device"},
 		{"release", " <file>", "runs the tests a release file names, light and dark, and frames its App Store pictures"},
+		{"tag", " <version>", `takes a past release's pictures again, light and dark, from a checkout of its tag that is gone after the run.
+Its file in marketing/releases names the tests. A release with no such file runs the capture test it shipped with, which
+its config names. A picture that test gave a number keeps it, such as light/phone/1.png`},
 	} {
 		fmt.Fprintf(out, "\ncapture %s [flags]%s:\n%s\n", one.word, one.with, one.does)
 		set := new(asked).flags(one.word)
