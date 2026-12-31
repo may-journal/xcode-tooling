@@ -1,4 +1,4 @@
-# may-journal/.github holds the source copy in templates/release and syncs it
+# The org's settings repo holds the source copy in templates/release and syncs it
 # to each repo that opts in, so edit it there. The release logic lives in
 # public fitness-runner, which every repo can call.
 

@@ -2,7 +2,7 @@
 
 <!-- cspell:words fitnessrc -->
 
-may-journal/.github holds the source copy; org-settings syncs it by PR.
+The org's settings repo holds the source copy; org-settings syncs it by PR.
 
 ## Local hooks
 

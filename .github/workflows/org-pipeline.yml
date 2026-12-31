@@ -1,4 +1,4 @@
-# may-journal/.github holds the source copy, and org-settings opens a PR
+# The org's settings repo holds the source copy, and org-settings opens a PR
 # wherever a repo's copy differs, so edit it there.
 
 # The org ruleset starts only the suite and Auto-merge, on pull requests into
