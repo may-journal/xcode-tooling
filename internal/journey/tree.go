@@ -12,14 +12,18 @@ type Node struct {
 	// Up is the screen it hangs from, or nil for the first one and for one that nothing leads to.
 	Up       *Node
 	Children []*Node
-	// Column and Depth are where it stands in its part of the map, where a column is the room of one screen.
+	// Column and Row are where it stands in its part of the map, where a column is the room of one screen.
 	Column float64
-	Depth  int
+	Row    int
+	// Depth is how many screens of its part it hangs from.
+	Depth int
+	// Lone is a screen that no line leads to.
+	Lone bool
 }
 
 // Tree is the screens of one device, each under the nearest one that leads to it.
 type Tree struct {
-	// Nodes are in the order of the config.
+	// Nodes are in the order of the device's screens.
 	Nodes []*Node
 	First *Node
 }
@@ -42,26 +46,15 @@ func Grow(screens []config.Screen) Tree {
 	return tree
 }
 
-// hang puts under a node each screen it branches to that has no place yet.
+// hang puts under a node each screen it leads to that has no place yet.
 func (t Tree) hang(up *Node) []*Node {
-	for _, name := range up.branches() {
-		if node := t.Find(name); node != nil && node != t.First && node.Up == nil {
+	for _, way := range up.Leads {
+		if node := t.Find(way.To); node != nil && node != t.First && node.Up == nil {
 			node.Up = up
 			up.Children = append(up.Children, node)
 		}
 	}
 	return up.Children
-}
-
-func (n *Node) branches() []string {
-	if n.Branches != nil {
-		return n.Branches
-	}
-	names := make([]string, len(n.Leads))
-	for at, way := range n.Leads {
-		names[at] = way.To
-	}
-	return names
 }
 
 // Find is the node of a screen, or nil.
@@ -75,6 +68,30 @@ func (t Tree) Find(name string) *Node {
 
 // Reached says whether a way leads to the node from the first screen.
 func (t Tree) Reached(node *Node) bool { return node == t.First || node.Up != nil }
+
+// Group is the screens of one part of the map, apart from the first screen. A line leads to some from another part, and
+// nothing leads to the lone ones.
+func (t Tree) Group(name string) (led, lone []*Node) {
+	own := slices.DeleteFunc(slices.Clone(t.Nodes), func(node *Node) bool { return node == t.First || node.Group != name })
+	for _, node := range own {
+		switch node.Up {
+		case nil:
+			lone = append(lone, node)
+		case t.First:
+			led = append(led, node)
+		default:
+			if node.Up.Group != name {
+				led = append(led, node)
+			}
+		}
+	}
+	return led, lone
+}
+
+// Below is what hangs from the node in its own part of the map.
+func (n *Node) Below() []*Node {
+	return slices.DeleteFunc(slices.Clone(n.Children), func(node *Node) bool { return node.Group != n.Group })
+}
 
 // Above is the screens from the first one down to the one this hangs from.
 func (n *Node) Above() []*Node {

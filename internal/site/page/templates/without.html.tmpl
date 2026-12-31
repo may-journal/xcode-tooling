@@ -1,0 +1,17 @@
+{{define "without" -}}
+<details class="without">
+          <summary class="without__count">{{.Lacks}}</summary>
+          <div class="without__docs">
+            {{- range .Without}}
+            <section class="without__doc">
+              <h2 class="without__title">{{.Title}}</h2>
+              <ul>
+                {{- range .Requirements}}
+                <li class="without__requirement"><span class="without__number">{{.Number}}</span> {{.Name}}</li>
+                {{- end}}
+              </ul>
+            </section>
+            {{- end}}
+          </div>
+        </details>
+{{- end}}

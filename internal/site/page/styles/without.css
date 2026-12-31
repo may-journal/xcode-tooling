@@ -1,0 +1,54 @@
+/* The requirements with no picture, once and closed, after the last part of the map */
+@layer map {
+  .without {
+    margin-block-start: 8.75rem;
+    padding-inline: calc(var(--side) + var(--space-7)) var(--side);
+  }
+
+  .without__count {
+    inline-size: fit-content;
+    padding-block: var(--space-2);
+    color: var(--quiet);
+    cursor: pointer;
+  }
+
+  .without__count:hover {
+    color: var(--text);
+  }
+
+  .without__docs {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+    gap: var(--space-6) 2rem;
+    padding-block-start: var(--space-5);
+  }
+
+  .without__title {
+    font-size: var(--text-body);
+    letter-spacing: -0.018em;
+  }
+
+  .without__requirement {
+    margin-block-start: var(--space-2);
+    font-size: var(--text-small);
+    line-height: 1.38;
+    letter-spacing: -0.01em;
+  }
+
+  .without__number {
+    color: var(--quiet);
+  }
+
+  @media (width < 47.5rem) {
+    .without {
+      margin-block-start: 5.5rem;
+      padding-inline: 3.25rem 1.25rem;
+    }
+  }
+
+  @media print {
+    .without__doc {
+      break-inside: avoid;
+    }
+  }
+}

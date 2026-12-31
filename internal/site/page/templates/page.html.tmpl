@@ -27,6 +27,9 @@
         {{- range .Devices}}
         {{template "device" .}}
         {{- end}}
+        {{- if .Without}}
+        {{template "without" .}}
+        {{- end}}
       </div>
       <div class="screens">
         <div class="screens__shade"></div>

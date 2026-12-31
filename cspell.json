@@ -93,6 +93,7 @@
     "dlsym",
     "deinit",
     "Unretained",
-    "SDKROOT"
+    "SDKROOT",
+    "INFOPLIST"
   ]
 }

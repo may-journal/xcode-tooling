@@ -44,11 +44,12 @@ func Build(ctx context.Context, c *config.Config, out string) (Built, error) {
 		return Built{}, err
 	}
 	files := map[string][]byte{"index.html": body, "journey.css": []byte(shown.Style), "journey.js": []byte(shown.Script)}
-	places, folder := placesOf(shown.Devices), openFolder(c, out)
+	places, folder := placesOf(shown.Devices), openFolder(out)
 	if err := folder.clash(places, files); err != nil {
 		return Built{}, err
 	}
-	return Built{Screens: len(places) / 2, Devices: len(shown.Devices)}, folder.fill(ctx, c, places, files)
+	built := Built{Screens: len(places) / 2, Devices: len(shown.Devices)}
+	return built, folder.fill(ctx, c, places, files)
 }
 
 // OneFile writes the whole map as one page, with a light copy of each picture inside it.
@@ -78,11 +79,13 @@ func newPage(ctx context.Context, c *config.Config, whole bool) (*page, error) {
 	shown := &page{
 		App: c.App,
 		// The headline's own full stop has no place in a window's title.
-		Name:     strings.TrimSuffix(c.Map.Headline, "."),
-		Headline: c.Map.Headline,
-		Says:     c.Map.Says,
+		Name:     strings.TrimSuffix(c.Headline, "."),
+		Headline: c.Headline,
+		Says:     c.Says,
 		Labels:   c.Labels,
 		Devices:  devices,
+		Lacks:    c.Lacks(),
+		Without:  c.Waiting,
 		Whole:    whole,
 	}
 	if shown.Style, err = newStyle(c, devices); err != nil {
@@ -120,9 +123,6 @@ func placesOf(devices []*device) []place {
 	var all []place
 	for _, one := range devices {
 		for _, node := range one.tree.Nodes {
-			if node.Missing {
-				continue
-			}
 			for _, scale := range []string{"large", "small"} {
 				path := filepath.Join("img", one.Name, scale, node.Name+".jpg")
 				all = append(all, place{path, one.Name, node.Name, one.Frame, scale})

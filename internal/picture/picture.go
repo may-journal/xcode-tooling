@@ -43,22 +43,8 @@ func Shrink(ctx context.Context, from, to string, width, quality int) error {
 		"--resampleWidth", strconv.Itoa(min(width, size.Width)))
 }
 
-// Save keeps a capture as a JPG no wider than width, after a cut to the window it was taken in, if any.
-func Save(ctx context.Context, capture, to string, width int, crop []int) error {
-	if crop != nil {
-		folder, err := os.MkdirTemp("", "journey-")
-		if err != nil {
-			return err
-		}
-		defer os.RemoveAll(folder)
-		cut := filepath.Join(folder, "cut.png")
-		// The window fills the top left corner, but sips takes an offset of 0 0 for the middle.
-		// One pixel to the right is the nearest it can cut, which loses the window's left edge.
-		if err := sips(ctx, capture, cut, "--cropToHeightWidth", strconv.Itoa(crop[1]), strconv.Itoa(crop[0]), "--cropOffset", "0", "1"); err != nil {
-			return err
-		}
-		capture = cut
-	}
+// Save keeps a capture as a JPG no wider than width.
+func Save(ctx context.Context, capture, to string, width int) error {
 	return Shrink(ctx, capture, to, width, 70)
 }
 

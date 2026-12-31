@@ -39,7 +39,14 @@ ways readers have
       1. WHEN a reader opens each screen
          1. THEN none of them scrolls sideways
          2. THEN no words run out of their place
+      2. WHEN a reader opens the list of what has no picture
+         1. THEN it fits as well
 5. Prints every screen
    1. GIVEN Owner has a map nobody has scrolled yet
       1. WHEN a reader prints it
          1. THEN each screen is on paper
+6. Fits a doc of any length
+   1. GIVEN Owner has a doc with more screens than a row holds
+      1. WHEN a reader opens its part of the map
+         1. THEN the rest start a row under it
+         2. THEN no words cover others

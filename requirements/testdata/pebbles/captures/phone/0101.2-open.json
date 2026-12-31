@@ -1,0 +1,14 @@
+{
+  "requirement": "0101.2",
+  "moment": "open",
+  "step": "1.1",
+  "after": "0101.1-open",
+  "taps": [
+    {
+      "action": "tap",
+      "label": "Lake at noon",
+      "role": "button"
+    }
+  ],
+  "parts": []
+}

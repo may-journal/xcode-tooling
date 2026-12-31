@@ -1,0 +1,25 @@
+{
+  "captures": [
+    {"requirement": "0101.1", "moment": "open", "device": "phone", "look": "light", "commit": "0000000", "picture": "phone/0101.1-open.png", "places": "phone/0101.1-open.json"},
+    {"requirement": "0101.2", "moment": "open", "device": "phone", "look": "light", "commit": "0000000", "picture": "phone/0101.2-open.png", "places": "phone/0101.2-open.json"},
+    {"requirement": "0101.3", "moment": "open", "device": "phone", "look": "light", "commit": "0000000", "picture": "phone/0101.3-open.png", "places": "phone/0101.3-open.json"},
+    {"requirement": "0101.4", "moment": "open", "device": "phone", "look": "light", "commit": "0000000", "picture": "phone/0101.4-open.png", "places": "phone/0101.4-open.json"},
+    {"requirement": "0102.1", "moment": "open", "device": "phone", "look": "light", "commit": "0000000", "picture": "phone/0102.1-open.png", "places": "phone/0102.1-open.json"},
+    {"requirement": "0102.2", "moment": "open", "device": "phone", "look": "light", "commit": "0000000", "picture": "phone/0102.2-open.png", "places": "phone/0102.2-open.json"},
+    {"requirement": "0103.1", "moment": "open", "device": "phone", "look": "light", "commit": "0000000", "picture": "phone/0103.1-open.png", "places": "phone/0103.1-open.json"},
+    {"requirement": "0103.1", "moment": "paper", "device": "phone", "look": "light", "commit": "0000000", "picture": "phone/0103.1-paper.png", "places": "phone/0103.1-paper.json"},
+    {"requirement": "0101.1", "moment": "open", "device": "computer", "look": "light", "commit": "0000000", "picture": "computer/0101.1-open.png", "places": "computer/0101.1-open.json"},
+    {"requirement": "0101.3", "moment": "open", "device": "computer", "look": "light", "commit": "0000000", "picture": "computer/0101.3-open.png", "places": "computer/0101.3-open.json"},
+    {"requirement": "0101.4", "moment": "open", "device": "computer", "look": "light", "commit": "0000000", "picture": "computer/0101.4-open.png", "places": "computer/0101.4-open.json"},
+    {"requirement": "0102.1", "moment": "open", "device": "computer", "look": "light", "commit": "0000000", "picture": "computer/0102.1-open.png", "places": "computer/0102.1-open.json"},
+    {"requirement": "0103.1", "moment": "open", "device": "computer", "look": "light", "commit": "0000000", "picture": "computer/0103.1-open.png", "places": "computer/0103.1-open.json"},
+    {"requirement": "0103.1", "moment": "paper", "device": "computer", "look": "light", "commit": "0000000", "picture": "computer/0103.1-paper.png", "places": "computer/0103.1-paper.json"}
+  ],
+  "missing": [
+    {"requirement": "0101.2", "moment": "open", "device": "computer", "look": "light"}
+  ],
+  "absent": [
+    {"requirement": "0102.2", "moment": "open", "device": "computer", "look": "light"}
+  ],
+  "neverMatched": []
+}

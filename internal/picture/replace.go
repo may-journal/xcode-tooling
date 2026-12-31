@@ -25,14 +25,14 @@ func Replace(ctx context.Context, from, to string, width, quality int) error {
 	if err := Shrink(ctx, from, fresh, width, quality); err != nil {
 		return err
 	}
-	if same(decode(fresh), decode(to)) {
+	if Same(fresh, to) {
 		return nil
 	}
-	return copyTo(fresh, to)
+	return Copy(fresh, to)
 }
 
-// copyTo copies a file, and makes its folder.
-func copyTo(from, to string) error {
+// Copy copies a file, and makes its folder.
+func Copy(from, to string) error {
 	body, err := os.ReadFile(from)
 	if err != nil {
 		return err
@@ -43,8 +43,9 @@ func copyTo(from, to string) error {
 	return os.WriteFile(to, body, 0o644)
 }
 
-// same is whether two pictures look alike. One that can't be read looks like no other.
-func same(a, b image.Image) bool {
+// Same is whether two picture files look alike. One that can't be read looks like no other.
+func Same(one, other string) bool {
+	a, b := decode(one), decode(other)
 	if a == nil || b == nil || a.Bounds() != b.Bounds() {
 		return false
 	}

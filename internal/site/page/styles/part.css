@@ -28,7 +28,7 @@
     margin-block-start: 0.875rem;
   }
 
-  /* The tree is one grid: a row for each depth, and each screen moved along it by its column. */
+  /* The tree is one grid: each screen names its row, and is moved along it by its column. */
   .tree {
     container-type: inline-size;
     display: grid;

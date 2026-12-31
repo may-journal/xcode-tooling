@@ -45,10 +45,28 @@ func compiled(t *testing.T, name string) string {
 	return filepath.Join(built, name)
 }
 
+// opener stands in for what a Mac opens a page with, so no test opens a browser on anyone's screen. It writes what it was
+// asked for in the file that OPENED names, and fails without one.
+const opener = `#!/bin/sh
+[ -n "$OPENED" ] && [ -e "$1" ] && echo "$1 is there" >>"$OPENED"
+`
+
+// openers is the folder with the stand-in alone in it.
+var openers = sync.OnceValues(func() (string, error) {
+	folder := filepath.Join(workshop, "openers")
+	if err := os.Mkdir(folder, 0o755); err != nil {
+		return "", err
+	}
+	return folder, os.WriteFile(filepath.Join(folder, "open"), []byte(opener), 0o755)
+})
+
 // runJourney runs the compiled command from app, with env added to the test's own, and returns its trimmed output and
 // exit code.
 func runJourney(t *testing.T, app string, env []string, args ...string) (string, int) {
 	t.Helper()
+	first, err := openers()
+	mustDo(t, err)
+	env = append([]string{"PATH=" + first + ":" + os.Getenv("PATH"), "OPENED="}, env...)
 	out, code := runTool(t, app, env, compiled(t, "journey"), args...)
 	return strings.TrimSpace(out), code
 }

@@ -59,12 +59,12 @@ Numbers on nodes and letters on arrows match the callout table. The scripts and 
 | 4   | Builds, tester groups and Xcode Cloud runs. | The team's API key signs each call. |
 | 5   | The XcodeGen release the post-clone script downloads. | One generator version for every app. |
 | 6   | This repo's own checks in `fitness/`, each a Go program that Fitness Runner builds. | A rule fails a commit before anyone reviews it. |
-| 7   | `cmd/journey`, which writes an app's screens as pages and as a map. | `go run` compiles and keeps the release an app names, so no release holds a binary. |
+| 7   | `cmd/journey`, which writes a map of an app's screens. | `go run` compiles and keeps the release an app names, so no release holds a binary. |
 | 8   | `cmd/capture`, which takes a picture of each moment that the app's tests name. | It embeds the capture scripts, so an app needs no clone of them. |
 | A   | Runs `fastlane archive` or a status lane. | A Mac proves a build without uploading it. |
 | B   | The shared lanes read builds and groups, and start a run on main. | Nothing here uploads a build. |
 | C   | `archive` runs the post-clone script, which fetches XcodeGen. | Local and cloud projects match. |
 | D   | The post-clone script fetches XcodeGen unless that version is installed. | A fresh cloud machine has none. |
 | E   | A commit runs every check. | The web pages here meet one standard. |
-| F   | Runs `journey build` or `journey check` from the app's Makefile. | The app's config names its screens. |
+| F   | Runs `journey open`, `journey build` or `journey check` from the app's Makefile. | The app's requirement docs name its screens. |
 | G   | Runs `capture all`, or `capture release` over a release file. | One run of the tests gives every picture. |

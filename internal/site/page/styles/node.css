@@ -8,7 +8,7 @@
     --pitch: min((100cqi - var(--outer)) / max(var(--span), 1), var(--outer) * 1.72);
     --along: calc(var(--column) * var(--pitch));
     position: relative;
-    grid-row: calc(var(--depth) + 1);
+    grid-row: calc(var(--row) + 1);
     grid-column: 1;
     display: block;
     inline-size: var(--outer);

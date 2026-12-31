@@ -2,6 +2,10 @@ package requirements
 
 import (
 	"bytes"
+	"fmt"
+	"image"
+	"image/draw"
+	"image/png"
 	"io/fs"
 	"os"
 	"os/exec"
@@ -12,17 +16,41 @@ import (
 	"text/template"
 )
 
-// drawnPebbles is the sample app with a picture of each screen, drawn once. PEBBLES names a folder to keep it in.
+// drawnPebbles is the sample app after a capture run and a build, made once. PEBBLES names a folder to keep it in.
 var drawnPebbles = sync.OnceValues(func() (string, error) {
 	app := os.Getenv("PEBBLES")
 	if app == "" {
 		app = filepath.Join(workshop, "pebbles")
 	}
-	if err := os.CopyFS(app, os.DirFS(filepath.Join("testdata", "pebbles"))); err != nil {
-		return "", err
+	for _, step := range []func() error{
+		func() error { return os.CopyFS(app, os.DirFS(filepath.Join("testdata", "pebbles"))) },
+		func() error { return os.Mkdir(filepath.Join(app, ".build"), 0o755) },
+		func() error {
+			return os.Rename(filepath.Join(app, "captures"), filepath.Join(app, ".build", "captures"))
+		},
+		func() error { return drawsPebbles(app) },
+		func() error { return buildsPebbles(app) },
+	} {
+		if err := step(); err != nil {
+			return "", err
+		}
 	}
-	return app, drawsPebbles(app)
+	return app, nil
 })
+
+// buildsPebbles puts the sample's pictures in the app, and its map in a folder no test reads.
+func buildsPebbles(app string) error {
+	built, err := commands()
+	if err != nil {
+		return err
+	}
+	first := exec.Command(filepath.Join(built, "journey"), "build", "-site", filepath.Join(workshop, "first"))
+	first.Dir = app
+	if out, err := first.CombinedOutput(); err != nil {
+		return fmt.Errorf("building the sample's map: %w: %s", err, out)
+	}
+	return nil
+}
 
 // drawsPebbles makes each screen's picture from its drawing. The drawings share the pieces in shared.svg.tmpl.
 func drawsPebbles(app string) error {
@@ -43,7 +71,7 @@ func drawsPebbles(app string) error {
 	return nil
 }
 
-// drawsScreen makes one picture. The first device's are beside the config, and the computer's have a folder.
+// drawsScreen makes the picture that the capture run would take of one screen on one device.
 func drawsScreen(shared *template.Template, app, file string) error {
 	whole, err := template.Must(shared.Clone()).ParseFiles(filepath.Join(app, "drawings", file))
 	if err != nil {
@@ -57,16 +85,8 @@ func drawsScreen(shared *template.Template, app, file string) error {
 	if err := os.WriteFile(drawing, bytes.TrimSpace(out.Bytes()), 0o644); err != nil {
 		return err
 	}
-	place := strings.TrimPrefix(strings.TrimSuffix(file, ".svg"), "phone/") + ".jpg"
-	picture := filepath.Join(app, "marketing", "journey", filepath.FromSlash(place))
-	return savesJPG(drawing, picture)
-}
-
-func savesJPG(drawing, picture string) error {
-	if err := os.MkdirAll(filepath.Dir(picture), 0o755); err != nil {
-		return err
-	}
-	return exec.Command("sips", "-s", "format", "jpeg", "-s", "formatOptions", "85", drawing, "--out", picture).Run()
+	picture := filepath.Join(app, ".build", "captures", filepath.FromSlash(strings.TrimSuffix(file, ".svg")+".png"))
+	return exec.Command("sips", "-s", "format", "png", drawing, "--out", picture).Run()
 }
 
 // pebbles is a checkout of Pebbles, a made-up notes app with a phone and a computer.
@@ -80,4 +100,21 @@ func pebbles(t *testing.T) string {
 	app := t.TempDir()
 	mustDo(t, os.CopyFS(app, os.DirFS(drawn)))
 	return app
+}
+
+// paints puts a dark square in the middle of a picture, that many pixels wide.
+func paints(t *testing.T, path string, wide int) {
+	t.Helper()
+	file, err := os.Open(path)
+	mustDo(t, err)
+	read, err := png.Decode(file)
+	mustDo(t, err)
+	mustDo(t, file.Close())
+	changed := image.NewRGBA(read.Bounds())
+	draw.Draw(changed, changed.Bounds(), read, read.Bounds().Min, draw.Src)
+	corner := image.Pt(changed.Bounds().Dx()/2, changed.Bounds().Dy()/2)
+	draw.Draw(changed, image.Rectangle{Min: corner, Max: corner.Add(image.Pt(wide, wide))}, image.Black, image.Point{}, draw.Src)
+	var out bytes.Buffer
+	mustDo(t, png.Encode(&out, changed))
+	mustDo(t, os.WriteFile(path, out.Bytes(), 0o644))
 }

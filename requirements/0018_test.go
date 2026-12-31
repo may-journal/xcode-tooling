@@ -35,13 +35,12 @@ func holds(t *testing.T, name, body string, want ...string) {
 	}
 }
 
-// changesConfig swaps each old text in the app's config for the new one after it, and fails when one is not there.
-func changesConfig(t *testing.T, app string, swaps ...string) {
+// changesText swaps each old text in a file of the app for the new one after it. It fails when one is not there.
+func changesText(t *testing.T, app, path string, swaps ...string) {
 	t.Helper()
-	const path = "marketing/journey/journey.json"
 	body := readsText(t, app, path)
 	for at := 0; at < len(swaps); at += 2 {
-		holds(t, "the sample's config", body, swaps[at])
+		holds(t, path, body, swaps[at])
 	}
 	writesText(t, app, path, strings.NewReplacer(swaps...).Replace(body))
 }
@@ -68,18 +67,6 @@ func holdsEveryStyle(t *testing.T, style string) {
 	}
 }
 
-func Test0018_1(t *testing.T) {
-	t.Parallel()
-	app := pebbles(t)
-	out, code := runJourney(t, app, nil, "build")
-	sees(t, out, code, 0, "8 pages")
-	list := readsText(t, app, "docs/journey/list.md")
-	holds(t, "the list's page", list, "Tap a note", `href="note.md"`, "Tap the gear", `href="settings.md"`)
-	holds(t, "the list's page", list, "[0101.1 Lists my notes](../requirements/0101-keep-notes.md)")
-	holds(t, "the list's page", list, `src="../../marketing/journey/computer/list.jpg"`)
-	holds(t, "the first page", readsText(t, app, "docs/journey/README.md"), "Keep a note", "0101.8 Greets me before my first note")
-}
-
 func Test0018_2(t *testing.T) {
 	t.Parallel()
 	t.Run("0018.2.1 a folder", func(t *testing.T) {
@@ -88,15 +75,15 @@ func Test0018_2(t *testing.T) {
 			t.Run(name, func(t *testing.T) { standsWhere(t, test.screens, test.want) })
 		}
 		app := pebbles(t)
-		out, code := runJourney(t, app, nil, "build")
-		sees(t, out, code, 0, "14 screens on 2 devices")
+		out, code := runJourney(t, app, nil, "build", "-site", "out/map")
+		sees(t, out, code, 0, "14 screens on 2 devices in out/map", "2 requirements have no picture yet", "the map is out/map/index.html")
 		page := readsText(t, app, "out/map/index.html")
 		holds(t, "the page", page, "<title>The Pebbles journey</title>")
-		holds(t, "the page with no script run", page, "<h1", `id="phone/note"`, `href="#phone/note"`, "Tap a note", "Click the gear", "what to click for the next.")
+		holds(t, "the page with no script run", page, "<h1", `id="phone/0101.2-open"`, `href="#phone/0101.2-open"`, "Tap a note", "Click the gear", "what to click to get from one to the next.")
 		holds(t, "the style", readsText(t, app, "out/map/journey.css"), "#b4532a", "#f0a27c")
 		holdsEveryStyle(t, readsText(t, app, "out/map/journey.css"))
 		asksNearby(t, page)
-		for _, picture := range []string{"phone/large/note.jpg", "phone/small/note.jpg", "computer/large/list.jpg"} {
+		for _, picture := range []string{"phone/large/0101.2-open.jpg", "phone/small/0101.2-open.jpg", "computer/large/0101.1-open.jpg"} {
 			if _, err := os.Stat(filepath.Join(app, "out", "map", "img", picture)); err != nil {
 				t.Errorf("the map has no %s: %v", picture, err)
 			}
@@ -119,44 +106,23 @@ func Test0018_2(t *testing.T) {
 
 func Test0018_3(t *testing.T) {
 	t.Parallel()
-	t.Run("0018.3.1 a way to nowhere", func(t *testing.T) {
-		t.Parallel()
-		app := pebbles(t)
-		out, code := runJourney(t, app, nil, "build")
-		sees(t, out, code, 0)
-		before := readsText(t, app, "docs/journey/folders.md")
-		changesConfig(t, app, `"list": "Tap a folder"`, `"attic": "Tap a folder"`)
-		out, code = runJourney(t, app, nil, "build")
-		sees(t, out, code, 78, "a screen leads to attic, which does not exist")
-		if after := readsText(t, app, "docs/journey/folders.md"); after != before {
-			t.Errorf("a refused run changed a page:\n%s", after)
-		}
-	})
-	t.Run("0018.3.2 every fault", func(t *testing.T) {
-		t.Parallel()
-		for name, test := range faultCases {
-			t.Run(name, func(t *testing.T) { namesFault(t, test.body, test.want) })
-		}
-		app := pebbles(t)
-		changesConfig(t, app,
-			`"app": "Pebbles",`, ``,
-			`"headline": "The Pebbles journey.",`, ``,
-			`"frame": "window"`, `"frame": "watch"`,
-			`"width": 1280`, `"width": "wide"`,
-			`"requirement": "0101.2"`, `"requirement": "0101.99"`,
-			`"branches": ["settings"]`, `"branches": ["cellar", "paper"]`,
-			`"list": "Tap a folder"`, `"attic": "Tap a folder"`,
-			`"share": "Tap the arrow" }`, `"loft": "Tap up" }`,
-			`"says": "Three papers, and a note to try them on."`, `"says": ""`,
-			"\"from\": \"settings\",\n      \"tap\": \"Tap Show Me Around\"", `"from": "settings"`)
-		out, code := runJourney(t, app, nil, "build")
-		sees(t, out, code, 78,
-			"the config lacks app", "map lacks headline", "the frame watch, which is none of phone",
-			"computer has a width that is not a whole number over 0", "no requirement is numbered 0101.99",
-			"has cellar, which does not exist", "has paper, which the first screen does not lead to",
-			"a screen leads to attic, which does not exist", "list leads to loft on computer, which is not there",
-			"paper has a says that is not text", "welcome is from settings, but lacks tap")
-	})
+	app := pebbles(t)
+	out, code := runJourney(t, app, nil, "build")
+	sees(t, out, code, 0)
+	before := readsText(t, app, ".build/journey/index.html")
+	picture := readsText(t, app, "marketing/journey/phone/0101.1-open.jpg")
+	for _, name := range []string{"0101.4-open", "0102.1-open"} {
+		mustDo(t, os.Remove(filepath.Join(app, ".build", "captures", "phone", name+".png")))
+	}
+	changesText(t, app, "docs/architecture/05-user-journey.md", "Req 0104", "Req 0199")
+	changesText(t, app, "docs/requirements/0103-make-it-mine.md", "WHEN I tap Show Me Around", "Show Me Around")
+	out, code = runJourney(t, app, nil, "build")
+	sees(t, out, code, 78,
+		"no capture at .build/captures/phone/0101.4-open.png", "no capture at .build/captures/phone/0102.1-open.png",
+		"the journey diagram names 0199, which no requirement doc has", "0103.2 has no WHEN")
+	if readsText(t, app, ".build/journey/index.html") != before || readsText(t, app, "marketing/journey/phone/0101.1-open.jpg") != picture {
+		t.Error("a refused run changed the map or a picture")
+	}
 }
 
 func Test0018_4(t *testing.T) {
@@ -176,7 +142,7 @@ func Test0018_4(t *testing.T) {
 		t.Parallel()
 		for name, own := range map[string]string{
 			"a home page":         "index.html",
-			"a picture like ours": "img/phone/large/list.jpg",
+			"a picture like ours": "img/phone/large/0101.1-open.jpg",
 		} {
 			t.Run(name, func(t *testing.T) {
 				t.Parallel()
@@ -193,13 +159,14 @@ func Test0018_4(t *testing.T) {
 func Test0018_6(t *testing.T) {
 	t.Parallel()
 	app := pebbles(t)
-	drawn := readsText(t, app, "marketing/journey/paper.jpg")
+	const paper = ".build/captures/phone/0103.1-paper.png"
+	drawn := readsText(t, app, paper)
 	// The start of a picture tells its size, so the build only finds out when it reads the rest.
-	writesText(t, app, "marketing/journey/paper.jpg", drawn[:700])
+	writesText(t, app, paper, drawn[:700])
 	if out, code := runJourney(t, app, nil, "build"); code == 0 {
 		t.Fatalf("a broken picture built a map:\n%s", out)
 	}
-	writesText(t, app, "marketing/journey/paper.jpg", drawn)
+	writesText(t, app, paper, drawn)
 	out, code := runJourney(t, app, nil, "build")
 	sees(t, out, code, 0, "14 screens on 2 devices")
 }
@@ -217,7 +184,7 @@ func Test0018_5(t *testing.T) {
 			t.Skip("the check needs Playwright's Chromium, which this machine lacks")
 		}
 		out, code := runJourney(t, app, nil, "check")
-		sees(t, out, code, 0, "1440x900: 18 screens", "1024x768: 18 screens", "768x1024: 18 screens", "390x844: 18 screens", "320x640: 18 screens", "0 faults")
+		sees(t, out, code, 0, "1440x900: 14 screens", "1024x768: 14 screens", "768x1024: 14 screens", "390x844: 14 screens", "320x640: 14 screens", "0 faults")
 	})
 	t.Run("0018.5.2 no browser", func(t *testing.T) {
 		t.Parallel()

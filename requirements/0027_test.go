@@ -15,47 +15,40 @@ func Test0027_1(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			app := pebbles(t)
-			changesConfig(t, app, test.swaps...)
-			writesText(t, app, "docs/journey/list.md", "made by hand")
+			changesText(t, app, test.file, test.old, test.broken)
 			out, code := runJourney(t, app, nil, "build")
-			sees(t, out, code, 78, test.want)
-			holds(t, "the page", readsText(t, app, "docs/journey/list.md"), "made by hand")
+			sees(t, out, code, test.code, test.want)
+			if _, err := os.Stat(filepath.Join(app, ".build", "journey")); err == nil {
+				t.Error("a refused run wrote a map")
+			}
 		})
 	}
 }
 
-func Test0027_2(t *testing.T) {
+func Test0027_7(t *testing.T) {
 	t.Parallel()
-	for name, branches := range branchCases {
-		t.Run(name, func(t *testing.T) { drawsNoBranch(t, branches) })
-	}
-}
-
-func Test0027_3(t *testing.T) {
-	t.Parallel()
-	app := pebbles(t)
-	out, code := runJourney(t, app, nil, "build")
-	sees(t, out, code, 0)
-	before := readsText(t, app, "docs/journey/list.md")
 	for name, path := range map[string]string{
-		"a whole path":     filepath.Join(app, "marketing", "journey", "journey.json"),
-		"a path with dots": "./marketing/../marketing/journey/journey.json",
+		"no requirement docs": "docs/requirements",
+		"no journey diagram":  "docs/architecture/05-user-journey.md",
+		"no capture config":   "fastlane/screenshots.json",
 	} {
-		out, code := runJourney(t, app, nil, "build", "-config", path)
-		sees(t, out, code, 0)
-		if after := readsText(t, app, "docs/journey/list.md"); after != before {
-			t.Errorf("%s changed the page to\n%s", name, after)
-		}
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			app := pebbles(t)
+			mustDo(t, os.RemoveAll(filepath.Join(app, path)))
+			out, code := runJourney(t, app, nil, "build")
+			sees(t, out, code, 66, path)
+		})
 	}
 }
 
 func Test0027_4(t *testing.T) {
 	t.Parallel()
 	app := pebbles(t)
-	for name, folder := range map[string]string{"no folder": "/no/such/folder", "no device in it": t.TempDir()} {
+	for name, folder := range map[string]string{"no folder": "/no/such/folder", "no run in it": t.TempDir()} {
 		t.Run(name, func(t *testing.T) {
 			out, code := runJourney(t, app, nil, "build", "-captures", folder)
-			sees(t, out, code, 1, "no captures of phone or computer in "+folder)
+			sees(t, out, code, 1, "no captures in "+folder)
 		})
 	}
 }

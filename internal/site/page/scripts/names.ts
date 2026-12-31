@@ -6,6 +6,7 @@ export const NAMES = {
   close: '.screen__close',
   device: '.device',
   frame: '.frame',
+  lone: '.node--lone',
   looking: 'is-looking',
   node: '.node',
   on: 'is-on',
@@ -18,6 +19,7 @@ export const NAMES = {
   screens: '.screens',
   skip: '.skip',
   switch: '.switch__device',
+  without: '.without',
 } as const;
 
 export type Names = typeof NAMES;

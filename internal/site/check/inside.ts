@@ -128,6 +128,21 @@ export async function readScreens({
   return { faults, screens: addresses.length, pictures };
 }
 
+/** Opens the list of what has no picture, if the map has one, and lists what is wrong there. */
+export function readList(names: Names): string[] {
+  const list = document.querySelector<HTMLDetailsElement>(names.without);
+  if (!list) return [];
+  const faults = list.open ? ['the list of what has no picture is open at first'] : [];
+  list.open = true;
+  const wide = [...list.querySelectorAll<HTMLElement>('summary, h2, li')].some((item) => {
+    const { left, right } = item.getBoundingClientRect();
+    return left < 0 || right > innerWidth;
+  });
+  if (wide) faults.push('the list of what has no picture is wider than the window');
+  list.open = false;
+  return faults;
+}
+
 /** Zooms into a screen and back with the page's motion, turns a zoom round halfway, and changes device on the way. */
 export async function tryMotion(names: Names): Promise<string[]> {
   const faults: string[] = [];

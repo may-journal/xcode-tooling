@@ -9,6 +9,7 @@ import (
 	"regexp"
 	"time"
 
+	"github.com/may-journal/xcode-tooling/internal/app"
 	"github.com/may-journal/xcode-tooling/internal/site"
 )
 
@@ -20,17 +21,16 @@ var sizes = regexp.MustCompile(`^[1-9]\d*x[1-9]\d*( [1-9]\d*x[1-9]\d*)*$`)
 
 // asked is what a run's flags say.
 type asked struct {
-	config, captures, site, page string
-	look                         site.Look
+	captures, site, page string
+	look                 site.Look
 }
 
 // flags are the ones a command has.
 func (a *asked) flags(word string) *flag.FlagSet {
 	set := flag.NewFlagSet("journey "+word, flag.ContinueOnError)
-	set.StringVar(&a.config, "config", "marketing/journey/journey.json", "the app's journey, a `file` beside its pictures")
-	if word == "build" {
-		set.StringVar(&a.captures, "captures", "", "a `folder` of new captures to save first, as <device>/<frame>.png")
-		set.StringVar(&a.site, "site", "", "the `folder` for the map, in place of the config's")
+	set.StringVar(&a.captures, "captures", "", "the `folder` of a capture run, in place of "+app.Captures)
+	if word != "check" {
+		set.StringVar(&a.site, "site", "", "the `folder` for the map, in place of "+usualSite)
 		set.StringVar(&a.page, "page", "", "a `file` to hold the whole map as one page too")
 		return set
 	}
@@ -70,14 +70,25 @@ func (a *asked) wrong(word string, set *flag.FlagSet) string {
 
 // help is every command with its flags.
 func help(out io.Writer) {
-	fmt.Fprint(out, `journey writes an app's screens as pages and as a map. Run it from the app's root.
+	fmt.Fprint(out, `journey writes a map of an app's screens. Run it from the app's root.
+
+It reads what the app has already, and no config of its own:
+
+  docs/requirements                     a screen's title, what to tap and what shows next
+  docs/architecture/05-user-journey.md  what leads from one requirement to another
+  fastlane/screenshots.json             the devices and the brand's color
+  .build/captures                       what the tests took and tapped
+  marketing/journey                     the pictures, which build keeps there as JPG
 
 It needs Node 22.18 or later, and check needs Playwright's Chromium too.
-A run exits 64 for a wrong flag, 66 without the config, 69 without Node or Chromium,
-78 after naming each fault in the config, and 1 for anything else that is wrong.
+The map shows each screen that has a picture. A closed list at its end names the requirements with none.
+
+A run exits 64 for a wrong flag, 66 without one of those files or any picture, 69 without Node or Chromium,
+78 after naming each fault in them or a config that is checked in, and 1 for anything else that is wrong.
 `)
 	for _, one := range []struct{ word, does string }{
-		{"build", "writes a Markdown page for each screen, and the map as plain files"},
+		{"open", "builds the map as below, and opens it in the browser"},
+		{"build", "keeps the pictures that changed, and writes the map as plain files"},
 		{"check", "opens each screen of the map in Chromium, and names each fault"},
 	} {
 		fmt.Fprintf(out, "\njourney %s %s:\n", one.word, one.does)

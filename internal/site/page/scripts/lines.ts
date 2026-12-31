@@ -75,12 +75,11 @@ function layer(
   return { held, arrives: wait };
 }
 
-/** A line under its covers. A screen with no picture yet is only ever in pencil. */
-function lineOf(stretches: Stretch[], inked: boolean, late = 0): HTMLElement {
+/** A line under its covers. */
+function lineOf(stretches: Stretch[], late = 0): HTMLElement {
   const line = make('line is-off');
   const pencil = layer(stretches, false, late);
-  line.append(pencil.held);
-  if (inked) line.append(layer(stretches, true, late + BEHIND).held);
+  line.append(pencil.held, layer(stretches, true, late + BEHIND).held);
   arrivals.set(line, pencil.arrives);
   return line;
 }
@@ -107,12 +106,15 @@ interface Sheet {
 /** Draws the lines to every screen of one part, and returns where they leave the trunk. */
 function drawPart(sheet: Sheet, part: HTMLElement): number {
   const tree = need('.tree', part).getBoundingClientRect();
-  const bus = tree.top - sheet.origin.top + 26;
-  let leaves = bus - sheet.radius;
-  for (const node of all(NAMES.node, part)) {
+  const top = tree.top - sheet.origin.top;
+  let leaves = top + 26 - sheet.radius;
+  for (const node of all(`${NAMES.node}:not(${NAMES.lone})`, part)) {
     const [up, to] = [above(node), placeOf(node, sheet.origin)];
+    // A row under the first has less room over it, so its line runs as close as one between two screens.
+    const bus = node.classList.contains('row-0') ? top + 26 : to.top - 104;
+    if (!up) leaves = Math.max(leaves, bus - sheet.radius);
     const from = up && placeOf(up, sheet.origin);
-    const line = lineOf(stretchesTo(sheet, from, to, bus), !node.querySelector('.frame--blank'));
+    const line = lineOf(stretchesTo(sheet, from, to, bus));
     line.dataset.line = node.dataset.screen;
     sheet.held.append(line);
     if (narrow.matches && !up) leaves = to.top + 36;
@@ -149,7 +151,7 @@ function opening({ origin, trunk, radius }: Sheet, device: string): Stretch {
 
 /** A piece of the trunk, with a mark over the room it takes, so it draws itself as the reader gets there. */
 function trunkPiece(stretches: Stretch[], from: number, to: number, late: number): HTMLElement {
-  const piece = lineOf(stretches, true, late);
+  const piece = lineOf(stretches, late);
   piece.classList.add('line--trunk');
   const mark = make('line__mark');
   setAll(mark, { from: `${from}px`, reach: `${to - from}px` });
@@ -170,10 +172,10 @@ export function drawLines(device: string): void {
     held,
   };
   let from = 0;
-  for (const [place, part] of all(
-    `.device[data-device="${device}"] .part:not(.part--alone)`
-  ).entries()) {
-    const first = place === 0 ? opening(sheet, device) : null;
+  for (const [place, part] of all(`.device[data-device="${device}"] .part`).entries()) {
+    // The trunk runs on past a part that no line leads to.
+    if (part.matches('.part--alone')) continue;
+    const first = from === 0 ? opening(sheet, device) : null;
     const start = first?.box[3] ?? from;
     const reached = drawPart(sheet, part);
     const down = stretch(
@@ -182,7 +184,7 @@ export function drawLines(device: string): void {
       drawn({ from: start, to: reached, still: sheet.trunk, across: false, much: 0.8 }),
       [sheet.trunk, reached]
     );
-    const piece = trunkPiece(first ? [first, down] : [down], from, reached, place === 0 ? 350 : 0);
+    const piece = trunkPiece(first ? [first, down] : [down], from, reached, first ? 350 : 0);
     piece.dataset.part = String(place);
     held.append(piece);
     from = reached;
