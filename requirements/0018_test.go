@@ -76,7 +76,7 @@ func Test0018_2(t *testing.T) {
 		}
 		app := pebbles(t)
 		out, code := runJourney(t, app, nil, "build", "-site", "out/map")
-		sees(t, out, code, 0, "14 screens on 2 devices in out/map", "2 requirements have no picture yet", "the map is out/map/index.html")
+		sees(t, out, code, 0, "14 screens on 2 devices in out/map", "the map is out/map/index.html")
 		page := readsText(t, app, "out/map/index.html")
 		holds(t, "the page", page, "<title>The Pebbles journey</title>")
 		holds(t, "the page with no script run", page, "<h1", `id="phone/0101.2-open"`, `href="#phone/0101.2-open"`, "Tap a note", "Click the gear", "what to click to get from one to the next.")
@@ -199,3 +199,42 @@ func Test0018_5(t *testing.T) {
 		sees(t, out, code, 69, "needs Node 22.18 or later")
 	})
 }
+
+func Test0018_7(t *testing.T) {
+	t.Parallel()
+	app := pebbles(t)
+	// The words of a screen that is on the map can name a requirement that is not.
+	changesText(t, app, "docs/requirements/0101-keep-a-note.md", "saves as I type", "saves as I type (a widget has it too, see 0104.1)",
+		"its words show", "its words show, as 0103.2.1.1 says", "the newest note is first", "the newest note is first, by 0104-see-it-outside.md and 0105")
+	writesText(t, app, "docs/requirements/0105-gone.md", "# 0105 Gone\n\n## Requirements\n\n1. Removed: nobody used it.\n")
+	changesText(t, app, captureList, `"missing": [`, `"missing": [
+    {"requirement": "0104.1", "moment": "open", "device": "phone", "look": "light"},`,
+		`"neverMatched": []`, `"neverMatched": ["Requirements/NotesTests/test0103_2()"]`)
+	page := builds(t, app)
+	holds(t, "the app's own map", page, "2 requirements have no picture yet", "see 0104.1", "as 0103.2.1.1 says")
+	out, code := runJourney(t, app, nil, "build", "-site", "site", "-page", "site.html")
+	sees(t, out, code, 0, "14 screens on 2 devices")
+	made := map[string]string{"the run": out, "the one file": readsText(t, app, "site.html")}
+	for _, name := range strings.Split(treeOf(t, app, "site"), "\n") {
+		made[name] = readsText(t, app, "site/"+name)
+	}
+	for name, body := range made {
+		t.Run("0018.7.1 "+name, func(t *testing.T) {
+			lacks(t, name, body, "0103.2", "0103_2", "Greets me before my first note", "Show Me Around", "0104", "See it outside", "see-it-outside", "0105", "newest note in a widget",
+				`class="without`, "requirements have no picture", "a widget has it too", noteStart, app)
+		})
+	}
+	holds(t, "the website's page", made["index.html"], "saves as I type.", "Its words show, as another requirement says.", "first, by another requirement and another requirement.")
+	holds(t, "the run", out, "the captures lack 0101.2-open on computer")
+	holds(t, "the app's own picture", readsText(t, app, "marketing/journey/phone/0101.4-open.jpg"), noteStart)
+	// A picture with no note in it is the one the app has, to the byte.
+	own, published := readsText(t, app, "marketing/journey/phone/0101.4-open.jpg"), made["img/phone/large/0101.4-open.jpg"]
+	_, pixels, _ := strings.Cut(own, scanStart)
+	holds(t, "the published picture", published, scanStart+pixels)
+}
+
+// noteStart begins the note in a kept picture, and scanStart its pixels.
+const (
+	noteStart = `journey {"`
+	scanStart = "\xff\xda"
+)

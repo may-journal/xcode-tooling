@@ -30,7 +30,7 @@ func (a *asked) flags(word string) *flag.FlagSet {
 	set := flag.NewFlagSet("journey "+word, flag.ContinueOnError)
 	set.StringVar(&a.captures, "captures", "", "the `folder` of a capture run, in place of "+app.Captures)
 	if word != "check" {
-		set.StringVar(&a.site, "site", "", "the `folder` for the map, in place of "+usualSite)
+		set.StringVar(&a.site, "site", "", "the `folder` of a website for the map, in place of "+usualSite)
 		set.StringVar(&a.page, "page", "", "a `file` to hold the whole map as one page too")
 		return set
 	}
@@ -81,7 +81,10 @@ It reads what the app has already, and no config of its own:
   marketing/journey                     the pictures, which build keeps there as JPG
 
 It needs Node 22.18 or later, and check needs Playwright's Chromium too.
-The map shows each screen that has a picture. A closed list at its end names the requirements with none.
+The map shows each screen that has a picture. A closed list at its end names the requirements with none, but not with
+-site, since anyone can read a website.
+Each kept picture has a note of its links, so a checkout with no captures gives the same map. No picture in a map has
+that note.
 
 A run exits 64 for a wrong flag, 66 without one of those files or any picture, 69 without Node or Chromium,
 78 after naming each fault in them or a config that is checked in, and 1 for anything else that is wrong.

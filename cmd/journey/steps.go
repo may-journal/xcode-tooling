@@ -51,19 +51,19 @@ func build(ctx context.Context, ask asked) error {
 	if err := buildMap(ctx, read.Config, cmp.Or(ask.site, usualSite)); err != nil {
 		return err
 	}
-	tellMap(read, ask)
+	tellGaps(read)
+	fmt.Println("journey: the map is", ask.index())
 	if ask.page == "" {
 		return nil
 	}
 	return site.OneFile(ctx, read.Config, ask.page)
 }
 
-// tellMap says what the map lacks and where it is.
-func tellMap(read *app.App, ask asked) {
+// tellGaps says what the map lacks.
+func tellGaps(read *app.App) {
 	for _, gap := range read.Gaps() {
 		fmt.Println("journey:", gap)
 	}
-	fmt.Println("journey: the map is", ask.index())
 }
 
 // save keeps the pictures of a capture run, if there was one.
@@ -93,6 +93,7 @@ func check(ctx context.Context, ask asked) error {
 	if err := buildMap(ctx, read.Config, built); err != nil {
 		return err
 	}
+	tellGaps(read)
 	return site.Check(ctx, built, ask.look)
 }
 
@@ -102,7 +103,8 @@ func load(ctx context.Context, ask asked, fresh bool) (*app.App, error) {
 		return nil, err
 	}
 	folder := cmp.Or(ask.captures, app.Captures)
-	read, faults, err := app.Read(ctx, folder, fresh)
+	// Anyone can read a website, so a map for one is public.
+	read, faults, err := app.Read(ctx, app.Ask{Captures: folder, Fresh: fresh, Public: ask.site != ""})
 	if err != nil {
 		return nil, err
 	}
@@ -134,7 +136,7 @@ func tellCaptures(read *app.App, asked, folder string) error {
 	case asked != "":
 		return fmt.Errorf("no captures in %s", folder)
 	}
-	fmt.Printf("journey: no captures in %s, so the map has no links from inside a test\n", folder)
+	fmt.Printf("journey: no captures in %s, so the links from inside a test come from the notes in the pictures\n", folder)
 	return nil
 }
 

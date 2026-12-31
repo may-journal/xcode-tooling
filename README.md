@@ -27,7 +27,7 @@ release-captures:
 
 # Writes one map of every screen in .build/journey, from the requirement docs, the journey diagram, the sizes in
 # fastlane/screenshots.json and what the tests captured, and opens it. Nobody keeps a config for it. It needs Go and
-# Node on a Mac. In CI, build takes the place of open.
+# Node on a Mac. In CI, build takes the place of open, and build -site FOLDER writes what a public website can show.
 journey:
 	$(JOURNEY) open
 
