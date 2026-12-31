@@ -205,9 +205,9 @@ func Test0018_7(t *testing.T) {
 	app := pebbles(t)
 	// The words of a screen that is on the map can name a requirement that is not.
 	changesText(t, app, "docs/requirements/0101-keep-a-note.md", "saves as I type", "saves as I type (a widget has it too, see 0104.1)",
-		"its words show", "its words show, as 0103.2 says")
+		"its words show", "its words show, as 0103.2.1.1 says")
 	page := builds(t, app)
-	holds(t, "the app's own map", page, "2 requirements have no picture yet", "see 0104.1", "as 0103.2 says")
+	holds(t, "the app's own map", page, "2 requirements have no picture yet", "see 0104.1", "as 0103.2.1.1 says")
 	out, code := runJourney(t, app, nil, "build", "-site", "site", "-page", "site.html")
 	sees(t, out, code, 0, "14 screens on 2 devices")
 	made := map[string]string{"the run": out, "the one file": readsText(t, app, "site.html")}

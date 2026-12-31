@@ -73,7 +73,8 @@ func unsaying(waiting []config.Waiting, shown map[string]bool) func(*config.Word
 	if len(numbers) == 0 {
 		return func(*config.Words) {}
 	}
-	any := `\b(?:` + strings.Join(numbers, "|") + `)\b`
+	// A step's number goes on from its requirement's, such as 0101.2.1.1.
+	any := `\b(?:` + strings.Join(numbers, "|") + `)(?:\.\d+)*\b`
 	aside, bare := regexp.MustCompile(`\s*\([^()]*`+any+`[^()]*\)`), regexp.MustCompile(any)
 	clean := func(text string) string {
 		return bare.ReplaceAllString(aside.ReplaceAllString(text, ""), "another requirement")
