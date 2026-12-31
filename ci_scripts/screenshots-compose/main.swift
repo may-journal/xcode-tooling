@@ -32,7 +32,8 @@ func requireContent(_ image: CGImage, name: String) {
 }
 
 /// The screen a capture shows, checked against the size it must have.
-func screen(in capture: CGImage, for size: Size, name: String) -> CGImage {
+/// A test names a picture once its screen is still, so only a numbered one can be blank by mistake.
+func screen(in capture: CGImage, for size: Size, name: String, isNumbered: Bool) -> CGImage {
   let expected = size.capture ?? Pixels(width: size.width, height: size.height)
   guard capture.width == expected.width, capture.height == expected.height else {
     fail("\(name) is \(capture.width)x\(capture.height), expected \(expected)")
@@ -40,7 +41,7 @@ func screen(in capture: CGImage, for size: Size, name: String) -> CGImage {
   let corner = size.screen ?? Pixels(width: size.width, height: size.height)
   let crop = CGRect(x: 0, y: 0, width: corner.width, height: corner.height)
   guard let shown = capture.cropping(to: crop) else { fail("\(name) won't crop") }
-  requireContent(shown, name: name)
+  if isNumbered { requireContent(shown, name: name) }
   return size.datedStatusBar == true ? withoutStatusBar(shown) : shown
 }
 
@@ -211,7 +212,8 @@ DispatchQueue.concurrentPerform(iterations: queue.count) { index in
   let job = queue[index]
   let frame = job.frame
   let capture = load(captures.appending(path: "\(job.size.folder)/\(frame[0]).png"))
-  let shown = screen(in: capture, for: job.size, name: "\(job.size.folder)/\(frame[1])")
+  let shown = screen(
+    in: capture, for: job.size, name: "\(job.size.folder)/\(frame[1])", isNumbered: Int(frame[0]) != nil)
   let image =
     if let look, let layout = placed[job.size.folder] {
       composeBranded(shown, frame: frame, index: job.index, look: look, layout: layout)

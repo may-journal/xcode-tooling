@@ -15,6 +15,7 @@ C4Component
         Component(coverage, "10 Line coverage", "sh", "ci_scripts/line-coverage.sh")
         Component(icon, "11 Icon build", "sh, Swift", "ci_scripts/icon.sh ci_scripts/build_icon.sh ci_scripts/build-icon/main.swift ci_scripts/build-icon/Usage.swift ci_scripts/build-icon/Arguments.swift ci_scripts/build-icon/Layers.swift ci_scripts/build-icon/Values.swift ci_scripts/build-icon/XML.swift ci_scripts/build-icon/Manifest.swift ci_scripts/build-icon/JSON.swift ci_scripts/build-icon/Compiler.swift ci_scripts/build-icon/Files.swift ci_scripts/build-icon/Text.swift")
         Component(journey, "14 Journey map", "Go, TypeScript", "cmd/journey internal/config internal/journey internal/pages internal/picture internal/site")
+        Component(capture, "15 Named captures", "Go", "ci_scripts/scripts.go cmd/capture internal/capture internal/release internal/swift")
     }
 
     Container_Boundary(lanes, "5 Shared lanes (fastlane)") {
@@ -34,6 +35,9 @@ C4Component
     Rel(owner, icon, "G")
     Rel(owner, rules, "H")
     Rel(owner, journey, "I")
+    Rel(owner, capture, "J")
+    Rel(capture, shots, "K")
+    Rel(capture, journey, "L")
 
     UpdateElementStyle(owner, $bgColor="#334155", $borderColor="#1e293b", $fontColor="#ffffff")
     UpdateElementStyle(clone, $bgColor="#b45309", $borderColor="#92400e", $fontColor="#ffffff")
@@ -43,6 +47,7 @@ C4Component
     UpdateElementStyle(icon, $bgColor="#b45309", $borderColor="#92400e", $fontColor="#ffffff")
     UpdateElementStyle(rules, $bgColor="#b45309", $borderColor="#92400e", $fontColor="#ffffff")
     UpdateElementStyle(journey, $bgColor="#b45309", $borderColor="#92400e", $fontColor="#ffffff")
+    UpdateElementStyle(capture, $bgColor="#b45309", $borderColor="#92400e", $fontColor="#ffffff")
     UpdateElementStyle(fastfile, $bgColor="#b45309", $borderColor="#92400e", $fontColor="#ffffff")
     UpdateElementStyle(xcodegen, $bgColor="#64748b", $borderColor="#475569", $fontColor="#ffffff")
     UpdateElementStyle(asc, $bgColor="#64748b", $borderColor="#475569", $fontColor="#ffffff")
@@ -81,6 +86,7 @@ Numbers on nodes and letters on arrows match the callout table.
 | 12  | This repo's own checks, from `fitness`. | Fitness Runner builds them and runs them on each commit. |
 | 13  | One folder for each check, and `fitness/internal` for what they share. | One rule for each check, per [0019](../requirements/0019-local-checks.md), [0020](../requirements/0020-html-reader.md), [0021](../requirements/0021-html-page.md), [0022](../requirements/0022-html-elements.md), [0023](../requirements/0023-css-structure.md), [0024](../requirements/0024-css-values.md) and [0025](../requirements/0025-script-languages.md). |
 | 14  | `journey build` writes a page for each screen and then the map, with the code in `internal`. `journey check` opens every screen of it. | One map design for every app, per [0018](../requirements/0018-journey-map.md), [0026](../requirements/0026-journey-access.md), [0027](../requirements/0027-journey-safety.md) and [0028](../requirements/0028-journey-command.md). |
+| 15  | `capture all` runs each requirement test that names a moment. `capture release` runs the ones a release file names, then frames the store's. | The test that proves a feature takes its picture, per [0029](../requirements/0029-named-captures.md), [0030](../requirements/0030-release-captures.md), [0031](../requirements/0031-map-devices.md), [0032](../requirements/0032-capture-safety.md), [0033](../requirements/0033-capture-list.md) and [0034](../requirements/0034-moment-tests.md). |
 | A   | Downloads XcodeGen unless that version is installed. | A fresh cloud machine has none. |
 | B   | Runs a lane through the app's lane file. | The app's Appfile and Gymfile name it. |
 | C   | Reads and starts runs with the team's key. | No lane uploads. |
@@ -90,3 +96,6 @@ Numbers on nodes and letters on arrows match the callout table.
 | G   | Runs `icon.sh` on the app's icon bundle through the app's shim. | The moved tag brings each fix to every app. |
 | H   | `fitness` starts each program with the files that changed. | A mistake is named before review. |
 | I   | Runs `journey` over the app's journey config from the app's Makefile. | The app keeps only its pictures and its words. |
+| J   | Runs `capture` from the app's root. | The tests and the config are all it needs. |
+| K   | Runs `screenshots.sh` over a config of its own, then `screenshots-compose.sh` for a release. | One script boots and shoots every simulator. |
+| L   | Saves each framed picture with the map's `internal/picture`. | One way to save a JPG. |

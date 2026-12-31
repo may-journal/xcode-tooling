@@ -27,7 +27,7 @@ runs that go wrong
       2. WHEN Owner gives it a wrong flag
          1. THEN the run stops naming that flag
 3. Leaves nothing behind when it is stopped
-   1. GIVEN Owner has an app with its pictures
+   1. GIVEN Owner has the compiled command plus an app with its pictures
       1. WHEN Owner stops `journey check` partway
          1. THEN its browser ends
          2. THEN its folder is gone

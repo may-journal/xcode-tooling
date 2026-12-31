@@ -33,12 +33,26 @@ struct Size: Decodable {
   /// "fill" puts the lockup and headline in one slim row, and "bleed" runs a wide device off the bottom edge.
   /// A size without one takes the brand's.
   var layout: String?
-  /// The numbers of the frames this size leaves out.
-  var skip: [Int]?
+  /// The frames this size leaves out, each by its number, or by its requirement and moment.
+  var skip: [FrameName]?
 
   /// The frames this size shows, each as its number, file name and headline.
   func shows(_ frames: [[String]]) -> [[String]] {
-    frames.filter { frame in !(skip ?? []).contains { String($0) == frame[0] } }
+    frames.filter { frame in !(skip ?? []).contains { $0.text == frame[0] } }
+  }
+}
+
+/// A frame's number, such as 3, or its requirement and moment, such as "0102.1-open".
+struct FrameName: Decodable {
+  let text: String
+
+  init(from decoder: Decoder) throws {
+    let value = try decoder.singleValueContainer()
+    if let number = try? value.decode(Int.self) {
+      text = String(number)
+    } else {
+      text = try value.decode(String.self)
+    }
   }
 }
 

@@ -1,7 +1,6 @@
 package requirements
 
 import (
-	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -65,7 +64,8 @@ func shotsCapture(t *testing.T, app string, env ...string) (string, int, string)
 	return shotsBeside(t, "", app, env...)
 }
 
-// shotsBeside is shotsCapture with a simulator of this name already booted, if any.
+// shotsBeside is shotsCapture with a simulator of this name already booted, if any. A folder in SHOTS_TOOLS comes
+// before the stand-ins.
 func shotsBeside(t *testing.T, leftover, app string, env ...string) (string, int, string) {
 	t.Helper()
 	bin := t.TempDir()
@@ -79,9 +79,15 @@ func shotsBeside(t *testing.T, leftover, app string, env ...string) (string, int
 	if leftover != "" {
 		mustDo(t, os.WriteFile(filepath.Join(sims, "sim.left"), []byte(leftover), 0o644))
 	}
+	path := bin + ":" + os.Getenv("PATH")
+	for _, one := range env {
+		if tools, ok := strings.CutPrefix(one, "SHOTS_TOOLS="); ok {
+			path = tools + ":" + path
+		}
+	}
 	env = append(env,
-		fmt.Sprintf("PATH=%s:%s", bin, os.Getenv("PATH")), "SHOTS_LOG="+logged,
-		"SHOTS_SIM="+sims, "SCREENSHOTS_LOCK="+filepath.Join(bin, "lock"))
+		"PATH="+path, "SHOTS_LOG="+logged,
+		"SHOTS_SIM="+sims, "SCREENSHOTS_LOCK="+filepath.Join(bin, "lock"), "SCREENSHOTS_MAC_LOCK="+filepath.Join(bin, "mac"))
 	out, code := runScript(t, app, "screenshots.sh", env...)
 	calls, err := os.ReadFile(logged)
 	mustDo(t, err)

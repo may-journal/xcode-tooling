@@ -3,8 +3,11 @@ package requirements
 import (
 	"image/color"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
+	"syscall"
 	"testing"
 )
 
@@ -54,7 +57,7 @@ func macCapture(t *testing.T, app string, env ...string) (string, int, string) {
 	}
 	logged := filepath.Join(bin, "calls")
 	env = append(env, "PATH="+bin+":"+os.Getenv("PATH"), "SHOTS_LOG="+logged, "HOME="+t.TempDir(),
-		"SCREENSHOTS_LOCK="+filepath.Join(bin, "lock"))
+		"SCREENSHOTS_LOCK="+filepath.Join(bin, "lock"), "SCREENSHOTS_MAC_LOCK="+filepath.Join(bin, "mac"))
 	out, code := runScript(t, app, "screenshots.sh", env...)
 	calls, err := os.ReadFile(logged)
 	mustDo(t, err)
@@ -164,4 +167,45 @@ func Test0017_6(t *testing.T) {
 	if shots := strings.Count(calls, "screencapture "); shots != 6 {
 		t.Errorf("the window was shot %d times, want its three moving pictures and three alike", shots)
 	}
+}
+
+func Test0017_7(t *testing.T) {
+	t.Parallel()
+	if _, err := exec.LookPath("lockf"); err != nil {
+		t.Skip("the Mac's tests share a lock through lockf, which only a Mac has")
+	}
+	t.Run("0017.7.1 the lock is held", func(t *testing.T) {
+		t.Parallel()
+		bundle := "org.example.App" + strconv.Itoa(os.Getpid())
+		lock := "/tmp/" + bundle + ".requirements.lock"
+		t.Cleanup(func() { os.Remove(lock) })
+		app := momentApp(t, map[string]string{"fastlane/screenshots.json": strings.Replace(momentConfig, "org.example.App", bundle, 1)})
+		table := "MacTests/Requirements/Notes/test0101_1()|captures\nAppTests/Requirements/Notes/test0101_1()|captures\n" + momentTable
+		run := plays(t, app, table, []string{"SCREENSHOTS_MAC_LOCK=", "SHOTS_CAPTURE=lockf -k -t 0 " + lock + " true"}, "all")
+		sees(t, run.out, run.code, 0)
+		if phone, mac := strings.Index(run.calls, "beside 0\n"), strings.Index(run.calls, "beside 75\n"); phone < 0 || mac < phone {
+			t.Errorf("want the lock free for the phone and then held for the Mac:\n%s", run.calls)
+		}
+		is(t, "the lock after the run", lockNow(t, app, lock), "0")
+	})
+	t.Run("0017.7.2 a wait too long", func(t *testing.T) {
+		t.Parallel()
+		app := momentApp(t, nil)
+		held, err := os.Create(filepath.Join(t.TempDir(), "held"))
+		mustDo(t, err)
+		defer held.Close()
+		mustDo(t, syscall.Flock(int(held.Fd()), syscall.LOCK_EX))
+		run := plays(t, app, momentTable, []string{"SCREENSHOTS_MAC_LOCK=" + held.Name(), "SCREENSHOTS_MAC_LOCK_SECONDS=1"}, "all")
+		sees(t, run.out, run.code, 1, "holds "+held.Name(), "any on mac")
+		if strings.Contains(run.calls, "asked light MacTests") {
+			t.Errorf("the Mac's tests ran beside another checkout's:\n%s", run.calls)
+		}
+	})
+}
+
+// lockNow is what lockf exits with when it takes the lock at once.
+func lockNow(t *testing.T, app, lock string) string {
+	t.Helper()
+	_, code := runTool(t, app, nil, "lockf", "-k", "-t", "0", lock, "true")
+	return strconv.Itoa(code)
 }
