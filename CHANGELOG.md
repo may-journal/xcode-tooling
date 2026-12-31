@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.15.0](https://github.com/may-journal/xcode-tooling/compare/v1.14.0...v1.15.0) (2026-12-31)
+
+
+### Features
+
+* **journey:** read the map from the requirement docs and the tests ([#125](https://github.com/may-journal/xcode-tooling/issues/125)) ([939e960](https://github.com/may-journal/xcode-tooling/commit/939e9601dbe6aac5bc81bcda7bc60f3897d6a754))
+
 ## [1.14.0](https://github.com/may-journal/xcode-tooling/compare/v1.13.0...v1.14.0) (2026-12-31)
 
 
