@@ -16,10 +16,18 @@ import (
 // tap is one thing the test did.
 type tap struct{ Action, Label string }
 
-// fact is what a test wrote beside a picture. The builder has no use for where the parts are.
-type fact struct {
+// written is what a test wrote beside a picture. The builder has no use for where the parts are.
+type written struct {
 	Requirement, Moment, Step, After string
 	Taps                             []tap
+}
+
+// fact is what the map reads of a picture's test: its step, the picture before it and what the test tapped between
+// them. A picture that the app keeps has it in its note.
+type fact struct {
+	Step  string `json:"step,omitempty"`
+	After string `json:"after,omitempty"`
+	Says  string `json:"says,omitempty"`
 }
 
 // shot is one picture of the capture run, or one it did not take.
@@ -87,6 +95,7 @@ func (c *captures) check(one shot) error {
 	}
 	if one.Places == "" {
 		// The capture run can take a picture with nothing beside it.
+		c.facts[one.Device+"/"+one.name()] = &fact{}
 		return nil
 	}
 	return c.read(one, places)
@@ -94,14 +103,14 @@ func (c *captures) check(one shot) error {
 
 // read keeps what the test wrote beside a picture, once it tells of that picture.
 func (c *captures) read(one shot, places string) error {
-	fact, err := readFact(places)
+	held, err := readWritten(places)
 	if err != nil {
 		return err
 	}
-	if told := fact.Requirement + "-" + fact.Moment; told != one.name() {
+	if told := held.Requirement + "-" + held.Moment; told != one.name() {
 		return fmt.Errorf("%s tells of %s, not of %s", places, told, one.name())
 	}
-	c.facts[one.Device+"/"+one.name()] = fact
+	c.facts[one.Device+"/"+one.name()] = &fact{held.Step, held.After, said(held.Taps)}
 	return nil
 }
 
@@ -110,18 +119,19 @@ func (s shot) named() bool {
 	return momentName.MatchString(s.name()) && filepath.IsLocal(s.Picture) && (s.Places == "" || filepath.IsLocal(s.Places))
 }
 
-func readFact(path string) (*fact, error) {
+func readWritten(path string) (*written, error) {
 	body, err := os.ReadFile(path)
 	if err != nil {
 		return nil, fmt.Errorf("no capture at %s", path)
 	}
-	read := &fact{}
+	read := &written{}
 	if err := json.Unmarshal(body, read); err != nil {
 		return nil, fmt.Errorf("%s %w: %v", path, ErrNotJSON, err)
 	}
 	return read, nil
 }
 
+// fact is what the run knows of a picture it took, or nil for one it did not take.
 func (c *captures) fact(device, name string) *fact { return c.facts[device+"/"+name] }
 
 // of are the device's captures.
@@ -156,18 +166,18 @@ func testedBy(path string) string {
 	return found[1] + "." + found[2]
 }
 
-// words are what the test did last, such as "Tap More, then Next to Caption".
-func (f *fact) words() string {
+// said is what the test did last, such as "Tap More, then Next to Caption".
+func said(taps []tap) string {
 	// A tap on something with no name tells a reader nothing. A step such as "go back" needs no name.
-	taps := some(f.Taps, func(one tap) bool { return one.Label != "" || one.Action != "tap" })
+	taps = some(taps, func(one tap) bool { return one.Label != "" || one.Action != "tap" })
 	// Two are enough to tell the way. More of them run out of their place on the map.
 	taps = taps[max(0, len(taps)-2):]
-	said := make([]string, len(taps))
+	words := make([]string, len(taps))
 	for at, one := range taps {
-		said[at] = strings.TrimSpace(one.Action + " " + one.Label)
+		words[at] = strings.TrimSpace(one.Action + " " + one.Label)
 	}
 	if len(taps) == 2 && taps[0].Action == taps[1].Action {
-		said[1] = cmp.Or(taps[1].Label, said[1])
+		words[1] = cmp.Or(taps[1].Label, words[1])
 	}
-	return capital(strings.Join(said, ", then "))
+	return capital(strings.Join(words, ", then "))
 }

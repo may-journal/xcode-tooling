@@ -47,3 +47,9 @@ screens the app has
    1. GIVEN Owner has an app whose build stopped partway
       1. WHEN the app runs `journey build` again
          1. THEN the map is whole
+7. Keeps to itself what has no picture
+   1. GIVEN Owner has a requirement that no test took a picture of
+      1. WHEN the map is built into a website's folder
+         1. THEN no file there tells of that requirement
+         2. THEN its pictures have no note of the tests
+         3. THEN its other words stay

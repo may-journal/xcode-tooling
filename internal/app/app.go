@@ -50,16 +50,31 @@ type App struct {
 	store    *store
 	captures *captures
 	faults   faults
+	// old is what is wrong in the notes of the app's own pictures, and bare are the ones with no note, by device.
+	old  faults
+	bare map[string][]string
+	// held are the moments of each device that the map shows.
+	held map[string][]*moment
 	// devices are all of the capture config, and Config has the ones with a picture.
 	devices []config.Device
 	// Config is what the map shows.
 	Config *config.Config
 }
 
-// Read reads the app, and names everything wrong with it. With fresh, the map shows the pictures that Save will keep.
-func Read(ctx context.Context, folder string, fresh bool) (*App, []string, error) {
-	app := &App{}
-	if err := app.read(folder); err != nil {
+// Ask is how a run wants the app read.
+type Ask struct {
+	// Captures is the folder of a capture run.
+	Captures string
+	// Fresh shows the pictures that Save will keep, in place of the ones the app has.
+	Fresh bool
+	// Public leaves out all that tells of a requirement with no picture, which can be private.
+	Public bool
+}
+
+// Read reads the app, and names everything wrong with it.
+func Read(ctx context.Context, ask Ask) (*App, []string, error) {
+	app := &App{bare: map[string][]string{}, held: map[string][]*moment{}}
+	if err := app.read(ask.Captures); err != nil {
 		return nil, nil, err
 	}
 	ink, err := app.store.ink(ctx)
@@ -69,11 +84,11 @@ func Read(ctx context.Context, folder string, fresh bool) (*App, []string, error
 	app.Config = app.config(ink)
 	app.devices = app.store.devices(app.measure, &app.faults)
 	for _, device := range app.devices {
-		if device.Screens = app.screens(device.Name, fresh); len(device.Screens) > 0 {
+		if device.Screens = app.screens(device.Name, ask.Fresh); len(device.Screens) > 0 {
 			app.Config.Devices = append(app.Config.Devices, device)
 		}
 	}
-	app.Config.Waiting = app.waiting()
+	app.wait(ask.Public)
 	return app, app.faults, nil
 }
 
@@ -118,21 +133,34 @@ func (a *App) read(folder string) (err error) {
 // Captured says whether the folder had a capture run in it.
 func (a *App) Captured() bool { return len(a.captures.Captures) > 0 }
 
-// Gaps names each device with no picture, each moment that a device could not take, and each test that no device ran.
-// A moment that is absent from a device is no gap.
+// Gaps names what each device lacks, each test that no device ran, and each picture with old links.
 func (a *App) Gaps() []string {
 	var says []string
 	for _, device := range a.devices {
-		missing := on(a.captures.Missing, device.Name)
-		switch {
-		case !slices.ContainsFunc(a.Config.Devices, func(shown config.Device) bool { return shown.Name == device.Name }):
-			says = append(says, device.Name+" has no picture, so the map leaves it out")
-		case len(missing) > 0:
-			says = append(says, fmt.Sprintf("the captures lack %s on %s", names(missing), device.Name))
-		}
+		says = append(says, a.gapsOn(device.Name)...)
 	}
 	for _, path := range a.captures.NeverMatched {
 		says = append(says, "no device ran "+path)
+	}
+	for _, one := range a.old {
+		says = append(says, one+"; take it again")
+	}
+	return says
+}
+
+// gapsOn names a device with no picture, the moments it could not take, and its pictures with no links. A moment that is
+// absent from the device is no gap.
+func (a *App) gapsOn(device string) []string {
+	var says []string
+	missing := on(a.captures.Missing, device)
+	switch {
+	case !slices.ContainsFunc(a.Config.Devices, func(shown config.Device) bool { return shown.Name == device }):
+		says = append(says, device+" has no picture, so the map leaves it out")
+	case len(missing) > 0:
+		says = append(says, fmt.Sprintf("the captures lack %s on %s", names(missing), device))
+	}
+	if bare := a.bare[device]; len(bare) > 0 {
+		says = append(says, fmt.Sprintf("no links in the pictures of %s on %s; take them again", strings.Join(bare, ", "), device))
 	}
 	return says
 }
@@ -182,33 +210,6 @@ func (a *App) order() {
 		slices.SortStableFunc(doc.requirements, func(one, other *requirement) int { return a.diagram.place(one) - a.diagram.place(other) })
 	}
 	slices.SortStableFunc(a.docs, func(one, other *doc) int { return a.diagram.placeOf(one) - a.diagram.placeOf(other) })
-}
-
-// waiting are the requirements that no device has a picture of, by their docs.
-func (a *App) waiting() []config.Waiting {
-	shown := a.pictured()
-	var all []config.Waiting
-	for at, one := range a.docs {
-		var lacks []config.Requirement
-		for _, held := range some(one.requirements, func(held *requirement) bool { return !shown[held.number] }) {
-			lacks = append(lacks, config.Requirement{Number: held.number, Name: held.name})
-		}
-		if len(lacks) > 0 {
-			all = append(all, config.Waiting{Group: a.Config.Groups[at], Requirements: lacks})
-		}
-	}
-	return all
-}
-
-// pictured holds the number of each requirement that a device has a picture of.
-func (a *App) pictured() map[string]bool {
-	all := map[string]bool{}
-	for _, device := range a.Config.Devices {
-		for _, screen := range device.Screens {
-			all[screen.Requirement] = true
-		}
-	}
-	return all
 }
 
 // groups are the requirement docs, each with its Why.

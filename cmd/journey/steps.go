@@ -102,7 +102,8 @@ func load(ctx context.Context, ask asked, fresh bool) (*app.App, error) {
 		return nil, err
 	}
 	folder := cmp.Or(ask.captures, app.Captures)
-	read, faults, err := app.Read(ctx, folder, fresh)
+	// Anyone can read a website, so a map for one is public.
+	read, faults, err := app.Read(ctx, app.Ask{Captures: folder, Fresh: fresh, Public: ask.site != ""})
 	if err != nil {
 		return nil, err
 	}
@@ -134,7 +135,7 @@ func tellCaptures(read *app.App, asked, folder string) error {
 	case asked != "":
 		return fmt.Errorf("no captures in %s", folder)
 	}
-	fmt.Printf("journey: no captures in %s, so the map has no links from inside a test\n", folder)
+	fmt.Printf("journey: no captures in %s, so the links from inside a test come from the notes in the pictures\n", folder)
 	return nil
 }
 
