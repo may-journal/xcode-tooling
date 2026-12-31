@@ -56,6 +56,8 @@ flowchart TB
     owner --> journey
     capture(12 Take a picture of each moment the tests name<br/>Req 0029, 0030, 0031, 0032, 0033, 0034, 0039):::action
     owner --> capture
+    listing(13 Send the App Store listing from the repo<br/>Req 0041):::action
+    owner --> listing
 
     classDef persona fill:#eef2ff,stroke:#6366f1,color:#312e81,stroke-width:2px
     classDef screen fill:#f8fafc,stroke:#64748b,color:#1e293b,stroke-width:2px
@@ -79,3 +81,4 @@ Numbers match the callout table. Components: [03-components.md](03-components.md
 | 10  | A commit fails with each line of a web page or script that breaks a rule. | System | Nobody reviews what a check can find, per [0019](../requirements/0019-local-checks.md), [0020](../requirements/0020-html-reader.md), [0021](../requirements/0021-html-page.md), [0022](../requirements/0022-html-elements.md), [0023](../requirements/0023-css-structure.md), [0024](../requirements/0024-css-values.md) and [0025](../requirements/0025-script-languages.md). |
 | 11  | `journey open` builds a map of every screen a test took a picture of, in the order of the app's journey diagram, and opens it in the browser. | Action | One map design for every app, per [0018](../requirements/0018-journey-map.md), [0026](../requirements/0026-journey-access.md), [0027](../requirements/0027-journey-safety.md), [0028](../requirements/0028-journey-command.md), [0035](../requirements/0035-journey-sources.md), [0036](../requirements/0036-journey-pictures.md), [0037](../requirements/0037-journey-devices.md) and [0038](../requirements/0038-journey-links.md). |
 | 12  | `capture all` runs the tests that name a moment on every device, `capture release` frames what a release shows, and `capture tag` takes a past release's pictures again. | Action | The pictures are a byproduct of the tests, per [0029](../requirements/0029-named-captures.md), [0030](../requirements/0030-release-captures.md), [0031](../requirements/0031-map-devices.md), [0032](../requirements/0032-capture-safety.md), [0033](../requirements/0033-capture-list.md), [0034](../requirements/0034-moment-tests.md) and [0039](../requirements/0039-tag-captures.md). |
+| 13  | A store lane sends one part of the listing, such as the words, the pictures or the build. | Action | The repo states the listing, per [0041](../requirements/0041-store-lanes.md). |
