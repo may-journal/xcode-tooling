@@ -205,7 +205,11 @@ func Test0018_7(t *testing.T) {
 	app := pebbles(t)
 	// The words of a screen that is on the map can name a requirement that is not.
 	changesText(t, app, "docs/requirements/0101-keep-a-note.md", "saves as I type", "saves as I type (a widget has it too, see 0104.1)",
-		"its words show", "its words show, as 0103.2.1.1 says")
+		"its words show", "its words show, as 0103.2.1.1 says", "the newest note is first", "the newest note is first, by 0104-see-it-outside.md and 0105")
+	writesText(t, app, "docs/requirements/0105-gone.md", "# 0105 Gone\n\n## Requirements\n\n1. Removed: nobody used it.\n")
+	changesText(t, app, captureList, `"missing": [`, `"missing": [
+    {"requirement": "0104.1", "moment": "open", "device": "phone", "look": "light"},`,
+		`"neverMatched": []`, `"neverMatched": ["Requirements/NotesTests/test0103_2()"]`)
 	page := builds(t, app)
 	holds(t, "the app's own map", page, "2 requirements have no picture yet", "see 0104.1", "as 0103.2.1.1 says")
 	out, code := runJourney(t, app, nil, "build", "-site", "site", "-page", "site.html")
@@ -216,11 +220,12 @@ func Test0018_7(t *testing.T) {
 	}
 	for name, body := range made {
 		t.Run("0018.7.1 "+name, func(t *testing.T) {
-			lacks(t, name, body, "0103.2", "Greets me before my first note", "Show Me Around", "0104", "See it outside", "newest note in a widget",
+			lacks(t, name, body, "0103.2", "0103_2", "Greets me before my first note", "Show Me Around", "0104", "See it outside", "see-it-outside", "0105", "newest note in a widget",
 				`class="without`, "requirements have no picture", "a widget has it too", noteStart, app)
 		})
 	}
-	holds(t, "the website's page", made["index.html"], "saves as I type.", "Its words show, as another requirement says.")
+	holds(t, "the website's page", made["index.html"], "saves as I type.", "Its words show, as another requirement says.", "first, by another requirement and another requirement.")
+	holds(t, "the run", out, "the captures lack 0101.2-open on computer")
 	holds(t, "the app's own picture", readsText(t, app, "marketing/journey/phone/0101.4-open.jpg"), noteStart)
 	// A picture with no note in it is the one the app has, to the byte.
 	own, published := readsText(t, app, "marketing/journey/phone/0101.4-open.jpg"), made["img/phone/large/0101.4-open.jpg"]

@@ -44,11 +44,14 @@ func (a *App) pictured() map[string]bool {
 	return all
 }
 
-// hide takes out of the map all that tells of the waiting requirements. The words of a screen can name one too.
+// hide takes out of the map all that tells of the waiting requirements, and out of what the run says too. The words of a
+// screen can name one, and the log of a public repo is public.
 func (a *App) hide(waiting []config.Waiting) {
 	shown := a.pictured()
+	a.captures.Missing = some(a.captures.Missing, func(one shot) bool { return shown[one.Requirement] })
+	a.captures.NeverMatched = some(a.captures.NeverMatched, func(path string) bool { return shown[testedBy(path)] })
 	a.Config.Groups = some(a.Config.Groups, func(one config.Group) bool { return shown[one.Name] })
-	unsaid := unsaying(waiting, shown)
+	unsaid := unsaying(a.hidden(waiting, shown))
 	for at := range a.Config.Groups {
 		unsaid(&a.Config.Groups[at].Words)
 	}
@@ -67,14 +70,14 @@ func (a *App) hide(waiting []config.Waiting) {
 	}
 }
 
-// unsaying makes what takes the numbers of the waiting requirements, and of the docs with no picture, out of words.
-func unsaying(waiting []config.Waiting, shown map[string]bool) func(*config.Words) {
-	numbers := numbersIn(waiting, shown)
+// unsaying makes what takes numbers out of words.
+func unsaying(numbers []string) func(*config.Words) {
 	if len(numbers) == 0 {
 		return func(*config.Words) {}
 	}
-	// A step's number goes on from its requirement's, such as 0101.2.1.1.
-	any := `\b(?:` + strings.Join(numbers, "|") + `)(?:\.\d+)*\b`
+	// A step's number goes on from its requirement's, such as 0101.2.1.1, and a doc's file from its number, such as
+	// 0101-keep-a-note.md.
+	any := `\b(?:` + strings.Join(numbers, "|") + `)(?:\.\d+)*\b(?:-[\w-]+(?:\.md)?)?`
 	aside, bare := regexp.MustCompile(`\s*\([^()]*`+any+`[^()]*\)`), regexp.MustCompile(any)
 	clean := func(text string) string {
 		return bare.ReplaceAllString(aside.ReplaceAllString(text, ""), "another requirement")
@@ -82,18 +85,18 @@ func unsaying(waiting []config.Waiting, shown map[string]bool) func(*config.Word
 	return func(words *config.Words) { words.Title, words.Says = clean(words.Title), clean(words.Says) }
 }
 
-// numbersIn are the numbers of the waiting requirements and of the docs with no picture, each as a pattern.
-func numbersIn(waiting []config.Waiting, shown map[string]bool) []string {
+// hidden are the numbers of the waiting requirements and of the docs with no picture, each as a pattern.
+func (a *App) hidden(waiting []config.Waiting, shown map[string]bool) []string {
 	var numbers []string
 	for _, doc := range waiting {
 		for _, one := range doc.Requirements {
 			numbers = append(numbers, regexp.QuoteMeta(one.Number))
 		}
 	}
-	// A doc's number starts the numbers of its requirements, so it is looked for after them.
-	for _, doc := range waiting {
-		if !shown[doc.Name] {
-			numbers = append(numbers, regexp.QuoteMeta(doc.Name))
+	// A doc's number starts the numbers of its requirements, so it comes after them.
+	for _, doc := range a.docs {
+		if !shown[doc.number] {
+			numbers = append(numbers, regexp.QuoteMeta(doc.number))
 		}
 	}
 	return numbers
