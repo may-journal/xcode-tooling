@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.16.0](https://github.com/may-journal/xcode-tooling/compare/v1.15.0...v1.16.0) (2026-12-31)
+
+
+### Features
+
+* **journey:** keep each screen's links in its picture ([#137](https://github.com/may-journal/xcode-tooling/issues/137)) ([1a962d2](https://github.com/may-journal/xcode-tooling/commit/1a962d2f5529ae342f9040c645c3e58ffa0a9713))
+
 ## [1.15.0](https://github.com/may-journal/xcode-tooling/compare/v1.14.0...v1.15.0) (2026-12-31)
 
 
