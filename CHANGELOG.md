@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.14.0](https://github.com/may-journal/xcode-tooling/compare/v1.13.0...v1.14.0) (2026-12-31)
+
+
+### Features
+
+* **capture:** take pictures from the tests that name a moment ([#124](https://github.com/may-journal/xcode-tooling/issues/124)) ([1420aa1](https://github.com/may-journal/xcode-tooling/commit/1420aa1edaf635be79f7731d51d49f6b2e063fbf))
+
 ## [1.13.0](https://github.com/may-journal/xcode-tooling/compare/v1.12.0...v1.13.0) (2026-12-30)
 
 
