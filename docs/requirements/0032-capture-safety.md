@@ -43,3 +43,8 @@ failed captures
    1. GIVEN Owner has a config with frames for a phone plus a Mac
       1. WHEN a test on the phone fails
          1. THEN the Mac is never built
+6. Finds the sandbox of a Mac app
+   1. GIVEN Owner has a Mac that named the app's sandbox by a UUID
+      1. WHEN Owner runs `capture all`
+         1. THEN every picture arrives
+         2. THEN no folder is made in the app's name

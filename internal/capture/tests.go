@@ -3,9 +3,6 @@ package capture
 
 import (
 	"cmp"
-	"io/fs"
-	"os"
-	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
@@ -184,48 +181,4 @@ func standsFor(aliases []swift.Alias, types []string) [][]string {
 		return [][]string{types}
 	}
 	return all
-}
-
-// read reads every Swift file of the app.
-func read(root string) (swift.File, error) {
-	var all swift.File
-	paths, err := swiftFiles(root)
-	if err != nil {
-		return all, err
-	}
-	for _, path := range paths {
-		body, err := os.ReadFile(path)
-		if err != nil {
-			return all, err
-		}
-		file := swift.Read(string(body))
-		for at := range file.Funcs {
-			file.Funcs[at].File = path
-		}
-		all.Funcs = append(all.Funcs, file.Funcs...)
-		all.Aliases = append(all.Aliases, file.Aliases...)
-	}
-	return all, nil
-}
-
-// swiftFiles are the app's own, and none in a hidden folder, where builds and packages are.
-func swiftFiles(root string) ([]string, error) {
-	var paths []string
-	err := filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
-		switch {
-		case err != nil:
-			return err
-		case isHidden(entry):
-			return filepath.SkipDir
-		case filepath.Ext(path) == ".swift":
-			paths = append(paths, path)
-		}
-		return nil
-	})
-	return paths, err
-}
-
-// isHidden is whether an entry is a folder such as .build. The app's root can be a lone dot.
-func isHidden(entry fs.DirEntry) bool {
-	return entry.IsDir() && entry.Name() != "." && strings.HasPrefix(entry.Name(), ".")
 }
