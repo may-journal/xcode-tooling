@@ -9,12 +9,12 @@
     ".github/ISSUE_TEMPLATE/plan.md": "2c1ab89641a3b0998b729393d42fce584e76dd50",
     ".github/ISSUE_TEMPLATE/research.md": "cbe1ce2684091de4bc2dc0a9afb83c13a92af6a4",
     ".github/PULL_REQUEST_TEMPLATE.md": "9807dccf8237043e5922d751e041075096858c36",
-    ".github/fitness-setup.md": "b4a0b65c06face60a2383713cca97af8fd6fb4d7",
-    ".github/workflows/org-pipeline.yml": "870d1723c32544200f5de6317d6499bc9f5f9d90",
-    ".github/workflows/release-please.yml": "59fc16ae3932f291f4a796bf77e40bfaddc8ab39",
-    ".github/workflows/sync-green.yml": "e7e1a5defe126771a1992df8fa94f51df257c896",
+    ".github/fitness-setup.md": "a72325539b0c71b206a457bc5e0d661cbb058f2c",
+    ".github/workflows/org-pipeline.yml": "b2c34149175ebe2977732f10bcef0976b5359e2d",
+    ".github/workflows/release-please.yml": "c52737f2a6f6e5d8f2471fcf87a5fd873092c8b6",
+    ".github/workflows/sync-green.yml": "3a1150c9d1efb6e8c50e6febb3f0eb25d6540125",
     "release-please-config.json": "6db5a4ce3a5eaf34d9fb6ad8ccc8547a36fb3947",
-    "scripts/sync-green.sh": "eaa0c73bce7ad591703cbb2ccde590c4cc1f6bb6"
+    "scripts/sync-green.sh": "d1053a2cb62171a45329fb3906d136e59f1715ea"
   },
-  "source": "may-journal/.github"
+  "source": "the org's settings repo"
 }

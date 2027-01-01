@@ -1,7 +1,14 @@
 #!/usr/bin/env bash
 # Sends a sync-green event if every check on the open pull request from BRANCH passed, and stops at once if one still runs.
-# Synced from may-journal/.github, whose Approve sync workflow then approves it, so edit it there.
+# Synced from the org's settings repo, whose Approve sync workflow then approves it, so edit it there.
+
+# SETTINGS_REPO names that repo, and while it is empty the pull request waits for the owner.
 set -euo pipefail
+
+if [ -z "${SETTINGS_REPO:-}" ]; then
+  echo "::warning::The SETTINGS_REPO secret is not set, so the owner approves this sync."
+  exit 0
+fi
 
 pull=$(gh api "repos/$REPO/pulls?state=open&head=${REPO%%/*}:$BRANCH" --jq '.[] | "\(.number) \(.head.sha)"')
 if [ -z "$pull" ]; then
@@ -29,7 +36,7 @@ if grep -qvE '^completed (success|neutral|skipped) ' <<<"$now"; then
   echo "A check did not pass, so no sync-green event is sent."
   exit 0
 fi
-GH_TOKEN="$DISPATCH_TOKEN" gh api repos/may-journal/.github/dispatches \
+GH_TOKEN="$DISPATCH_TOKEN" gh api "repos/${REPO%%/*}/$SETTINGS_REPO/dispatches" \
   -f event_type=sync-green \
   -f "client_payload[repo]=${REPO#*/}" \
   -F "client_payload[number]=$NUMBER" \

@@ -2,7 +2,7 @@
 
 <!-- cspell:words fitnessrc -->
 
-may-journal/.github holds the source copy; org-settings syncs it by PR.
+The org's settings repo holds the source copy; org-settings syncs it by PR.
 
 ## Local hooks
 
@@ -23,9 +23,9 @@ Set `engineVersion` in `.fitnessrc.json` to hold the synced hooks on an exact re
 
 ## Check pins
 
-Each Fitness check installs on its own, and the synced hooks set `FITNESS_WITH_CHECKS=pinned`, so they install only the checks `checkVersions` in `.fitnessrc.json` pins. The sync writes `checkVersions` into each repo that sets none. It pins the checks an external policy lists, else `{"*": "v1"}` for every check.
+Each Fitness check installs on its own, and the synced hooks set `FITNESS_WITH_CHECKS=pinned`, so they install only the checks `checkVersions` in `.fitnessrc.json` pins. The sync writes `checkVersions` into each repo that sets none. It pins the checks an external policy lists, else `{"*": "v2"}` for every check.
 
-A repo's own pins are kept. See [check versions](https://github.com/may-journal/fitness-runner/blob/main/docs/check-protocol.md#check-versions).
+When a repo's only pin is `"*"` on an older major, the sync moves it to the default. An exact release, a newer major and a config with any other pin stay as they are. See [check versions](https://github.com/may-journal/fitness-runner/blob/main/docs/check-protocol.md#check-versions).
 
 ## Agent accounts
 

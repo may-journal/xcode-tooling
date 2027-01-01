@@ -1,9 +1,12 @@
-# may-journal/.github holds the source copy, and org-settings opens a PR
+# The org's settings repo holds the source copy, and org-settings opens a PR
 # wherever a repo's copy differs, so edit it there.
 
 # Each time a workflow ends on the sync pull request, this reads its checks once,
-# so it never waits on a runner. Once all have passed, it tells
-# may-journal/.github, which may approve the pull request.
+# so it never waits on a runner. Once all have passed, it tells the org's
+# settings repo, which may approve the pull request.
+
+# The SETTINGS_REPO secret holds that repo's name without its owner. A secret
+# keeps it out of this file and of public logs.
 name: Sync green
 on:
   # Name each workflow that runs on pull requests, since one left out could end
@@ -37,18 +40,22 @@ jobs:
       cancel-in-progress: false
     runs-on: ${{ github.event.repository.private && (!github.event.pull_request || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('{"group":"fitness","labels":"fitness"}') || 'ubuntu-latest' }}
     timeout-minutes: 5
+    env:
+      SETTINGS_REPO: ${{ secrets.SETTINGS_REPO }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
-      - name: Mint an App token for may-journal/.github
+      # With no name, the action would mint a token for every repo of the org.
+      - name: Mint an App token for the org's settings repo
+        if: ${{ env.SETTINGS_REPO != '' }}
         id: dispatch-token
         uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2.2.2
         with:
           app-id: ${{ secrets.AUTOMATION_APP_ID }}
           private-key: ${{ secrets.AUTOMATION_APP_KEY }}
           owner: may-journal
-          repositories: .github
+          repositories: ${{ env.SETTINGS_REPO }}
       - name: Send sync-green if every check passed
         env:
           GH_TOKEN: ${{ github.token }}
