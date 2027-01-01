@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.18.1](https://github.com/may-journal/xcode-tooling/compare/v1.18.0...v1.18.1) (2027-01-01)
+
+
+### Bug Fixes
+
+* **fastlane:** ship nothing for an edit to website words ([#150](https://github.com/may-journal/xcode-tooling/issues/150)) ([f26a881](https://github.com/may-journal/xcode-tooling/commit/f26a8819b3f60124130b892e63fbc063f80945bd))
+
 ## [1.18.0](https://github.com/may-journal/xcode-tooling/compare/v1.17.0...v1.18.0) (2027-01-01)
 
 
