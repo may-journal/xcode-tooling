@@ -22,7 +22,7 @@ type Config struct {
 	Devices  []Device
 	// Groups are the parts of the map, one for each requirement doc, in the order of the journey diagram.
 	Groups []Group
-	// Waiting are the requirements that no device has a picture of, in that order too.
+	// Waiting are the requirements that no device has a picture of, in that order too. Only an app's own map has them.
 	Waiting []Waiting
 }
 

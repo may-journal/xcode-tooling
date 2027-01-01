@@ -85,11 +85,15 @@ func (a *App) measure(device string) picture.Size {
 	return picture.Size{}
 }
 
-// shrink makes a JPG of each capture of a device.
+// shrink makes a JPG of each capture of a device, with its note.
 func (a *App) shrink(ctx context.Context, work string, device config.Device) error {
 	for _, one := range a.captures.of(device.Name) {
 		from, to := filepath.Join(a.captures.folder, one.Picture), filepath.Join(work, device.Name, one.name()+".jpg")
 		if err := picture.Save(ctx, from, to, device.Width); err != nil {
+			return err
+		}
+		note, err := a.note(device.Name, one.name())
+		if err := errors.Join(err, picture.Annotate(to, note)); err != nil {
 			return err
 		}
 	}
@@ -99,14 +103,15 @@ func (a *App) shrink(ctx context.Context, work string, device config.Device) err
 func (a *App) replace(work, device string, changes *Changes) error {
 	for _, one := range a.captures.of(device) {
 		from, to := filepath.Join(work, device, one.name()+".jpg"), a.Config.Picture(device, one.name())
-		if picture.Same(from, to) {
-			changes.Same++
-			continue
-		}
-		if err := picture.Copy(from, to); err != nil {
+		changed, err := picture.Keep(from, to)
+		if err != nil {
 			return err
 		}
-		changes.Saved++
+		if changed {
+			changes.Saved++
+		} else {
+			changes.Same++
+		}
 	}
 	return a.drop(device, changes)
 }

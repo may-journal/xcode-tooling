@@ -32,7 +32,7 @@ func (l *linker) follow() {
 // words are what to tap for a moment: its WHEN, or what the test tapped when the WHEN says nothing new.
 func (l *linker) words(one, before *moment) string {
 	if one.fact != nil && !one.moves(before) {
-		return cmp.Or(one.fact.words(), tapped(one.step().when))
+		return cmp.Or(one.fact.Says, tapped(one.step().when))
 	}
 	return tapped(one.step().when)
 }

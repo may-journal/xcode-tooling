@@ -155,7 +155,7 @@ func lightPictures(ctx context.Context, c *config.Config, devices []*device) ([]
 
 func (p place) lighter(ctx context.Context, c *config.Config, light string) (shared, error) {
 	one := shared{Address: p.device + "/" + p.screen}
-	if err := picture.Shrink(ctx, c.Picture(p.device, p.screen), light, widths[p.frame].light, 40); err != nil {
+	if err := bare(light, picture.Shrink(ctx, c.Picture(p.device, p.screen), light, widths[p.frame].light, 40)); err != nil {
 		return one, err
 	}
 	size, err := picture.Measure(light)

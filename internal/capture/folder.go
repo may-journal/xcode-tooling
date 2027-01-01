@@ -20,7 +20,7 @@ const (
 
 var (
 	// kept is a picture or its places, by its path in a run's folder.
-	kept = regexp.MustCompile(`^((light|dark)/)?[^/]+/\d{4}\.\d+-[^/]+\.(png|json)$`)
+	kept = regexp.MustCompile(`^((light|dark)/)?[^/]+/(\d{4}\.\d+-[^/]+|\d+)\.(png|json)$`)
 	// alsoKept is each other file there, and the one that Finder leaves in a folder it shows.
 	alsoKept = regexp.MustCompile(`^(captures\.json|\.gitignore|frames/frames\.(json|tsv)|frames/framed/[^/]+/[^/]+\.png|(.+/)?\.DS_Store)$`)
 )

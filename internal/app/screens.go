@@ -15,7 +15,7 @@ import (
 type moment struct {
 	*requirement
 	id, group string
-	// fact is what the test wrote beside the picture, or nil once the captures are gone.
+	// fact is what the picture's test did, or nil when neither a capture run nor the picture's note tells it.
 	fact  *fact
 	leads config.Ways
 }
@@ -40,6 +40,7 @@ func (m *moment) step() *step {
 // screens are what the map shows of one device, with what the app opens on first.
 func (a *App) screens(device string, fresh bool) []config.Screen {
 	all := a.moments(device, a.shown(device, fresh))
+	a.held[device] = all
 	if len(a.faults) > 0 || len(all) == 0 {
 		return nil
 	}
@@ -80,7 +81,7 @@ func (a *App) momentsOf(device string, names []string, bare moment) []*moment {
 	for _, name := range names {
 		if numberOf(name) == bare.number {
 			made := bare
-			made.id, made.fact = name, a.captures.fact(device, name)
+			made.id, made.fact = name, a.factOf(device, name)
 			own = append(own, &made)
 		}
 	}
@@ -126,16 +127,23 @@ func (a *App) checkNames(device string, names []string) {
 	}
 }
 
-// checkFact names a step, or a picture before this one, that is not there.
+// checkFact names a step, or a picture before this one, that is not there. A note can be older than the docs, and the
+// map does without what is wrong in it.
 func (a *App) checkFact(device string, names []string, one *moment) {
 	if one.fact == nil {
 		return
 	}
+	wrong := &a.faults
+	if a.captures.fact(device, one.id) == nil {
+		wrong = &a.old
+	}
 	if step := one.fact.Step; one.requirement.step(cmp.Or(step, one.steps[0].number)) == nil {
-		a.faults.add("%s on %s shows step %s, which %s does not have", one.id, device, step, one.number)
+		wrong.add("%s on %s shows step %s, which %s does not have", one.id, device, step, one.number)
+		one.fact.Step = ""
 	}
 	if after := one.after(); !slices.Contains(append(names, ""), after) {
-		a.faults.add("%s on %s is after %s, which has no picture", one.id, device, after)
+		wrong.add("%s on %s is after %s, which has no picture", one.id, device, after)
+		one.fact.After = ""
 	}
 }
 

@@ -34,8 +34,9 @@ mistakes a reader finds
       1. WHEN the check runs out of time or is stopped
          1. THEN its browser ends
          2. THEN the browser's folder is gone
-      2. WHEN its browser crashes
+      2. WHEN its browser crashes as it starts or later
          1. THEN the check stops at once
+         2. THEN the folder of that browser is gone
 7. Stops without the files it reads
    1. GIVEN Owner has an app that lacks its docs or its capture config
       1. WHEN the app runs `journey build`

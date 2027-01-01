@@ -4,6 +4,7 @@
 //
 //	go run github.com/may-journal/xcode-tooling/cmd/capture@v1 all
 //	go run github.com/may-journal/xcode-tooling/cmd/capture@v1 release marketing/releases/1.3.json
+//	go run github.com/may-journal/xcode-tooling/cmd/capture@v1 tag 1.3
 package main
 
 import (
@@ -30,6 +31,7 @@ var codes = []struct {
 	{flag.ErrHelp, 0},
 	{errUsage, 64},
 	{capture.ErrNoFile, 66},
+	{capture.ErrNoTag, 66},
 	{capture.ErrBusy, 75},
 	{capture.ErrFaults, 78},
 }
@@ -65,7 +67,7 @@ func knownCode(err error) int {
 }
 
 // takes are what each command does, once its flags are read.
-var takes = map[string]func(context.Context, asked) error{"all": takeAll, "release": takeRelease}
+var takes = map[string]func(context.Context, asked) error{"all": takeAll, "release": takeRelease, "tag": takeTag}
 
 // alone takes the pictures while no other run is in the app.
 func alone(ctx context.Context, take func(context.Context, asked) error, ask asked) error {

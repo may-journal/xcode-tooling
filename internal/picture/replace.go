@@ -1,6 +1,7 @@
 package picture
 
 import (
+	"bytes"
 	"context"
 	"image"
 	"os"
@@ -37,10 +38,32 @@ func Copy(from, to string) error {
 	if err != nil {
 		return err
 	}
+	return write(to, body)
+}
+
+// write saves a file, and makes its folder.
+func write(to string, body []byte) error {
 	if err := os.MkdirAll(filepath.Dir(to), 0o755); err != nil {
 		return err
 	}
 	return os.WriteFile(to, body, 0o644)
+}
+
+// Keep saves a picture over an old one, and says whether the file changed. An old one that shows the same stays as it
+// is, but for its note.
+func Keep(from, to string) (bool, error) {
+	body, err := os.ReadFile(from)
+	if err != nil {
+		return false, err
+	}
+	// With no old picture, there is nothing to keep.
+	old, _ := os.ReadFile(to)
+	if Same(from, to) {
+		if body, err = withNote(old, Note(body)); err != nil || bytes.Equal(old, body) {
+			return false, err
+		}
+	}
+	return true, write(to, body)
 }
 
 // Same is whether two picture files look alike. One that can't be read looks like no other.

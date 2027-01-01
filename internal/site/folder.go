@@ -98,13 +98,21 @@ func each[T any](items []T, do func(T) error) error {
 	return nil
 }
 
-// save makes one picture of the map: the app's own as it is, or a small one.
+// save makes one picture of the map: the app's own, or a small one.
 func (p place) save(ctx context.Context, c *config.Config, root string) error {
-	from, to := c.Picture(p.device, p.screen), filepath.Join(root, p.path)
+	to, width := filepath.Join(root, p.path), widths[p.frame].small
 	if p.scale == "large" {
-		return picture.Copy(from, to)
+		return bare(to, picture.Copy(c.Picture(p.device, p.screen), to))
 	}
-	return picture.Shrink(ctx, from, to, widths[p.frame].small, 82)
+	return bare(to, picture.Shrink(ctx, c.Picture(p.device, p.screen), to, width, 82))
+}
+
+// bare takes the note out of a copy that a reader gets, once it is made. The map's links say all that anyone needs.
+func bare(path string, err error) error {
+	if err != nil {
+		return err
+	}
+	return picture.Annotate(path, "")
 }
 
 func (f *folder) listed(places []place) string {
