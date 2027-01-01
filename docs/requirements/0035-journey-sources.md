@@ -43,3 +43,9 @@ words, links and devices on the map
          3. THEN a doc the diagram never names is the last part
       2. WHEN no line leads to a doc
          1. THEN its part keeps its place
+5. Carries the app's own name
+   1. GIVEN Owner has an app with an Xcode project
+      1. WHEN the target has a display name in its settings or in an `Info.plist`
+         1. THEN the map has that name
+      2. WHEN no name is typed there
+         1. THEN the map has the scheme's name
