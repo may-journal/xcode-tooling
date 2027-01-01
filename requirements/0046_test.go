@@ -21,9 +21,10 @@ func Test0046_1(t *testing.T) {
 	s.store.sent()
 	t.Run("0046.1.1 a merge of website words", func(t *testing.T) {
 		for state, says := range map[string]string{
-			ready:    "Not in review yet: iOS 1.3 is " + ready,
-			inReview: "Nothing to send",
-			released: "Nothing to send",
+			ready:      "Left as it is: iOS 1.3 is " + ready,
+			inReview:   "macOS 1.3 is " + inReview,
+			"REJECTED": "iOS 1.3 is REJECTED",
+			released:   "Nothing to send",
 		} {
 			s.puts(state)
 			s.rewords(t, newestFile, "Merged while "+state)
@@ -42,6 +43,9 @@ func Test0046_1(t *testing.T) {
 		}
 		s.store.sent()
 		out, code = s.runs(t, "only_submit:true")
+		sees(t, out, code, 0, "Already done: iOS 1.3 submitted for review")
+		// A commit that the owner names ships, whatever the push changed.
+		out, code = s.runs(t, "only_submit:true", "commit:"+shipped, "since:"+s.head(t))
 		sees(t, out, code, 0, "Already done: iOS 1.3 submitted for review")
 		hasOnly(t, s.store.sent())
 	})

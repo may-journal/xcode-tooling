@@ -19,6 +19,7 @@ merges of website words alone
       1. WHEN Owner merges them at any stage of App Review
          1. THEN the run passes
          2. THEN it sends nothing
+         3. THEN it names the state of a version that is not out
       2. WHEN Owner runs `ship` by hand to finish an open version
          1. THEN the newest store words go to review with their own build
 2. Stops for what the App Store shows

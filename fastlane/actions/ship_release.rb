@@ -33,7 +33,7 @@ module Fastlane
 
         take_up(@params[:release] || Ship::Release.newest(@repo), @params[:commit])
         unless @params[:only_tag]
-          is_news = !@params[:since] || !@release.unchanged_since?(@params[:since])
+          is_news = @params[:commit] || !@params[:since] || !@release.unchanged_since?(@params[:since])
           is_news ? send_to_review : send_nothing
         end
         follow unless @params[:only_submit]
@@ -102,13 +102,13 @@ module Fastlane
       end
 
       # A push that changed only the website's words, or an older release, must neither send anything nor fail. A release
-      # that an earlier run left halfway then waits for a hand start, which names no commit to compare with.
+      # that an earlier run left halfway then waits for a hand start, which has no push to compare with.
       def send_nothing
         Store::UI.success("Nothing to send: this push changed nothing that the App Store shows of #{@release.version}")
-        unsent = @versions.select { |version| version.open? || version.joined? }
-        return if unsent.empty?
+        left = @versions.reject(&:released?)
+        return if left.empty?
 
-        Store::UI.important("Not in review yet: #{unsent.map(&:status).join(', ')}. Start ship by hand to send it")
+        Store::UI.important("Left as it is: #{left.map(&:status).join(', ')}. A hand start goes on with one that is not in review yet")
       end
 
       def send_to_review

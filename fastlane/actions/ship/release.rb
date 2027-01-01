@@ -106,7 +106,7 @@ module Ship
       @repo.unchanged?(earlier, later, *paths) && shown(earlier) == shown(later)
     end
 
-    # The release file's values at a commit without the words that only the website shows, so neither those nor the
+    # The release file's values at a commit without its website key, so neither the words in there nor the
     # file's layout count as a change. A file that is no JSON is its own text, and a missing one is nil.
     def shown(at)
       return unless @repo.holds?(at, @file)
