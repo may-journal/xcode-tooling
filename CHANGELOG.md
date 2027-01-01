@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.19.2](https://github.com/may-journal/xcode-tooling/compare/v1.19.1...v1.19.2) (2027-01-01)
+
+
+### Bug Fixes
+
+* **journey:** title the map with the app's own name ([#163](https://github.com/may-journal/xcode-tooling/issues/163)) ([5146bb0](https://github.com/may-journal/xcode-tooling/commit/5146bb029fb80f6dae3029f197d79c45c7d08600))
+
 ## [1.19.1](https://github.com/may-journal/xcode-tooling/compare/v1.19.0...v1.19.1) (2027-01-01)
 
 
