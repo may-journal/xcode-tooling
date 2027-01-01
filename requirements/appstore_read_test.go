@@ -78,14 +78,14 @@ func (r *record) names(id string) bool {
 	return slices.ContainsFunc(slices.Collect(maps.Keys(r.Links)), func(name string) bool { return r.linked(name) == id })
 }
 
-// one answers as Apple does. A version with no build has a null one, and any other missing record is an error.
+// one answers as Apple does. What a version or an App Info lacks is null, and any other missing record is an error.
 func (s *appStore) one(w http.ResponseWriter, found []*record, name string, query url.Values) {
 	if len(found) > 0 {
 		shown, included := s.including(found[:1], query)
 		answer(w, map[string]any{"data": shown[0], "included": included})
 		return
 	}
-	if name == "build" || strings.HasSuffix(name, "Category") {
+	if name == "build" || name == "appStoreReviewDetail" || strings.HasSuffix(name, "Category") {
 		fmt.Fprint(w, `{"data":null}`)
 		return
 	}

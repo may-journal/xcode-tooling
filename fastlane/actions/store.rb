@@ -27,7 +27,7 @@ module Fastlane
           # Found out after the first upload, it would leave one platform with new pictures and one with old ones.
           Store::UI.user_error!("No #{closed.map { |one| Store::PLATFORMS[one] }.join(", ")} version is open to edit") unless closed.empty?
           upload = Store::Upload.new(params[:key])
-          by_platform.each { |platform, by_size| upload.pictures(platform, by_size) }
+          by_platform.each { |platform, by_set| upload.pictures(platform, by_set) }
         else Store::UI.user_error!("The store action has no job #{params[:job]}")
         end
       end

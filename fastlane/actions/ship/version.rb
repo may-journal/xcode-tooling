@@ -57,6 +57,7 @@ module Ship
     end
 
     def check
+      check_earlier unless record
       return unless RETURNED.include?(state)
 
       Store::UI.user_error!("#{label} is #{state}, so this lane leaves it alone. Only the owner can read why in App Store " \
@@ -92,6 +93,13 @@ module Ship
     end
 
     private
+
+    # Apple opens no version of a platform while an earlier one is on its way to the store.
+    def check_earlier
+      held = @all.find { |one| ![OPEN, *RELEASED].include?(one.dig("attributes", "appVersionState")) } || return
+      Store::UI.user_error!("#{label} cannot open while #{Store::Listing.label(held)} is #{held.dig('attributes', 'appVersionState')}; " \
+                            "run ship again once Apple has released that one")
+    end
 
     def read
       @all = @connect.versions(platform)

@@ -34,8 +34,8 @@ releases submitted to App Review
          1. THEN it stops before review
       2. WHEN the run failed
          1. THEN it names the run
-      3. WHEN the build arrives before a new run
-         1. THEN that run submits it without resending numbered pictures
+      3. WHEN the build arrives after an outage at Apple
+         1. THEN a new run submits it without resending numbered pictures
 4. Stops in Apple's own words
    1. GIVEN Owner has a release that Apple does not take
       1. WHEN Apple refuses the submission

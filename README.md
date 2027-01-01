@@ -47,17 +47,22 @@ fastlane ship dry_run:true
 ```
 
 ```yaml
-# An app's .github/workflows/ship.yml ships a release file once it reaches main. A hand start is a dry run.
+# An app's .github/workflows/ship.yml ships a release once its file, words or pictures reach main. A hand start is a dry
+# run unless you clear the box. Give it a commit to ship another one, such as a fix after a build that failed.
 on:
   push:
     branches: [main]
-    paths: [marketing/releases/*.json]
+    paths: [marketing/releases/**, fastlane/metadata/**, fastlane/screenshots.json]
   workflow_dispatch:
+    inputs:
+      commit: { type: string, description: The commit to ship if not the last change of the release }
+      dry-run: { type: boolean, default: true, description: Print each step and send nothing }
 jobs:
   ship:
     uses: may-journal/xcode-tooling/.github/workflows/ship.yml@v1
     with:
-      dry-run: ${{ github.event_name == 'workflow_dispatch' }}
+      commit: ${{ inputs.commit }}
+      dry-run: ${{ inputs.dry-run || false }}
     secrets: inherit
 ```
 

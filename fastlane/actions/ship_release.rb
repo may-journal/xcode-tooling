@@ -31,9 +31,14 @@ module Fastlane
       def run
         return follow_all if @params[:only_tag] && !@params[:release]
 
-        take_up(@params[:release] || Ship::Release.files(@repo).last, @params[:commit])
+        take_up(@params[:release] || Ship::Release.newest(@repo), @params[:commit])
         send_to_review unless @params[:only_tag]
         follow unless @params[:only_submit]
+      end
+
+      # Whether the app has no release file yet, so a workflow has nothing to do.
+      def self.idle?(root)
+        Ship::Release.files(Ship::Repo.new(root)).empty?
       end
 
       def self.description
@@ -41,8 +46,8 @@ module Fastlane
       end
 
       def self.available_options
-        { app: "The app's record", key: "The API key", workflow: "The Xcode Cloud workflow's ID",
-          release: "The release file; the newest one if not given", commit: "What to ship, if not the file's last commit",
+        { app: "The app's record", key: "The API key", workflow: "The Xcode Cloud workflow",
+          release: "The release file; the newest one if not given", commit: "What to ship, if not the last change of the release",
           dry_run: "Print each step and send nothing", only_tag: "Do only what follows Apple's release",
           only_submit: "Stop once the release is in review", wait: "Minutes to wait for the build",
           every: "Seconds between two looks at the build" }.map do |name, says|
@@ -95,7 +100,7 @@ module Fastlane
       def send_to_review
         @versions.each(&:check)
         @versions.each { |version| check_sent(version) }
-        @release.check_project if @versions.any?(&:open?)
+        check_builds(@versions.select(&:open?).map(&:platform))
         Dir.mktmpdir("release") do |folder|
           @repo.unpack(@release.commit, folder)
           listing = Ship::Listing.new(@connect, @steps, key: @params[:key], words: @release.in_words(folder),
@@ -106,6 +111,15 @@ module Fastlane
         end
         attach
         @versions.each(&:submit)
+      end
+
+      # Stops before the first write if the builds of these platforms can never go to App Review. The builds count if they
+      # are there, and the workflow that makes them if not.
+      def check_builds(platforms)
+        return if platforms.empty?
+
+        @release.check_project
+        @cloud.check_workflow(platforms) if look(platforms).is_a?(String)
       end
 
       # A version in a submission is locked. It may go on only with what this release's commit built.

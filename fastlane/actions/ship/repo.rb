@@ -27,6 +27,22 @@ module Ship
       within?(commit, MAIN)
     end
 
+    def holds?(commit, path)
+      !git("ls-tree", "--name-only", commit, "--", path).empty?
+    end
+
+    # The last commit on main that changed any of these paths. Xcode Cloud builds what main pointed at, so a merge
+    # counts and the commits inside it do not.
+    def last_change(*paths)
+      git("log", "-1", "--first-parent", "--format=%H", MAIN, "--", *paths)
+    end
+
+    # The commits that main has pointed at since one, as main is now.
+    def later(commit)
+      git("fetch", "--quiet", "origin", "main")
+      git("rev-list", "--first-parent", "--ancestry-path", "#{commit}..#{MAIN}").lines(chomp: true)
+    end
+
     # Whether a commit comes after another one, with no change at these paths between the two.
     def unchanged?(commit, later, *paths)
       within?(commit, later) && git("diff", "--name-only", commit, later, "--", *paths).empty?
@@ -53,7 +69,8 @@ module Ship
 
     # The commit that a release tag names, with or without the v, or nil.
     def tagged(version)
-      tags[Gem::Version.new(version)]
+      # A Hash tells 1.3 from 1.3.0, and == does not.
+      tags.find { |one, _| one == Gem::Version.new(version) }&.last
     end
 
     def newest_tag

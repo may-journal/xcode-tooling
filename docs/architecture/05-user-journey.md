@@ -58,7 +58,7 @@ flowchart TB
     owner --> capture
     listing(13 Send the App Store listing from the repo<br/>Req 0041):::action
     owner --> listing
-    ship(14 Ship a release from its file on main<br/>Req 0042, 0044):::action
+    ship(14 Ship a release from its file on main<br/>Req 0042, 0044, 0045):::action
     owner --> ship
     tag[(15 Tag the commit once Apple releases it<br/>Req 0043)]:::system
     ship --> tag
@@ -86,5 +86,5 @@ Numbers match the callout table. Components: [03-components.md](03-components.md
 | 11  | `journey open` builds a map of every screen a test took a picture of, in the order of the app's journey diagram, and opens it in the browser. | Action | One map design for every app, per [0018](../requirements/0018-journey-map.md), [0026](../requirements/0026-journey-access.md), [0027](../requirements/0027-journey-safety.md), [0028](../requirements/0028-journey-command.md), [0035](../requirements/0035-journey-sources.md), [0036](../requirements/0036-journey-pictures.md), [0037](../requirements/0037-journey-devices.md) and [0038](../requirements/0038-journey-links.md). |
 | 12  | `capture all` runs the tests that name a moment on every device, `capture release` frames what a release shows, and `capture tag` takes a past release's pictures again. | Action | The pictures are a byproduct of the tests, per [0029](../requirements/0029-named-captures.md), [0030](../requirements/0030-release-captures.md), [0031](../requirements/0031-map-devices.md), [0032](../requirements/0032-capture-safety.md), [0033](../requirements/0033-capture-list.md), [0034](../requirements/0034-moment-tests.md) and [0039](../requirements/0039-tag-captures.md). |
 | 13  | A store lane sends one part of the listing, such as the words, the pictures or the build. | Action | The repo states the listing, per [0041](../requirements/0041-store-lanes.md). |
-| 14  | `ship` sends the words, the pictures and the build of a release file, then submits it. | Action | The file's approval is the go, per [0042](../requirements/0042-ship-lane.md) and [0044](../requirements/0044-ship-reruns.md). |
+| 14  | `ship` sends the words, the pictures and the build of a release file, then submits it. | Action | The file's approval is the go, per [0042](../requirements/0042-ship-lane.md), [0044](../requirements/0044-ship-reruns.md) and [0045](../requirements/0045-release-builds.md). |
 | 15  | A push to `main` after Apple's release tags the commit and raises the app's version. | System | The website shows what is out, per [0043](../requirements/0043-release-tag.md). |

@@ -1,6 +1,7 @@
 package requirements
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -56,7 +57,10 @@ func newShipping(t *testing.T) shipping {
 	gitIn(t, app, "remote", "add", "origin", s.origin)
 	s.merges(t, "release")
 	store.add("ciProducts", "PRODUCT", map[string]any{}).link("app", "apps", "APP")
-	store.add("ciWorkflows", "WORKFLOW", map[string]any{"name": "Build and TestFlight (main)"}).link("ciProduct", "ciProducts", "PRODUCT")
+	store.add("ciWorkflows", "WORKFLOW", map[string]any{"name": "Build and TestFlight (main)", "actions": archives("APP_STORE_ELIGIBLE")}).
+		link("ciProduct", "ciProducts", "PRODUCT")
+	// An app in the store has a second App Info, which nobody can edit.
+	store.add("appInfos", "LIVE", map[string]any{"state": released}).link("app", "apps", "APP")
 	store.cloudRun("RUN", 7, s.head(t))
 	for _, build := range []string{"IOS-build-7", "MAC_OS-build-7"} {
 		store.find("builds", build).link("buildRun", "ciBuildRuns", "RUN")
@@ -138,8 +142,37 @@ func (s shipping) holdsBack() {
 
 // cloudRun adds a run of the app's Xcode Cloud workflow, which ended well.
 func (s *appStore) cloudRun(id string, number int, commit string) {
-	s.add("ciBuildRuns", id, map[string]any{"number": number, "executionProgress": "COMPLETE", "completionStatus": "SUCCEEDED",
-		"sourceCommit": map[string]any{"commitSha": commit}}).link("workflow", "ciWorkflows", "WORKFLOW")
+	s.add("ciBuildRuns", id, map[string]any{"number": number, "sourceCommit": map[string]any{"commitSha": commit}}).
+		link("workflow", "ciWorkflows", "WORKFLOW")
+	for _, step := range []string{"Archive - iOS", "Archive - macOS", "TestFlight External Testing - iOS"} {
+		s.add("ciBuildActions", id+" "+step, map[string]any{"name": step}).link("buildRun", "ciBuildRuns", id)
+	}
+	s.turns(id, "COMPLETE", "SUCCEEDED")
+}
+
+// turns brings a run and each of its steps to a state. ended is nil for one that has not ended.
+func (s *appStore) turns(id, progress string, ended any) {
+	for _, one := range append(s.leads(s.find("ciBuildRuns", id), "actions"), s.find("ciBuildRuns", id)) {
+		one.Attributes["executionProgress"], one.Attributes["completionStatus"] = progress, ended
+	}
+}
+
+// builds has Xcode Cloud build what main holds now.
+func (s shipping) builds(t *testing.T, number int) {
+	t.Helper()
+	run := fmt.Sprintf("RUN-%d", number)
+	s.store.cloudRun(run, number, s.head(t))
+	for _, platform := range []string{"IOS", "MAC_OS"} {
+		s.store.build(platform, number).link("buildRun", "ciBuildRuns", run)
+	}
+}
+
+// archives are the steps of a workflow that builds for these testers.
+func archives(audience string) []any {
+	return []any{
+		map[string]any{"actionType": "ARCHIVE", "platform": "IOS", "buildDistributionAudience": audience},
+		map[string]any{"actionType": "ARCHIVE", "platform": "MACOS", "buildDistributionAudience": "APP_STORE_ELIGIBLE"},
+	}
 }
 
 // reacts changes what Apple changes by itself once a write is in.

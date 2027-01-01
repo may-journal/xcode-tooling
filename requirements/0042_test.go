@@ -62,20 +62,21 @@ func Test0042_3(t *testing.T) {
 	run := s.store.find("ciBuildRuns", "RUN").Attributes
 	run["sourceCommit"] = map[string]any{"commitSha": s.head(t)}
 	t.Run("0042.3.1 a build that is not there yet", func(t *testing.T) {
-		run["executionProgress"] = "RUNNING"
+		s.store.turns("RUN", "RUNNING", nil)
 		out, code := s.runs(t)
 		sees(t, out, code, 1, "Xcode Cloud run 7 of "+s.head(t)[:7]+" is RUNNING", "run ship again")
 		hasCount(t, s.store.sent(), map[string]int{"POST /v1/appScreenshots$": 4, "reviewSubmission": 0})
 	})
 	t.Run("0042.3.2 a build that failed", func(t *testing.T) {
-		run["executionProgress"], run["completionStatus"] = "COMPLETE", "FAILED"
+		s.store.turns("RUN", "COMPLETE", "FAILED")
 		out, code := s.runs(t)
 		sees(t, out, code, 1, "Xcode Cloud run 7", "ended FAILED")
 		hasOnly(t, s.store.sent())
 	})
 	t.Run("0042.3.3 a build that arrived", func(t *testing.T) {
-		run["completionStatus"] = "SUCCEEDED"
-		s.store.away["buildRuns"] = 1
+		s.store.turns("RUN", "COMPLETE", "SUCCEEDED")
+		// fastlane asks five times by itself. The first look comes before any write, and the second one waits.
+		s.store.away["buildRuns"] = 10
 		out, code := s.runs(t, "wait:1")
 		sees(t, out, code, 0, "App Store Connect is not answering", "Already done: macOS 1.3 pictures", "Done: iOS 1.3 build 7")
 		hasCount(t, s.store.sent(), map[string]int{"appScreenshots": 0, "PATCH /v1/reviewSubmissions/": 2})

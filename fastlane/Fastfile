@@ -167,12 +167,18 @@ platform :ios do
   desc "Take the newest release file on main to the App Store: words, pictures, build, review, then the tag once Apple " \
        "releases it. A new run skips what is done. dry_run:true prints each step and sends nothing"
   shared_lane(:ship) do |options|
-    app = store_app
-    workflow = managed_workflow(Spaceship::ConnectAPI.test_flight_request_client, app)
     is_on = ->(name) { options[name].to_s == "true" }
     # A workflow passes an input that nobody filled in as an empty text.
     given = ->(name) { options[name].to_s.empty? ? nil : options[name].to_s }
-    ship_release(app: app, key: asc_api_key, workflow: workflow["id"], release: given.call(:release), commit: given.call(:commit),
+    # The workflows set one of these on a push, and an app can have both workflows before its first release file.
+    is_workflow = is_on.call(:only_tag) || is_on.call(:only_submit)
+    if is_workflow && !given.call(:release) && Fastlane::Actions::ShipReleaseAction.idle?(repo_root)
+      next UI.success("Nothing to ship: main has no release file yet")
+    end
+
+    app = store_app
+    workflow = managed_workflow(Spaceship::ConnectAPI.test_flight_request_client, app)
+    ship_release(app: app, key: asc_api_key, workflow: workflow, release: given.call(:release), commit: given.call(:commit),
                  wait: options[:wait], every: options[:every], dry_run: is_on.call(:dry_run), only_tag: is_on.call(:only_tag),
                  only_submit: is_on.call(:only_submit))
   end

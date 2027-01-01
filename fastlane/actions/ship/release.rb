@@ -11,21 +11,24 @@ module Ship
     # Every release file on main, with the newest version last.
     def self.files(repo)
       files = repo.git("ls-tree", "--name-only", Repo::MAIN, "#{FOLDER}/").lines(chomp: true)
-      files = files.select { |file| file =~ %r{/\d+(\.\d+)*\.json$} }.sort_by { |file| number(file) }
-      Store::UI.user_error!("No release file in #{FOLDER} on main") if files.empty?
-      files
+      files.select { |file| file =~ %r{/\d+(\.\d+)*\.json$} }.sort_by { |file| number(file) }
+    end
+
+    def self.newest(repo)
+      files(repo).last || Store::UI.user_error!("No release file in #{FOLDER} on main")
     end
 
     def self.number(file)
       Gem::Version.new(File.basename(file, ".json"))
     end
 
-    # Without a commit, it is the one that last changed the file on main.
+    # Without a commit, it is the last one on main that changed the release's file, words or pictures.
     def initialize(repo, file:, commit: nil)
       @repo = repo
       @version = File.basename(file, ".json")
-      @commit = commit ? repo.git("rev-parse", "#{commit}^{commit}") : repo.git("log", "-1", "--format=%H", Repo::MAIN, "--", file)
-      Store::UI.user_error!("#{file} is not on main; only what is merged ships") unless !@commit.empty? && repo.on_main?(@commit)
+      @commit = commit ? repo.git("rev-parse", "#{commit}^{commit}") : repo.last_change(*paths)
+      is_there = !@commit.empty? && repo.on_main?(@commit) && repo.holds?(@commit, file)
+      Store::UI.user_error!("#{file} is not on main; only what is merged ships") unless is_there
       @data = JSON.parse(repo.show(@commit, file))
       Store::UI.user_error!("#{file} says that it is release #{@data['release']}") unless @data["release"] == @version
     end
@@ -34,11 +37,19 @@ module Ship
       commit[0, 7]
     end
 
-    # Whether a build of this commit is this release. A later one counts if the release reads the same there, since a
-    # failed build can ship again with commit:.
+    # Whether a build of this commit is this release. A later one counts if the release reads the same there.
     def made?(built)
-      paths = ["#{FOLDER}/#{version}.json", "#{FOLDER}/#{version}", "fastlane/metadata", "fastlane/screenshots.json"]
       built == commit || @repo.unchanged?(commit, built, *paths)
+    end
+
+    # Which of these commits are this release on main, as main is now.
+    def made_by(commits)
+      (commits & [commit, *@repo.later(commit)]).select { |one| made?(one) }
+    end
+
+    # Whether main holds another release or listing by now, so no new build can be this one.
+    def changed?
+      !made?(Repo::MAIN)
     end
 
     # The app must build as this version, or no build could ever join it.
@@ -61,12 +72,19 @@ module Ship
       words
     end
 
-    # The pictures by platform and size, from a folder that holds the commit's files.
+    # The pictures by platform and set, from a folder that holds the commit's files.
     def pictures(folder)
       return {} unless pictures?
 
       config = JSON.parse(Store.read(File.join(folder, "fastlane", "screenshots.json")))
       Store::Upload.pictures(config, File.join(folder, FOLDER, version))
+    end
+
+    private
+
+    # What the App Store shows of a release. The workflow in the README starts on the same paths.
+    def paths
+      ["#{FOLDER}/#{version}.json", "#{FOLDER}/#{version}", "fastlane/metadata", "fastlane/screenshots.json"]
     end
   end
 end

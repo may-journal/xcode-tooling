@@ -12,7 +12,7 @@ module Store
 
   # What passes by itself, and the error that it ends a lane with.
   OUTAGES = [Spaceship::InternalServerError, Spaceship::BadGatewayError, Spaceship::GatewayTimeoutError,
-             Spaceship::TooManyRequestsError, Faraday::Error].freeze
+             Spaceship::TooManyRequestsError, Spaceship::AppleTimeoutError, Faraday::Error].freeze
   Away = Class.new(FastlaneCore::Interface::FastlaneError)
 
   # The steps no API can do, by what Apple says when one is missing.

@@ -98,6 +98,31 @@ func Test0043_4(t *testing.T) {
 	})
 }
 
+func Test0043_5(t *testing.T) {
+	t.Parallel()
+	s := submitted(t)
+	s.puts(released)
+	gitIn(t, s.app, "push", "--quiet", "origin", "HEAD:refs/tags/v1.3.0")
+	before := s.tags(t)
+	out, code := s.runs(t, "only_tag:true")
+	sees(t, out, code, 0, "Already done: tag v1.3")
+	is(t, "the tags", s.tags(t), before)
+}
+
+func Test0043_6(t *testing.T) {
+	t.Parallel()
+	s := newShipping(t)
+	mustDo(t, os.RemoveAll(filepath.Join(s.app, "marketing")))
+	s.merges(t, "no release file")
+	// Nobody has set up Xcode Cloud for this app either.
+	s.store.records = s.store.kept(func(one *record) bool { return one.Type != "ciProducts" })
+	out, code := s.runsWorkflow(t)
+	sees(t, out, code, 0, "Nothing to ship: main has no release file yet")
+	out, code = s.runs(t)
+	sees(t, out, code, 1)
+	hasOnly(t, s.store.sent())
+}
+
 // submitted has 1.3 in review, as the first run leaves it.
 func submitted(t *testing.T) shipping {
 	t.Helper()

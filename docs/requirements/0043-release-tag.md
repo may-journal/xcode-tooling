@@ -41,3 +41,12 @@ release tags
          1. THEN it fails with GitHub's reason
       2. WHEN Owner runs it again once GitHub allows it
          1. THEN the pull request closes the issue of the first run
+5. Reads each form of a tag
+   1. GIVEN Owner has a release of 1.3 with a tag named v1.3.0
+      1. WHEN Owner runs `ship`
+         1. THEN it says already done
+         2. THEN it makes no second tag
+6. Passes before the first release
+   1. GIVEN Owner has an app with no release file
+      1. WHEN a push to main starts the shared workflow
+         1. THEN the run passes with a plain message

@@ -99,7 +99,8 @@ func (s *appStore) version(platform, number, state string) *record {
 // build adds a valid build of 1.3.
 func (s *appStore) build(platform string, number int) *record {
 	return s.add("builds", fmt.Sprintf("%s-build-%d", platform, number),
-		map[string]any{"version": fmt.Sprint(number), "processingState": "VALID", "expired": false}).
+		map[string]any{"version": fmt.Sprint(number), "processingState": "VALID", "expired": false,
+			"buildAudienceType": "APP_STORE_ELIGIBLE"}).
 		link("app", "apps", "APP").link("preReleaseVersion", "preReleaseVersions", platform+"-train")
 }
 

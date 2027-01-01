@@ -61,7 +61,7 @@ type appStore struct {
 
 // kinds are the relationships whose name is not the type of what they lead to.
 var kinds = map[string]string{
-	"build": "builds", "buildRuns": "ciBuildRuns", "ciProduct": "ciProducts", "workflows": "ciWorkflows",
+	"build": "builds", "buildRuns": "ciBuildRuns", "actions": "ciBuildActions", "ciProduct": "ciProducts", "workflows": "ciWorkflows",
 	"items": "reviewSubmissionItems", "ageRatingDeclaration": "ageRatingDeclarations", "appStoreVersion": "appStoreVersions",
 	"appStoreReviewDetail": "appStoreReviewDetails", "preReleaseVersion": "preReleaseVersions",
 	"primaryCategory": "appCategories", "secondaryCategory": "appCategories", "primarySubcategoryOne": "appCategories",
@@ -135,8 +135,9 @@ func (s *appStore) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	path := strings.Split(strings.Trim(r.URL.Path, "/"), "/")
 	if r.Method == http.MethodGet {
 		if s.isAway(path[len(path)-1]) {
+			w.Header().Set("Content-Type", "text/html")
 			w.WriteHeader(http.StatusServiceUnavailable)
-			fmt.Fprint(w, "{}")
+			fmt.Fprint(w, "<html><head><title>503 Service Temporarily Unavailable</title></head></html>")
 			return
 		}
 		s.read(w, r, path[1:])

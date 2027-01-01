@@ -9,7 +9,7 @@ on:
         type: string
         default: ""
       commit:
-        description: The commit to ship. Empty means the one that last changed the release file.
+        description: The commit to ship. Empty means the last one that changed the release, its words or its pictures.
         type: string
         default: ""
       dry-run:

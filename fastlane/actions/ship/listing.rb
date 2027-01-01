@@ -3,7 +3,7 @@ require "digest"
 module Ship
   # Sends the words and pictures of a release, and knows when a version already holds them.
   class Listing
-    # words is a folder as fastlane keeps the listing's text. pictures are its files, by platform and size.
+    # words is a folder as fastlane keeps the listing's text. pictures are its files, by platform and set.
     def initialize(connect, steps, key:, words:, pictures:)
       @connect = connect
       @steps = steps
@@ -23,16 +23,16 @@ module Ship
     end
 
     def send_pictures(version)
-      by_size = @pictures[version.platform]
-      return Store::UI.message("#{version.label} pictures: the release shows none, so the last ones stay") unless by_size
+      by_set = @pictures[version.platform]
+      return Store::UI.message("#{version.label} pictures: the release shows none, so the last ones stay") unless by_set
 
-      done = !version.open? || (version.record && pictures_held(version) == by_size.values.map { |files| sums(files) }.sort)
-      @steps.take("#{version.label} pictures", done: done) { @upload.pictures(version.platform, by_size) }
+      done = !version.open? || (version.record && pictures_held(version) == by_set.values.map { |files| sums(files) }.sort)
+      @steps.take("#{version.label} pictures", done: done) { @upload.pictures(version.platform, by_set) }
     end
 
     private
 
-    # The checksums of the English pictures that a version holds, a list for each size.
+    # The checksums of the English pictures that a version holds, a list for each set.
     def pictures_held(version)
       path = "v1/appStoreVersions/#{version.record['id']}/appStoreVersionLocalizations"
       local = @connect.all("Pictures", path) { |one| one.dig("attributes", "locale") == "en-US" } || (return [])
