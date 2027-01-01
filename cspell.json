@@ -98,6 +98,8 @@
     "precheck",
     "mktmpdir",
     "GRAC",
-    "appstoreconnect"
+    "appstoreconnect",
+    "containermanagerd",
+    "plutil"
   ]
 }

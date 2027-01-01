@@ -77,7 +77,34 @@ func Test0034_1(t *testing.T) {
 	run := plays(t, momentApp(t, map[string]string{"Tests/NotesTests.swift": formTests}), "", nil, "all")
 	is(t, "what ran", run.ran(), onBoth("Forms/test0201_1()", "Forms/test0201_2()", "Forms/test0201_3()",
 		"Forms/test0201_4()", "Forms/test0201_5Dark()", "Forms/`test0201_6 opens, and shuts`()", "Forms/test0201_7()"))
+	t.Run("an app with a moment of its own", func(t *testing.T) {
+		t.Parallel()
+		run := plays(t, momentApp(t, map[string]string{"src/Words.swift": ownMoment, "Shared/Posed.swift": posedMoment,
+			"Tests/NotesTests.swift": testsBeside}), "", nil, "all")
+		is(t, "what ran", run.ran(), onBoth("Own/test0203_2()"))
+	})
 }
+
+// ownMoment is an app's own code, where a moment is a time in words.
+const ownMoment = `struct Words {
+  func moment(_ hour: Int) -> String { "at \(hour)" }
+  var line: String { moment(1) }
+}
+`
+
+// posedMoment is a helper in a folder that has no test.
+const posedMoment = `import UITestingLibraryPictures
+func posed(_ test: String) async throws { try await shutter.moment("posed", test: test) }
+`
+
+// testsBeside has a test of the app's own moment, and one that takes a picture.
+const testsBeside = `import Testing
+
+@Suite struct Own {
+  @Test func test0203_1() { #expect(Words().line == "at 1") }
+  @Test func test0203_2() async throws { try await posed(#function) }
+}
+`
 
 func Test0034_2(t *testing.T) {
 	t.Parallel()

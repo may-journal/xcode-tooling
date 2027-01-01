@@ -21,6 +21,7 @@ tests that name a moment
       1. WHEN Owner runs `capture all`
          1. THEN each of them runs
          2. THEN a test whose own function has the name of a helper does not
+         3. THEN a test that only reaches the app's own function called moment does not
 2. Runs a target with a space in its name
    1. GIVEN Owner has tests in such a target
       1. WHEN Owner runs `capture all`

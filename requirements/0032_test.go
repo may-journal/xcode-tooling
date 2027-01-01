@@ -1,6 +1,9 @@
 package requirements
 
 import (
+	"os"
+	"os/exec"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -130,5 +133,27 @@ func Test0032_4(t *testing.T) {
 				t.Errorf("the second run changed what the first one runs:\n%s", run.ran())
 			}
 		})
+	}
+}
+
+// sandboxNote is the file in which macOS notes whose sandbox a folder is.
+const sandboxNote = `<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict><key>MCMMetadataIdentifier</key><string>BUNDLE</string></dict></plist>
+`
+
+func Test0032_6(t *testing.T) {
+	t.Parallel()
+	if _, err := exec.LookPath("plutil"); err != nil {
+		t.Skip("the note in a sandbox is read with plutil, which only a Mac has")
+	}
+	home := t.TempDir()
+	for folder, bundle := range map[string]string{"1": "org.example.Other", "2": "org.example.App"} {
+		writesText(t, home, "Library/Containers/00000000-0000-4000-8000-00000000000"+folder+"/.com.apple.containermanagerd.metadata.plist",
+			strings.Replace(sandboxNote, "BUNDLE", bundle, 1))
+	}
+	run := plays(t, momentApp(t, nil), momentTable, []string{"HOME=" + home}, "all")
+	sees(t, run.out, run.code, 0, "wrote 6 pictures")
+	if _, err := os.Stat(filepath.Join(home, "Library/Containers/org.example.App")); err == nil {
+		t.Error("the run made a folder in the app's name, where no app on this Mac can write")
 	}
 }

@@ -336,10 +336,23 @@ watches_windows() {
 	done
 }
 
+# sandbox_of <bundle>: the folder of a Mac app's sandbox. macOS can name it by a UUID, and notes the bundle in it.
+sandbox_of() {
+	sandboxes=$HOME/Library/Containers
+	if [ ! -d "$sandboxes/$1" ]; then
+		for sandbox in "$sandboxes"/*-*-*-*-*; do
+			[ "$(plutil -extract MCMMetadataIdentifier raw "$sandbox/.com.apple.containermanagerd.metadata.plist" 2>/dev/null)" = "$1" ] || continue
+			echo "$sandbox"
+			return
+		done
+	fi
+	echo "$sandboxes/$1"
+}
+
 # shoots_mac_once <folder> <window size or nothing> <scheme> <test> <bundle> <look or nothing>, which runs the Mac app's test.
 shoots_mac_once() {
 	# A sandboxed app writes only inside its own container.
-	shutter=$HOME/Library/Containers/$5/Data/tmp/screenshots
+	shutter=$(sandbox_of "$5")/Data/tmp/screenshots
 	rm -rf "$raw/$1.xcresult" "$raw/$1.moving" "${raw:?}/$1" "$shutter"
 	mkdir -p "$raw/$1"
 	watches_windows "$shutter" "$raw/$1" &
