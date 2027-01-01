@@ -1,0 +1,159 @@
+require "tmpdir"
+require_relative "store"
+require_relative "ship/cloud"
+require_relative "ship/listing"
+require_relative "ship/release"
+require_relative "ship/repo"
+require_relative "ship/version"
+
+module Fastlane
+  module Actions
+    # Takes a release from its file on main to the App Store. App Review takes days, so the first run ends at the
+    # submission, and a later one tags the commit. Every run goes through every step, and skips what is done.
+    class ShipReleaseAction < Action
+      NEXT = "Once Apple releases it, the next push to main tags it, or a new run of this lane".freeze
+
+      def self.run(params)
+        # The upload in store/ calls fastlane through the store action, which no lane started here.
+        StoreAction.runner = runner
+        new(params).run
+      end
+
+      def initialize(params)
+        super()
+        @params = params
+        @steps = Store::Steps.new(dry_run: params[:dry_run])
+        @connect = Store::Connect.new(params[:app])
+        @repo = Ship::Repo.new(File.dirname(FastlaneCore::FastlaneFolder.path))
+        @cloud = Ship::Cloud.new(@connect, params[:workflow])
+      end
+
+      def run
+        return follow_all if @params[:only_tag] && !@params[:release]
+
+        take_up(@params[:release] || Ship::Release.files(@repo).last, @params[:commit])
+        send_to_review unless @params[:only_tag]
+        follow unless @params[:only_submit]
+      end
+
+      def self.description
+        "Ships the release that a file on main describes, and skips each step that is done"
+      end
+
+      def self.available_options
+        { app: "The app's record", key: "The API key", workflow: "The Xcode Cloud workflow's ID",
+          release: "The release file; the newest one if not given", commit: "What to ship, if not the file's last commit",
+          dry_run: "Print each step and send nothing", only_tag: "Do only what follows Apple's release",
+          only_submit: "Stop once the release is in review", wait: "Minutes to wait for the build",
+          every: "Seconds between two looks at the build" }.map do |name, says|
+          FastlaneCore::ConfigItem.new(key: name, description: says, optional: true, sensitive: name == :key,
+                                       skip_type_validation: true)
+        end
+      end
+
+      def self.is_supported?(_platform)
+        true
+      end
+
+      private
+
+      def take_up(file, commit = nil)
+        @release = Ship::Release.new(@repo, file: file, commit: commit)
+        Store::UI.header("Release #{@release.version} from #{@release.short}")
+        @versions = Store::PLATFORMS.keys.map { |one| Ship::Version.new(@connect, @steps, one, @release.version) }.select(&:ships?)
+        Store::UI.user_error!("The app has no version in App Store Connect; only the owner can add its first") if @versions.empty?
+      end
+
+      # The next release's file can reach main before the last release has its tag, so this looks at every release since
+      # the newest tag. One from before this lane may have no build that it can find, and must not hold up the newest.
+      def follow_all
+        files = Ship::Release.files(@repo)
+        since = @repo.newest_tag
+        files = files.select { |file| Ship::Release.number(file) >= since } + [files.last] if since
+        files.uniq.each do |file|
+          take_up(file)
+          follow
+        rescue FastlaneCore::Interface::FastlaneError => e
+          raise if file == files.last
+
+          Store::UI.important(e.message)
+        end
+      end
+
+      # What comes after Apple's release: the tag, then the pull request for the next version.
+      def follow
+        waiting = @versions.reject(&:released?)
+        return Store::UI.important("No tag yet: #{waiting.map(&:status).join(', ')}. #{NEXT}") unless waiting.empty?
+
+        tag
+        @steps.take("pull request for version #{Ship::Repo.after(@release.version)}", done: @repo.raised?(@release.version)) do
+          @repo.raise_after(@release.version)
+        end
+      end
+
+      def send_to_review
+        @versions.each(&:check)
+        @versions.each { |version| check_joined(version) }
+        @release.check_project if @versions.any?(&:open?)
+        @versions.each(&:open)
+        Dir.mktmpdir("release") do |folder|
+          @repo.unpack(@release.commit, folder)
+          listing = Ship::Listing.new(@connect, @steps, key: @params[:key], words: @release.in_words(folder),
+                                                       pictures: @release.pictures(folder))
+          @versions.each { |version| listing.send_words(version) }
+          @versions.each { |version| listing.send_pictures(version) }
+        end
+        attach
+        @versions.each(&:submit)
+      end
+
+      # A version in a submission that nobody sent is locked. It may go on only with what this release's commit built.
+      def check_joined(version)
+        return unless version.joined?
+
+        built = @cloud.source(version.record).last
+        return if built == @release.commit
+
+        Store::UI.user_error!("#{version.label} waits in a submission with the build of #{built[0, 7]}, and the release is now " \
+                              "#{@release.short}. Remove it from the submission in App Store Connect, then run ship again")
+      end
+
+      def attach
+        open, sent = @versions.partition(&:open?)
+        sent.each { |version| @steps.take("#{version.label} build", done: true) }
+        return if open.empty?
+
+        builds = wait_for_builds(open.map(&:platform))
+        listing = Store::Listing.new(@connect, steps: @steps)
+        open.each do |version|
+          next @steps.take("#{version.label} build of #{@release.short}") if builds.is_a?(String) || version.record.nil?
+
+          listing.attach(version.record, builds[version.platform])
+        end
+      end
+
+      # The builds by platform. A dry run looks once, and gives the reason that they are not there.
+      def wait_for_builds(platforms)
+        ends = Time.now + (@params[:wait] || 120).to_f * 60
+        loop do
+          found = @cloud.builds(@release, platforms)
+          return found unless found.is_a?(String)
+
+          Store::UI.message(found)
+          return found if @params[:dry_run]
+
+          Store::UI.user_error!("#{found}, and the wait is over; run ship again") if Time.now > ends
+          sleep((@params[:every] || 60).to_f)
+        end
+      end
+
+      # The tag names the commit that Apple released, whatever the file's last commit is. Two platforms can differ after
+      # a fix for one, and the newer build holds both.
+      def tag
+        held = @repo.tagged(@release.version)
+        commit = held || @versions.map { |version| @cloud.source(version.record) }.max.last
+        @steps.take("tag v#{@release.version} at #{commit[0, 7]}", done: held) { @repo.tag(@release.version, commit) }
+      end
+    end
+  end
+end

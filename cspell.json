@@ -94,6 +94,10 @@
     "deinit",
     "Unretained",
     "SDKROOT",
-    "INFOPLIST"
+    "INFOPLIST",
+    "precheck",
+    "mktmpdir",
+    "GRAC",
+    "appstoreconnect"
   ]
 }

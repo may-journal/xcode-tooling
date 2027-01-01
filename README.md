@@ -39,3 +39,39 @@ journey:
 journey-check:
 	$(JOURNEY) check
 ```
+
+```sh
+# Prints each step that takes the newest marketing/releases/<version>.json on main to the App Store, and sends nothing.
+# Without dry_run it submits the release for review. Run it again at any time: it skips what is done.
+fastlane ship dry_run:true
+```
+
+```yaml
+# An app's .github/workflows/ship.yml ships a release file once it reaches main. A hand start is a dry run.
+on:
+  push:
+    branches: [main]
+    paths: [marketing/releases/*.json]
+  workflow_dispatch:
+jobs:
+  ship:
+    uses: may-journal/xcode-tooling/.github/workflows/ship.yml@v1
+    with:
+      dry-run: ${{ github.event_name == 'workflow_dispatch' }}
+    secrets: inherit
+```
+
+```yaml
+# An app's .github/workflows/release-tag.yml tags each release once Apple has released it. Apple's mail is the cue to
+# start it by hand; otherwise the next push to main does.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  tag:
+    uses: may-journal/xcode-tooling/.github/workflows/ship.yml@v1
+    with:
+      only-tag: true
+    secrets: inherit
+```

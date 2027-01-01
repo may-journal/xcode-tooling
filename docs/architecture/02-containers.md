@@ -62,7 +62,7 @@ Numbers on nodes and letters on arrows match the callout table. The scripts and 
 | 7   | `cmd/journey`, which writes a map of an app's screens. | `go run` compiles and keeps the release an app names, so no release holds a binary. |
 | 8   | `cmd/capture`, which takes a picture of each moment that the app's tests name. | It embeds the capture scripts, so an app needs no clone of them. |
 | A   | Runs `fastlane archive` or a status lane. | A Mac proves a build without uploading it. |
-| B   | The shared lanes read builds and groups, and start a run on main. | Nothing here uploads a build. |
+| B   | The shared lanes read builds and groups, start a run on main, send the App Store listing and submit a release. | Nothing here uploads a build. |
 | C   | `archive` runs the post-clone script, which fetches XcodeGen. | Local and cloud projects match. |
 | D   | The post-clone script fetches XcodeGen unless that version is installed. | A fresh cloud machine has none. |
 | E   | A commit runs every check. | The web pages here meet one standard. |
