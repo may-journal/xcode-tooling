@@ -21,7 +21,9 @@ module Store
 
     # Apple holds ten in a set, so more stop the lane before any set is replaced.
     def self.in_folder(folder, size)
-      files = Dir.glob("*.{png,jpg}", base: File.join(folder, size)).sort.map { |name| File.join(folder, size, name) }
+      names = Dir.glob("*.{png,jpg}", base: File.join(folder, size))
+      # By number, so 2-map.png comes before 10-list.png.
+      files = names.sort_by { |name| name.gsub(/\d+/) { |digits| format("%09d", digits.to_i) } }.map { |name| File.join(folder, size, name) }
       UI.user_error!("No #{size} pictures in #{folder}") if files.empty?
       UI.user_error!("#{size} has #{files.length} pictures; the App Store shows 10") if files.length > 10
       files
@@ -31,13 +33,13 @@ module Store
       @key = key
     end
 
-    # Replaces the English pictures of a platform. fastlane sorts a set by file name, so each is named for its size.
+    # Replaces the English pictures of a platform. fastlane sorts a set by file name, so each is named for its place.
     def pictures(platform, by_size)
       Dir.mktmpdir("listing") do |folder|
         locale = File.join(folder, "en-US")
         FileUtils.mkdir_p(locale)
         by_size.each do |size, files|
-          files.each { |file| FileUtils.cp(file, File.join(locale, "#{size}-#{File.basename(file)}")) }
+          files.each.with_index(10) { |file, place| FileUtils.cp(file, File.join(locale, "#{size}-#{place}-#{File.basename(file)}")) }
         end
         send_up(platform, screenshots_path: folder, skip_metadata: true, overwrite_screenshots: true)
       end

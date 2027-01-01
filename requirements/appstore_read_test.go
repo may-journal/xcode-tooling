@@ -32,9 +32,9 @@ func (s *appStore) isAway(name string) bool {
 	return s.away[name] >= 0
 }
 
-// lags is the version that this list leaves out. The next one has it.
+// lags is the new record that this list leaves out. The next one has it.
 func (s *appStore) lags(name string) string {
-	if name != "appStoreVersions" {
+	if s.find(name, s.late) == nil {
 		return ""
 	}
 	late := s.late

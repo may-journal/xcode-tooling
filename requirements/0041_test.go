@@ -4,6 +4,7 @@ import (
 	"image"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -103,12 +104,18 @@ func Test0041_6(t *testing.T) {
 	store.add("appStoreReviewDetails", "IOS-review", map[string]any{}).link("appStoreVersion", "appStoreVersions", "IOS-1.3")
 	store.add("appStoreReviewAttachments", "VIDEO", map[string]any{"fileName": "demo.mov"}).
 		link("appStoreReviewDetail", "appStoreReviewDetails", "IOS-review")
-	app := laneApp(t, map[string]string{"fastlane/metadata/fr-FR/name.txt": "Example FR\n", "fastlane/metadata/fr-FR/subtitle.txt": "More\n"})
+	app := laneApp(t, map[string]string{"fastlane/metadata/default/name.txt": "Example FR\n", "fastlane/metadata/fr-FR/subtitle.txt": "More\n"})
 	// The English words are there, so only French is new.
 	store.find("appInfoLocalizations", "INFO-EN").Attributes["subtitle"] = "Shows things"
+	// The App Info of the open versions comes a moment after them.
+	store.add("appInfos", "LIVE", map[string]any{"state": released}).link("app", "apps", "APP")
+	store.late = "INFO"
 	t.Run("0041.6.1 a new language", func(t *testing.T) {
 		out, code := runLane(t, app, store, "upload_metadata")
 		sees(t, out, code, 0, "Done: iOS 1.3 words", "Done: macOS 1.3 words")
+		if strings.Contains(out, "the categories stay") {
+			t.Error("the lane took a late App Info for a locked one")
+		}
 		made := store.kept(func(one *record) bool { return one.Type == "appInfoLocalizations" && one.says("locale") == "fr-FR" })
 		if len(made) != 1 {
 			t.Fatalf("the App Info has %d French listings, want 1", len(made))
@@ -116,6 +123,9 @@ func Test0041_6(t *testing.T) {
 		store.holds(t, "appInfoLocalizations", made[0].ID, "name", "Example FR")
 		store.holds(t, "appInfoLocalizations", made[0].ID, "subtitle", "More")
 		hasCount(t, store.sent(), map[string]int{"DELETE": 0})
+		out, code = runLane(t, app, store, "store_name")
+		sees(t, out, code, 0, "Done: name Example (en-US)", "Already done: name Example FR (fr-FR)")
+		store.sent()
 	})
 	t.Run("0041.6.2 locked shared words", func(t *testing.T) {
 		store.find("appInfos", "INFO").Attributes["state"] = inReview
@@ -125,6 +135,11 @@ func Test0041_6(t *testing.T) {
 		out, code := runLane(t, app, store, "upload_metadata")
 		sees(t, out, code, 0, "the categories stay")
 		hasOnly(t, store.sent(), "PATCH /v1/appStoreVersionLocalizations/IOS-1.3-EN")
+	})
+	t.Run("0041.6.3 no words", func(t *testing.T) {
+		mustDo(t, os.RemoveAll(filepath.Join(app, "fastlane", "metadata")))
+		out, code := runLane(t, app, store, "upload_metadata")
+		sees(t, out, code, 1, "[!] No fastlane/metadata folder")
 	})
 }
 

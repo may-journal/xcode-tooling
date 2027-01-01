@@ -38,6 +38,18 @@ module Store
     read(file(name))
   end
 
+  # The languages that a folder of listing texts has a folder for, which leaves out default and review_information.
+  def self.languages(folder)
+    UI.user_error!("No fastlane/metadata folder with the listing's words") unless Dir.exist?(folder)
+    Dir.children(folder).grep(/\A[a-z]{2,3}(-[A-Za-z]+)?\z/).sort
+  end
+
+  # A text of a language, or nil. As in fastlane, the default folder fills in for every language.
+  def self.local(folder, language, name)
+    texts = [language, "default"].map { |one| File.join(folder, one, "#{name}.txt") }.select { |path| File.exist?(path) }
+    texts.map { |path| read(path) }.find { |text| !text.empty? }
+  end
+
   # Every item of a list. With a block, it is the first item that fits, or nil.
   def self.pages(client, path, params, &fits)
     items = []
@@ -89,6 +101,10 @@ module Store
 
   # Reads and writes one app's record.
   class Connect
+    # The states of an App Info that a person can edit, and of one that is or was in the store.
+    EDITED = %w[PREPARE_FOR_SUBMISSION DEVELOPER_REJECTED REJECTED].freeze
+    OUT = %w[READY_FOR_DISTRIBUTION REPLACED_WITH_NEW_INFO].freeze
+
     attr_reader :app
 
     def initialize(app)
@@ -149,12 +165,27 @@ module Store
 
     # The same, or nil while App Review holds it.
     def edited_info
-      all("App Info", "v1/apps/#{app.id}/appInfos") do |info|
-        %w[PREPARE_FOR_SUBMISSION DEVELOPER_REJECTED REJECTED].include?(info.dig("attributes", "state"))
+      infos.find { |state, _| EDITED.include?(state) }&.last
+    end
+
+    # The same for a version that is open. Its App Info can come a moment later, and only one in review is a reason to
+    # go on without it.
+    def info_of_open_version
+      10.times do
+        state, info = infos.reject { |one, _| OUT.include?(one) }.min_by { |one, _| EDITED.include?(one) ? 0 : 1 }
+        return EDITED.include?(state) ? info : nil if state
+
+        sleep(6)
       end
+      UI.user_error!("App Store Connect opened a version and no App Info with it; run the lane again")
     end
 
     private
+
+    # Each App Info after its state.
+    def infos
+      all("App Info", "v1/apps/#{app.id}/appInfos").map { |info| [info.dig("attributes", "state"), info] }
+    end
 
     def with_trains(body)
       trains = (body["included"] || []).to_h { |train| [train["id"], train["attributes"]] }

@@ -1,6 +1,7 @@
 package requirements
 
 import (
+	"image"
 	"os"
 	"path/filepath"
 	"strings"
@@ -52,12 +53,19 @@ func Test0042_2(t *testing.T) {
 func Test0042_3(t *testing.T) {
 	t.Parallel()
 	s := newShipping(t)
+	for shade, name := range []string{"2-map.png", "10-list.png"} {
+		picture := image.NewGray(image.Rect(0, 0, 1320, 2868))
+		picture.Pix[0] = uint8(shade + 1)
+		writesPNG(t, filepath.Join(s.app, "marketing/releases/1.3/iphone", name), picture)
+	}
+	s.changes(t)
 	run := s.store.find("ciBuildRuns", "RUN").Attributes
+	run["sourceCommit"] = map[string]any{"commitSha": s.head(t)}
 	t.Run("0042.3.1 a build that is not there yet", func(t *testing.T) {
 		run["executionProgress"] = "RUNNING"
 		out, code := s.runs(t)
 		sees(t, out, code, 1, "Xcode Cloud run 7 of "+s.head(t)[:7]+" is RUNNING", "run ship again")
-		hasCount(t, s.store.sent(), map[string]int{"POST /v1/appScreenshots$": 2, "reviewSubmission": 0})
+		hasCount(t, s.store.sent(), map[string]int{"POST /v1/appScreenshots$": 4, "reviewSubmission": 0})
 	})
 	t.Run("0042.3.2 a build that failed", func(t *testing.T) {
 		run["executionProgress"], run["completionStatus"] = "COMPLETE", "FAILED"

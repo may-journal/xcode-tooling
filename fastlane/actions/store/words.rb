@@ -23,7 +23,7 @@ module Store
 
     # An app's first version has nothing new to tell, so Apple takes no release notes on it.
     def send_to(version, first:)
-      info = @connect.edited_info
+      info = @connect.info_of_open_version
       UI.important("The subtitle, the privacy URL and the categories stay, since another platform is in review with them") unless info
       changes = copyright(version) + languages(version, "appStoreVersion", first ? VERSION.except("release_notes") : VERSION)
       changes += languages(info, "appInfo", INFO) + categories(info) if info
@@ -49,8 +49,7 @@ module Store
 
     def languages(owner, relation, words)
       held = held_by(owner, relation)
-      folders = Dir.children(@folder).grep(/\A[a-z]{2,3}(-[A-Za-z]+)?\z/).sort
-      folders.filter_map do |language|
+      Store.languages(@folder).filter_map do |language|
         texts = texts(language, words)
         next -> { add(owner, relation, language, texts) } unless held[language]
 
@@ -64,9 +63,9 @@ module Store
       all.to_h { |local| [local.dig("attributes", "locale"), local] }
     end
 
-    # What the files say in a language, by Apple's names. As in fastlane, the default folder fills in for every language.
+    # What the files say in a language, by Apple's names.
     def texts(language, words)
-      words.to_h { |name, attribute| [attribute, file("#{language}/#{name}.txt") || file("default/#{name}.txt")] }.compact
+      words.to_h { |name, attribute| [attribute, Store.local(@folder, language, name)] }.compact
     end
 
     # Apple takes a new language of the App Info only with a name. It may add a language to both places at once, so this

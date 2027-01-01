@@ -48,5 +48,7 @@ parts of a listing the repo states
       1. WHEN Owner uploads the text in a new language
          1. THEN the shared words have that language
          2. THEN the attached file stays
-      2. WHEN Owner uploads text while another platform is in review
-         1. THEN the version's own words change alone
+      2. WHEN another platform is in review
+         1. THEN an upload changes the version's own words alone
+      3. WHEN the app has no words folder
+         1. THEN an upload fails with the name of that folder

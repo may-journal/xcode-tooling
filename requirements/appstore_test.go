@@ -50,7 +50,7 @@ type appStore struct {
 	refuses map[string]string
 	// away is how many reads of a list fail as in an outage, by the list's name.
 	away map[string]int
-	// late is the ID of a new version that the next list of versions leaves out.
+	// late is the ID of a new record that the next list of its type leaves out.
 	late string
 	// after runs once a write is kept, as Apple changes other records by itself.
 	after  func(write string, kept *record)
@@ -190,11 +190,17 @@ func (s *appStore) change(one *record, data json.RawMessage) *record {
 	return one
 }
 
-// relink sets a relationship to one record, and leaves a list as it is.
+// relink sets a relationship to one record, or puts a list in a new order.
 func (s *appStore) relink(path []string, data json.RawMessage) *record {
-	to := &record{}
+	to, list := &record{}, []*record{}
 	if json.Unmarshal(data, to) == nil {
 		s.find(path[0], path[1]).link(path[3], to.Type, to.ID)
+	}
+	json.Unmarshal(data, &list)
+	// A read gives the newest first.
+	for _, one := range slices.Backward(list) {
+		moved := s.find(one.Type, one.ID)
+		s.records = append(slices.DeleteFunc(s.records, func(other *record) bool { return other == moved }), moved)
 	}
 	return nil
 }

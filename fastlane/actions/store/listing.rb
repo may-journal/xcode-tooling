@@ -23,11 +23,10 @@ module Store
 
     # The name in each language that has one.
     def name
-      files = Dir.glob("*/name.txt", base: @metadata).sort
-      UI.user_error!("Missing metadata/en-US/name.txt") if files.empty?
+      names = Store.languages(@metadata).to_h { |language| [language, Store.local(@metadata, language, "name")] }.compact
+      UI.user_error!("Missing metadata/en-US/name.txt") if names.empty?
       held = @connect.all("Name", "v1/appInfos/#{@connect.open_info['id']}/appInfoLocalizations")
-      files.each do |file|
-        language, wanted = File.dirname(file), text(file)
+      names.each do |language, wanted|
         local = held.find { |one| one.dig("attributes", "locale") == language }
         @steps.take("name #{wanted} (#{language})", done: local && local.dig("attributes", "name") == wanted) do
           UI.user_error!("App Store Connect has no #{language} listing yet; upload_metadata adds it") unless local
