@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.19.0](https://github.com/may-journal/xcode-tooling/compare/v1.18.1...v1.19.0) (2027-01-01)
+
+
+### Features
+
+* **capture:** take pictures from a second test target ([#154](https://github.com/may-journal/xcode-tooling/issues/154)) ([778496e](https://github.com/may-journal/xcode-tooling/commit/778496edd020359257f5469ba601624c3ce85962))
+
 ## [1.18.1](https://github.com/may-journal/xcode-tooling/compare/v1.18.0...v1.18.1) (2027-01-01)
 
 
