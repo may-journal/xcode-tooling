@@ -17,16 +17,27 @@ import (
 // real tools it fails a second picture of one name, and passes over a test its target lacks.
 const momentStandIn = `#!/bin/sh
 for last in "$@"; do :; done
+words=$*
+# built is where a build for a Mac or a simulator leaves the app, in the folder that the command names.
+built() {
+	case $words in *platform=macOS*) kind=mac ;; *) kind=simulator ;; esac
+	printf '%s\n' "$words" | sed "s|.* -derivedDataPath \([^ ]*\).*|\1/$kind|"
+}
+scheme() { printf '%s\n' "$*" | sed 's/.* -scheme \(.*\) -project .*/\1/'; }
 case "$(basename "$0") $*" in
 screencapture*|*" screenshot "*) cp "$SHOTS_PLAY/screen.png" "$last"; exit ;;
 *" build-for-testing "*)
 	case "$*" in *"${SHOTS_NO_BUILD:-no build}"*) exit 65 ;; esac
+	# A build puts its tests in the app, and takes out those of the last scheme built in that folder.
+	mkdir -p "$(built)"
+	scheme "$@" >"$(built)/scheme"
 	;;
 *" bootstatus "*)
 	grep -q -- "-template-Broken" "$SHOTS_SIM/$3" && exit 1
 	;;
 *" xcresulttool "*) cat "$last/tests.json"; exit ;;
 *" test-without-building "*)
+	[ "$(cat "$(built)/scheme")" = "$(scheme "$@")" ] || exit 65
 	bundle=$(printf '%s\n' "$*" | sed 's/.* -resultBundlePath \([^ ]*\).*/\1/')
 	mkdir -p "$bundle"
 	: >"$bundle/nodes"

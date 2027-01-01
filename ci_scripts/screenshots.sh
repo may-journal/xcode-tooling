@@ -12,6 +12,9 @@
 # Config keys label, project, scheme, bundle and test name the launchd label, which also names the lock and logs.
 # They also name what to build and which test suite to run.
 
+# Key secondTarget is another target for the simulator sizes, with its own scheme.
+# The capture command adds its tests, and a run with none leaves it out.
+
 # Config key grant lists privacy services to allow, so no system prompt covers a frame.
 # Keys frames, output and background hold the scenes, the image folder and the color behind each headline.
 
@@ -71,6 +74,8 @@ tools=$(cd "$(dirname "$0")" && pwd)
 root=$(pwd)
 prefix=screenshots-$$
 data=.derivedData-screenshots
+# A build takes the tests of any other scheme out of the app, so the second target has a folder of its own.
+second_data=$data/second
 raw=$root/.build/screenshots
 value() { jq -r "$1" "$config"; }
 
@@ -82,7 +87,12 @@ stops() {
 command -v jq >/dev/null 2>&1 || stops 69 "jq is not installed"
 [ -f "$config" ] || stops 66 "no config at $config"
 jq -e . "$config" >/dev/null 2>&1 || stops 78 "$config is not valid JSON"
-for key in project scheme test output; do
+# A run can ask for tests of the second target alone.
+second_tests=$(value ".secondTarget.test // empty" 2>/dev/null)
+second_scheme=$(value ".secondTarget.scheme // empty" 2>/dev/null)
+needs="test"
+[ -z "$second_tests" ] || needs=
+for key in project scheme $needs output; do
 	[ -n "$(value ".$key // empty" 2>/dev/null)" ] || stops 78 "$config sets no .$key"
 done
 [ "$(value '.sizes | length' 2>/dev/null)" -gt 0 ] 2>/dev/null || stops 78 "$config sets no .sizes"
@@ -241,11 +251,26 @@ goes_on() {
 	[ "$bare" = true ]
 }
 
+# tests_simulator <scheme> <tests, one to a line> <result bundle> <build folder>: runs one target's tests, if it has any.
+# It reads what shoots_once set for the size.
+tests_simulator() {
+	[ -n "$2" ] || return 0
+	# SwiftUI's render thread can run a test library's main-actor closure.
+	# These two settings stop Swift trapping on that during a capture.
+	runs_tests "$2" env TEST_RUNNER_SWIFT_IS_CURRENT_EXECUTOR_LEGACY_MODE_OVERRIDE=legacy \
+		TEST_RUNNER_SWIFT_UNEXPECTED_EXECUTOR_LOG_LEVEL=0 \
+		TEST_RUNNER_SCREENSHOT_SHUTTER="$folder" TEST_RUNNER_SCREENSHOT_WINDOW="$window" \
+		TEST_RUNNER_SCREENSHOT_LOOK="${look:-${TEST_RUNNER_SCREENSHOT_LOOK:-light}}" xcodebuild \
+		test-without-building -scheme "$1" -project "$(value .project)" \
+		-destination "id=$udid" -derivedDataPath "$4" -collect-test-diagnostics never \
+		-resultBundlePath "$raw/$3.xcresult" >>"$log" 2>&1
+}
+
 # shoots_once <folder> <device type> <window size or nothing> <look or nothing>, in the size's own child.
 # It starts with an empty folder, so a failed last try leaves the pictures it took.
 shoots_once() {
 	folder=$raw/$1
-	rm -rf "$raw/$1.xcresult" "${raw:?}/$1"
+	rm -rf "$raw/$1.xcresult" "$raw/$1.second.xcresult" "${raw:?}/$1"
 	mkdir -p "$folder"
 	udid=$(clones_for "$2" "$prefix-$1" "$raw/$1.log") || return 1
 	within 180 xcrun simctl bootstatus "$udid" -b >/dev/null
@@ -257,16 +282,10 @@ shoots_once() {
 	done
 	watches_shutter "$udid" "$folder" &
 	watcher=$!
-	# SwiftUI's render thread can run a test library's main-actor closure.
-	# These two settings stop Swift trapping on that during a capture.
-	runs_tests "$(value .test)" env TEST_RUNNER_SWIFT_IS_CURRENT_EXECUTOR_LEGACY_MODE_OVERRIDE=legacy \
-		TEST_RUNNER_SWIFT_UNEXPECTED_EXECUTOR_LOG_LEVEL=0 \
-		TEST_RUNNER_SCREENSHOT_SHUTTER="$folder" TEST_RUNNER_SCREENSHOT_WINDOW="$3" \
-		TEST_RUNNER_SCREENSHOT_LOOK="${4:-${TEST_RUNNER_SCREENSHOT_LOOK:-light}}" xcodebuild \
-		test-without-building -scheme "$(value .scheme)" -project "$(value .project)" \
-		-destination "id=$udid" -derivedDataPath $data -collect-test-diagnostics never \
-		-resultBundlePath "$raw/$1.xcresult" >>"$raw/$1.log" 2>&1
-	result=$?
+	window=$3 look=$4 log=$raw/$1.log
+	result=0
+	tests_simulator "$(value .scheme)" "$(value .test)" "$1" "$data" || result=$?
+	tests_simulator "$second_scheme" "$second_tests" "$1.second" "$second_data" || result=$?
 	kill "$watcher" 2>/dev/null
 	xcrun simctl shutdown "$udid" 2>/dev/null
 	xcrun simctl delete "$udid"
@@ -425,16 +444,30 @@ shoot_sizes() {
 	return $failed
 }
 
+# builds_simulators <scheme> <tests> <build folder>: builds one target's tests for simulators, if it has any to run.
+builds_simulators() {
+	[ -n "$2" ] || return 0
+	xcodebuild build-for-testing -scheme "$1" -project "$(value .project)" \
+		-destination 'generic/platform=iOS Simulator' -derivedDataPath "$3" -quiet \
+		ARCHS="$(uname -m)"
+}
+
 # Builds the app for simulators beside the first boots, then shoots every simulator size.
 shoot_simulators() {
 	# The first boots run beside the build, so a fresh build pays for them.
 	makes_templates &
 	templates=$!
-	xcodebuild build-for-testing -scheme "$(value .scheme)" -project "$(value .project)" \
-		-destination 'generic/platform=iOS Simulator' -derivedDataPath $data -quiet \
-		ARCHS="$(uname -m)" || {
+	builds_simulators "$(value .scheme)" "$(value .test)" "$data" || {
 		stop_tree "$templates"
 		return 1
+	}
+	# A second target that does not build costs the first one no picture.
+	builds_simulators "$second_scheme" "$second_tests" "$second_data" || {
+		goes_on || {
+			stop_tree "$templates"
+			return 1
+		}
+		second_tests=
 	}
 	wait "$templates" || return 1
 	shoot_sizes

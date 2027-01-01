@@ -128,7 +128,7 @@ func (f Feature) tests(all []capture.Test) []capture.Test {
 }
 
 func holds(tests []capture.Test, test capture.Test) bool {
-	return slices.ContainsFunc(tests, func(one capture.Test) bool { return one.Path == test.Path })
+	return slices.ContainsFunc(tests, func(one capture.Test) bool { return one.Path == test.Path && one.Second == test.Second })
 }
 
 // Wanted is every feature on each device in each look.

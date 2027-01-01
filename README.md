@@ -40,6 +40,16 @@ journey-check:
 	$(JOURNEY) check
 ```
 
+```jsonc
+// An app whose pictures come from two test targets names the second in fastlane/screenshots.json. Each simulator size
+// runs both, and every test runs only in the target whose folder holds it.
+{
+  "scheme": "Notes",
+  "test": "NotesTests",
+  "secondTarget": { "target": "NotesUITests", "scheme": "NotesUITests" }
+}
+```
+
 ```sh
 # Prints each step that takes the newest marketing/releases/<version>.json on main to the App Store, and sends nothing.
 # Without dry_run it submits the release for review. Run it again at any time: it skips what is done.

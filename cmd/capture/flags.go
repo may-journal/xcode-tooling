@@ -15,7 +15,11 @@ import (
 )
 
 // asked is what a run's words say. Its release is a file, or the version that a tag names.
-type asked struct{ config, out, release string }
+type asked struct {
+	config, out, release string
+	// past is whether the app is at an old tag, where the config can name what the app did not have yet.
+	past bool
+}
 
 // ones are the commands for one release. A word finds the release, then its name, which is a folder unless a flag says.
 var ones = map[string]struct {
@@ -124,9 +128,13 @@ A list of them all is in captures.json.
 The devices are the sizes in the app's screenshots config. A size with "store": false is a device for capture all
 alone, such as a phone that folds shut, so no store picture is made for it. One with "look": "dark" is always dark.
 
+Each simulator size also runs the tests in the config's secondTarget, such as one that drives an app of Apple's:
+"secondTarget": {"target": "AppUITests", "scheme": "AppUITests"}. Its Swift files are in the folder named for it, or in
+the one its "folder" names, and no test outside that folder is asked for there. No Mac runs it.
+
 A run goes on past a device that fails, then fails naming each picture it lacks. That device keeps its last pictures.
-A moment is absent from a device when its test passed there without it and another device has it. That is no fault, and
-the run ends with a list of them. A device with no picture at all is a fault.
+A moment is absent from a device when another one has it, and its test passed there without it or is one that no Mac runs.
+That is no fault, and the run ends with a list of them. A device that ran a test and has no picture at all is a fault.
 A test that no device ran never matched, and fails the run. One that only some targets have is no fault.
 The folder for the pictures is one that a run made, or a new one, since git ignores all that is in it.
 

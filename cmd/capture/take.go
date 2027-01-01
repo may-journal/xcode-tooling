@@ -32,7 +32,7 @@ func takeEach(ctx context.Context, run *capture.Run) error {
 		return failed
 	}
 	defer tells(list.Absent, run.Config)
-	return errors.Join(saves(run, list), failed, never(list, run.Config))
+	return errors.Join(saves(run, list), failed, never(list, run))
 }
 
 // saves keeps what arrived. When nothing did, as after a failed build, the last run's folder stays as it is.
@@ -50,12 +50,15 @@ func readApp(ask asked) (*capture.Config, []capture.Test, error) {
 	if err != nil {
 		return nil, nil, err
 	}
-	tests, err := capture.Tests(".")
+	if ask.past && !config.Second.IsIn(".") {
+		config.Second = nil
+	}
+	tests, err := capture.Tests(".", config.Second)
 	return config, tests, err
 }
 
 // never says what each device lacks, and fails with each moment that no device has and each device with no picture.
-func never(list *capture.List, config *capture.Config) error {
+func never(list *capture.List, run *capture.Run) error {
 	var lost []string
 	for _, shot := range list.Missing {
 		fmt.Fprintln(os.Stderr, "capture:", shot)
@@ -63,13 +66,13 @@ func never(list *capture.List, config *capture.Config) error {
 			lost = append(lost, shot.Name())
 		}
 	}
-	return failsWith(slices.Compact(lost), list, config)
+	return failsWith(slices.Compact(lost), list, run)
 }
 
-// failsWith adds each device with no picture to the moments that never arrived, and fails when there are any.
-func failsWith(lost []string, list *capture.List, config *capture.Config) error {
-	for _, size := range config.Sizes {
-		if !has(list, func(one capture.Shot) bool { return one.Device == size.Folder }) {
+// failsWith adds each device that ran a test and has no picture, and fails when anything is lost.
+func failsWith(lost []string, list *capture.List, run *capture.Run) error {
+	for _, size := range run.Config.Sizes {
+		if !run.IsIdle(size) && !has(list, func(one capture.Shot) bool { return one.Device == size.Folder }) {
 			lost = append(lost, "any on "+size.Folder)
 		}
 	}
@@ -86,7 +89,7 @@ func has(list *capture.List, wanted func(capture.Shot) bool) bool {
 // tells ends a run with what is absent from each device, so somebody sees when a test no longer reaches a screen.
 func tells(absent []capture.Shot, config *capture.Config) {
 	if len(absent) > 0 {
-		fmt.Println("capture: absent, where a test passed without a moment that another device has:")
+		fmt.Println("capture: absent, where a moment that another device has is no fault:")
 	}
 	for _, size := range config.Sizes {
 		if names := absentOn(size.Folder, absent); names != nil {

@@ -16,7 +16,7 @@ func takeTag(ctx context.Context, ask asked) error {
 	if err != nil {
 		return err
 	}
-	ask.out = out
+	ask.out, ask.past = out, true
 	folder, err := capture.CheckOut(ctx, ask.release)
 	if err != nil {
 		return err

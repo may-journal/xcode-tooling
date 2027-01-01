@@ -49,10 +49,15 @@ func (s Size) looks(asked []string) []string {
 	return slices.Compact(all)
 }
 
+// mac is the platform of a size with no simulator.
+const mac = "mac"
+
 // Config is the app's screenshots config, which sets the devices and the brand.
 type Config struct {
 	Test  string
 	Sizes []Size
+	// Second is nothing for an app whose tests are all in one target.
+	Second *Second `json:"secondTarget"`
 	// held is the whole file, so a run passes on every key.
 	held map[string]any
 }
@@ -98,7 +103,7 @@ func (c *Config) fault() string {
 			return fault
 		}
 	}
-	return ""
+	return c.Second.fault()
 }
 
 func (c *Config) faultOf(size Size, number int) string {
@@ -120,7 +125,7 @@ func isPlain(name string) bool {
 
 // ForStore is the config without the devices that the App Store has no pictures of.
 func (c *Config) ForStore() *Config {
-	store := &Config{Test: c.Test, held: maps.Clone(c.held)}
+	store := &Config{Test: c.Test, Second: c.Second, held: maps.Clone(c.held)}
 	var held []any
 	for at, size := range c.Sizes {
 		if size.Store == nil || *size.Store {
@@ -135,7 +140,7 @@ func (c *Config) ForStore() *Config {
 // target is the one whose tests a device runs. Only a Mac has its own.
 func (c *Config) target(size Size) string {
 	test := c.Test
-	if size.Platform == "mac" && size.Test != "" {
+	if size.Platform == mac && size.Test != "" {
 		test = size.Test
 	}
 	target, _, _ := strings.Cut(test, "/")
@@ -171,12 +176,7 @@ func (c *Config) forRun(tests []Test, looks []string) map[string]any {
 		run["sizes"] = c.sized(looks, func(Size, map[string]any) {})
 		return run
 	}
-	run["test"] = asked(c.target(Size{}), tests)
-	run["sizes"] = c.sized(looks, func(size Size, one map[string]any) {
-		if size.Platform == "mac" {
-			one["test"] = asked(c.target(size), tests)
-		}
-	})
+	c.asks(run, looks, tests)
 	return run
 }
 
