@@ -14,7 +14,9 @@ type Func struct {
 	Labels string
 	// Testing is whether Swift Testing runs it, as @Test says.
 	Testing bool
-	body    []token
+	// File is where it is, which the caller that read the file knows.
+	File string
+	body []token
 }
 
 // Alias is another name for a type, such as one that two targets each give their own suite.

@@ -24,6 +24,8 @@ type Test struct {
 	Path string
 	// Paths are that one and the function's others, where an alias gives its suite more names.
 	Paths []string
+	// Second is whether it is in the second target of the config.
+	Second bool
 	// Moments are the ones it names in plain text.
 	Moments []string
 	// Open is whether it can name others, such as from a function that it calls.
@@ -46,15 +48,20 @@ func requirementOf(name string) string {
 }
 
 // Tests finds every requirement test in the app's Swift files that names a moment, in the order of the requirements.
-func Tests(root string) ([]Test, error) {
+// Those in the second target's folder are its own, and each other one is the first's.
+func Tests(root string, beside *Second) ([]Test, error) {
 	source, err := read(root)
+	if err != nil {
+		return nil, err
+	}
+	second, err := beside.under(root, source.Funcs)
 	if err != nil {
 		return nil, err
 	}
 	helpers := helpersIn(source.Funcs)
 	var tests []Test
 	for _, one := range source.Funcs {
-		tests = append(tests, testsOf(one, helpers, source.Aliases)...)
+		tests = append(tests, markedTests(testsOf(one, helpers, source.Aliases), isUnder(one.File, second))...)
 	}
 	slices.SortStableFunc(tests, func(a, b Test) int {
 		return cmp.Or(cmp.Compare(a.Requirement, b.Requirement), cmp.Compare(a.Path, b.Path))
@@ -192,6 +199,9 @@ func read(root string) (swift.File, error) {
 			return all, err
 		}
 		file := swift.Read(string(body))
+		for at := range file.Funcs {
+			file.Funcs[at].File = path
+		}
 		all.Funcs = append(all.Funcs, file.Funcs...)
 		all.Aliases = append(all.Aliases, file.Aliases...)
 	}

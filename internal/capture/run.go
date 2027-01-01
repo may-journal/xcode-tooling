@@ -58,9 +58,10 @@ type Picture struct {
 type List struct {
 	Captures []Picture `json:"captures"`
 	Missing  []Shot    `json:"missing"`
-	// Absent are the ones that another device took, and that no test here reached though it passed.
+	// Absent are the ones that another device took, and that no test here reached. Each one here passed, or a Mac has none.
 	Absent []Shot `json:"absent"`
-	// NeverMatched are the paths of the tests that no device ran, though the run asked for them.
+	// NeverMatched are the paths of the tests that no device ran, though the run asked for them. One of the second target
+	// starts with its name.
 	NeverMatched []string `json:"neverMatched"`
 }
 
