@@ -191,12 +191,13 @@ func Test0035_5(t *testing.T) {
 		named = "<plist><dict>\n<key>CFBundleDisplayName</key>\n<string>Pebbles &amp; Co</string>\n</dict></plist>\n"
 	)
 	for name, test := range map[string]struct{ bundle, settings, plist, want string }{
-		"0035.5.1 its settings":             {"org.example.pebbles", plist + typed, "", "Pebbles &amp; Co"},
-		"0035.5.1 its Info.plist":           {"org.example.pebbles", plist, named, "Pebbles &amp; Co"},
-		"0035.5.2 a name Xcode fills in":    {"org.example.pebbles", plist, strings.Replace(named, "Pebbles &amp; Co", "$(PRODUCT_NAME)", 1), "PebblesApp"},
-		"0035.5.2 no name":                  {"org.example.pebbles", "", "", "PebblesApp"},
-		"0035.5.2 a target with another ID": {"org.example.stones", typed, "", "PebblesApp"},
-		"0035.5.2 a config with no bundle":  {"", typed, "", "PebblesApp"},
+		"0035.5.1 its settings":                    {"org.example.pebbles", plist + typed, "", "Pebbles &amp; Co"},
+		"0035.5.1 its Info.plist":                  {"org.example.pebbles", plist, named, "Pebbles &amp; Co"},
+		"0035.5.2 a name Xcode fills in":           {"org.example.pebbles", plist, strings.Replace(named, "Pebbles &amp; Co", "$(PRODUCT_NAME)", 1), "PebblesApp"},
+		"0035.5.2 a name Xcode fills in by braces": {"org.example.pebbles", plist, strings.Replace(named, "Pebbles &amp; Co", "${PRODUCT_NAME}", 1), "PebblesApp"},
+		"0035.5.2 no name":                         {"org.example.pebbles", "", "", "PebblesApp"},
+		"0035.5.2 a target with another ID":        {"org.example.stones", typed, "", "PebblesApp"},
+		"0035.5.2 a config with no bundle":         {"", typed, "", "PebblesApp"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
@@ -212,6 +213,10 @@ func Test0035_5(t *testing.T) {
 			holds(t, "the page", builds(t, app), "<title>The "+test.want+" journey</title>", `href="#phone">`+test.want+"</a>")
 		})
 	}
+	// The name in project.yml counts only when someone typed it there.
+	app := pebbles(t)
+	changesText(t, app, "project.yml", "CFBundleDisplayName: Pebbles", "CFBundleDisplayName: $(PRODUCT_NAME)")
+	holds(t, "the page", builds(t, app), "<title>The PebblesApp journey</title>")
 }
 
 // xcodeTarget is how an Xcode project writes the settings of one target.

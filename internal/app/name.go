@@ -21,7 +21,7 @@ var (
 func (a *App) name() string {
 	// An app without XcodeGen has no such file.
 	body, _ := os.ReadFile(projectFile)
-	found := cmp.Or(firstIn(yamlName, string(body)), a.store.nameInXcode(), a.store.Scheme)
+	found := cmp.Or(typed(firstIn(yamlName, string(body))), a.store.nameInXcode(), a.store.Scheme)
 	if found == "" {
 		a.faults.add("no CFBundleDisplayName in %s or the Xcode project, and no scheme in %s, which name the app", projectFile, storeFile)
 	}
@@ -54,9 +54,9 @@ func setting(settings, key string) string {
 	return strings.Trim(firstIn(regexp.MustCompile(`(?m)^\s*`+key+` = (.*);$`), settings), `"`)
 }
 
-// typed is a name as someone typed it, and nothing for one that Xcode fills in from another setting, such as $(PRODUCT_NAME).
+// typed is a name as someone typed it, and nothing for one that Xcode fills in, such as $(PRODUCT_NAME) or ${PRODUCT_NAME}.
 func typed(name string) string {
-	if strings.Contains(name, "$(") {
+	if strings.Contains(name, "$(") || strings.Contains(name, "${") {
 		return ""
 	}
 	return name
