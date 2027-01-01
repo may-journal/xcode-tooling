@@ -11,6 +11,9 @@ import (
 const (
 	inReview = "WAITING_FOR_REVIEW"
 	released = "READY_FOR_DISTRIBUTION"
+
+	// newestFile is the release file of the version that the lane ships.
+	newestFile = "marketing/releases/1.3.json"
 )
 
 // fakeGitHub answers the gh calls that the lane makes, and logs each one. Its branches are the origin's own.
@@ -123,10 +126,10 @@ func (s shipping) puts(state string) {
 	}
 }
 
-// changes merges a change of the release file, which makes it a newer release.
+// changes merges a new headline, which makes it a newer release.
 func (s shipping) changes(t *testing.T) {
 	t.Helper()
-	writesText(t, s.app, "marketing/releases/1.3.json", readsText(t, s.app, "marketing/releases/1.3.json")+"\n")
+	writesText(t, s.app, newestFile, strings.Replace(readsText(t, s.app, newestFile), "Open, and ", "Open, and then ", 1))
 	s.merges(t, "the release again")
 }
 

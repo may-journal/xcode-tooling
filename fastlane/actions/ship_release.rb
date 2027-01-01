@@ -32,7 +32,10 @@ module Fastlane
         return follow_all if @params[:only_tag] && !@params[:release]
 
         take_up(@params[:release] || Ship::Release.newest(@repo), @params[:commit])
-        send_to_review unless @params[:only_tag]
+        unless @params[:only_tag]
+          is_news = @params[:commit] || !@params[:since] || !@release.unchanged_since?(@params[:since])
+          is_news ? send_to_review : send_nothing
+        end
         follow unless @params[:only_submit]
       end
 
@@ -48,6 +51,7 @@ module Fastlane
       def self.available_options
         { app: "The app's record", key: "The API key", workflow: "The Xcode Cloud workflow",
           release: "The release file; the newest one if not given", commit: "What to ship, if not the last change of the release",
+          since: "Where main was before a push, which sends nothing if the App Store shows no change since",
           dry_run: "Print each step and send nothing", only_tag: "Do only what follows Apple's release",
           only_submit: "Stop once the release is in review", wait: "Minutes to wait for the build",
           every: "Seconds between two looks at the build" }.map do |name, says|
@@ -95,6 +99,16 @@ module Fastlane
         @steps.take("pull request for version #{Ship::Repo.after(@release.version)}", done: @repo.raised?(@release.version)) do
           @repo.raise_after(@release.version)
         end
+      end
+
+      # A push that changed only the website's words, or an older release, must neither send anything nor fail. A release
+      # that an earlier run left halfway then waits for a hand start, which has no push to compare with.
+      def send_nothing
+        Store::UI.success("Nothing to send: this push changed nothing that the App Store shows of #{@release.version}")
+        left = @versions.reject(&:released?)
+        return if left.empty?
+
+        Store::UI.important("Left as it is: #{left.map(&:status).join(', ')}. A hand start goes on with one that is not in review yet")
       end
 
       def send_to_review

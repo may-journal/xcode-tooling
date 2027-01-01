@@ -22,14 +22,16 @@ module Ship
       Gem::Version.new(File.basename(file, ".json"))
     end
 
-    # Without a commit, it is the last one on main that changed the release's file, words or pictures.
+    # Without a commit, it is the last one on main that changed what the App Store shows of the release.
     def initialize(repo, file:, commit: nil)
       @repo = repo
+      @file = file
       @version = File.basename(file, ".json")
-      @commit = commit ? repo.git("rev-parse", "#{commit}^{commit}") : repo.last_change(*paths)
-      is_there = !@commit.empty? && repo.on_main?(@commit) && repo.holds?(@commit, file)
+      @commit = commit ? repo.git("rev-parse", "#{commit}^{commit}") : last_change
+      is_there = @commit && repo.on_main?(@commit) && repo.holds?(@commit, file)
       Store::UI.user_error!("#{file} is not on main; only what is merged ships") unless is_there
-      @data = JSON.parse(repo.show(@commit, file))
+      @data = shown(@commit)
+      Store::UI.user_error!("#{file} is no JSON object at #{short}") unless @data.is_a?(Hash)
       Store::UI.user_error!("#{file} says that it is release #{@data['release']}") unless @data["release"] == @version
     end
 
@@ -39,7 +41,12 @@ module Ship
 
     # Whether a build of this commit is this release. A later one counts if the release reads the same there.
     def made?(built)
-      built == commit || @repo.unchanged?(commit, built, *paths)
+      built == commit || same?(commit, built)
+    end
+
+    # Whether main has shown the App Store nothing new of this release since an earlier commit of main.
+    def unchanged_since?(earlier)
+      same?(earlier, Repo::MAIN)
     end
 
     # Which of these commits are this release on main, as main is now.
@@ -82,9 +89,33 @@ module Ship
 
     private
 
-    # What the App Store shows of a release. The workflow in the README starts on the same paths.
+    # What the App Store shows of a release beside its file. The workflow in the README starts on these and the file.
     def paths
-      ["#{FOLDER}/#{version}.json", "#{FOLDER}/#{version}", "fastlane/metadata", "fastlane/screenshots.json"]
+      ["#{FOLDER}/#{version}", "fastlane/metadata", "fastlane/screenshots.json"]
+    end
+
+    # Main reads the same from one of its changes to the next, so each is compared with the one before it.
+    def last_change
+      changes = @repo.changes(@file, *paths)
+      newest, = changes.each_cons(2).find { |later, earlier| !same?(earlier, later) }
+      newest || changes.last
+    end
+
+    # Whether a commit comes after another one, and the App Store would show the same release from both.
+    def same?(earlier, later)
+      @repo.unchanged?(earlier, later, *paths) && shown(earlier) == shown(later)
+    end
+
+    # The release file's values at a commit without its website key, so neither the words in there nor the
+    # file's layout count as a change. A file that is no JSON is its own text, and a missing one is nil.
+    def shown(at)
+      return unless @repo.holds?(at, @file)
+
+      text = @repo.show(at, @file)
+      data = JSON.parse(text)
+      data.is_a?(Hash) ? data.reject { |key, _| key == "website" } : data
+    rescue JSON::ParserError
+      text
     end
   end
 end

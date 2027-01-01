@@ -47,8 +47,9 @@ fastlane ship dry_run:true
 ```
 
 ```yaml
-# An app's .github/workflows/ship.yml ships a release once its file, words or pictures reach main. A hand start is a dry
-# run unless you clear the box. Give it a commit to ship another one, such as a fix after a build that failed.
+# An app's .github/workflows/ship.yml ships a release once its file, words or pictures reach main. A push that changes
+# only the file's website words, or an older release, sends nothing and passes. A hand start sends what is left, and is a
+# dry run unless you clear the box. Give it a commit to ship another one, such as a fix after a build that failed.
 on:
   push:
     branches: [main]
