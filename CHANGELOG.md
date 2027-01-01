@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.19.1](https://github.com/may-journal/xcode-tooling/compare/v1.19.0...v1.19.1) (2027-01-01)
+
+
+### Bug Fixes
+
+* **capture:** take only tests with a picture, and find every sandbox ([#160](https://github.com/may-journal/xcode-tooling/issues/160)) ([9bdcf9d](https://github.com/may-journal/xcode-tooling/commit/9bdcf9de8c97e0ee447c7c55632adee7f60bed71))
+
 ## [1.19.0](https://github.com/may-journal/xcode-tooling/compare/v1.18.1...v1.19.0) (2027-01-01)
 
 
