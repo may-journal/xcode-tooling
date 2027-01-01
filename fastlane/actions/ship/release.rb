@@ -49,7 +49,9 @@ module Ship
     end
 
     def in_words(folder)
-      File.join(folder, "fastlane", "metadata")
+      words = File.join(folder, "fastlane", "metadata")
+      Store::UI.user_error!("No fastlane/metadata at #{short}; a release needs its words there") unless Dir.exist?(words)
+      words
     end
 
     # The pictures by platform and size, from a folder that holds the commit's files.

@@ -66,8 +66,13 @@ module Ship
     def open
       wanted = { versionString: @number, releaseType: "AFTER_APPROVAL" }
       unless record
-        @steps.take("#{label} open") { create(wanted) }
-        return read
+        @steps.take("#{label} open") do
+          made = create(wanted)
+          read
+          # Apple can take a moment to list a new version.
+          @all << (@record = made) unless record
+        end
+        return
       end
       done = !open? || record.dig("attributes", "releaseType") == wanted[:releaseType]
       @steps.take("#{label} open, to go live once Apple approves", done: done) { @connect.change("Version", record, wanted) }

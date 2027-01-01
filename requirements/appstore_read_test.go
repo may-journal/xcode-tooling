@@ -17,12 +17,29 @@ const pageSize = 2
 
 func (s *appStore) read(w http.ResponseWriter, r *http.Request, path []string) {
 	name, query := path[len(path)-1], r.URL.Query()
-	all := slices.DeleteFunc(s.at(path), func(one *record) bool { return !s.passes(one, query) })
+	late := s.lags(name)
+	all := slices.DeleteFunc(s.at(path), func(one *record) bool { return one.ID == late || !s.passes(one, query) })
 	if isOne := kinds[name] != "" && !strings.HasSuffix(name, "s"); isOne || len(path) == 2 {
 		s.one(w, all, name, query)
 		return
 	}
 	s.list(w, all, r.URL)
+}
+
+// isAway is whether a read fails as in an outage.
+func (s *appStore) isAway(name string) bool {
+	s.away[name]--
+	return s.away[name] >= 0
+}
+
+// lags is the version that this list leaves out. The next one has it.
+func (s *appStore) lags(name string) string {
+	if name != "appStoreVersions" {
+		return ""
+	}
+	late := s.late
+	s.late = ""
+	return late
 }
 
 // at is what a path leads to: every record of a type, one of them, or what one is related to.

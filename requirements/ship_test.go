@@ -147,6 +147,7 @@ func (s *appStore) reacts(write string, kept *record) {
 	switch write {
 	case "POST /v1/appStoreVersions":
 		kept.Attributes["appVersionState"] = ready
+		s.late = kept.ID
 		s.add("appStoreVersionLocalizations", kept.ID+"-EN", map[string]any{"locale": "en-US"}).link("appStoreVersion", "appStoreVersions", kept.ID)
 	case "POST /v1/reviewSubmissions":
 		kept.Attributes["state"] = "READY_FOR_REVIEW"

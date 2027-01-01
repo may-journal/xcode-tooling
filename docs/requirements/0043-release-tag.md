@@ -33,6 +33,8 @@ release tags
    1. GIVEN Owner has a release in the App Store with the next release's file on main
       1. WHEN a push to main starts the shared workflow
          1. THEN the released version gets its tag
+      2. WHEN GitHub refuses its pull request
+         1. THEN the run fails with GitHub's reason
 4. Opens one issue for each version
    1. GIVEN Owner has a repo where GitHub refuses the pull request
       1. WHEN Owner runs `ship`

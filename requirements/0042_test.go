@@ -1,6 +1,8 @@
 package requirements
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -65,8 +67,9 @@ func Test0042_3(t *testing.T) {
 	})
 	t.Run("0042.3.3 a build that arrived", func(t *testing.T) {
 		run["completionStatus"] = "SUCCEEDED"
-		out, code := s.runs(t)
-		sees(t, out, code, 0, "Already done: macOS 1.3 pictures", "Done: iOS 1.3 build 7")
+		s.store.away["buildRuns"] = 1
+		out, code := s.runs(t, "wait:1")
+		sees(t, out, code, 0, "App Store Connect is not answering", "Already done: macOS 1.3 pictures", "Done: iOS 1.3 build 7")
 		hasCount(t, s.store.sent(), map[string]int{"appScreenshots": 0, "PATCH /v1/reviewSubmissions/": 2})
 	})
 }
@@ -108,4 +111,45 @@ func Test0042_5(t *testing.T) {
 	out, code = s.runs(t, "commit:main", "dry_run:true")
 	sees(t, out, code, 0, "Would do: iOS 1.3 open")
 	hasOnly(t, s.store.sent())
+}
+
+func Test0042_6(t *testing.T) {
+	t.Parallel()
+	t.Run("0042.6.1 a new subcategory", func(t *testing.T) {
+		s := newShipping(t)
+		for _, id := range []string{"GAMES", "GAMES_ACTION", "GAMES_PUZZLE"} {
+			s.store.add("appCategories", id, map[string]any{})
+		}
+		writesText(t, s.app, "fastlane/metadata/primary_category.txt", "GAMES")
+		writesText(t, s.app, "fastlane/metadata/primary_first_sub_category.txt", "GAMES_ACTION")
+		s.changes(t)
+		s.runs(t)
+		writesText(t, s.app, "fastlane/metadata/primary_first_sub_category.txt", "GAMES_PUZZLE")
+		s.changes(t)
+		out, code := s.runs(t)
+		// No build of this commit exists, so the lane stops after the words.
+		sees(t, out, code, 1, "Done: iOS 1.3 words", "Already done: macOS 1.3 words")
+		is(t, "the subcategory", s.store.find("appInfos", "INFO").linked("primarySubcategoryOne"), "GAMES_PUZZLE")
+	})
+	t.Run("0042.6.2 a platform whose shared words are in review", func(t *testing.T) {
+		s := newShipping(t)
+		ios := s.store.find("appStoreVersions", "IOS-1.3").link("build", "builds", "IOS-build-7")
+		ios.Attributes["versionString"], ios.Attributes["appVersionState"] = "1.3", inReview
+		s.store.find("appInfos", "INFO").Attributes["state"] = inReview
+		writesText(t, s.app, "fastlane/metadata/de-DE/keywords.txt", "example")
+		s.changes(t)
+		s.store.find("ciBuildRuns", "RUN").Attributes["sourceCommit"] = map[string]any{"commitSha": s.head(t)}
+		out, code := s.runs(t)
+		sees(t, out, code, 0, "Already done: iOS 1.3 words", "the categories stay", "Done: macOS 1.3 words")
+		hasCount(t, s.store.sent(), map[string]int{"appInfo": 0, "PATCH /v1/appStoreVersionLocalizations/": 1,
+			"POST /v1/appStoreVersionLocalizations$": 1})
+	})
+	t.Run("0042.6.3 a release without words", func(t *testing.T) {
+		s := newShipping(t)
+		mustDo(t, os.RemoveAll(filepath.Join(s.app, "fastlane", "metadata")))
+		s.changes(t)
+		out, code := s.runs(t)
+		sees(t, out, code, 1, "No fastlane/metadata at "+s.head(t)[:7])
+		hasOnly(t, s.store.sent())
+	})
 }

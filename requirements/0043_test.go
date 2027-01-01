@@ -64,9 +64,16 @@ func Test0043_3(t *testing.T) {
 	s.merges(t, "the next release")
 	s.store.version("IOS", "1.4", inReview)
 	s.store.version("MAC_OS", "1.4", inReview)
-	out, code := s.runs(t, "only_tag:true")
-	sees(t, out, code, 0, "Done: tag v1.3 at "+shipped[:7], "No tag yet: iOS 1.4 is "+inReview)
-	is(t, "the tags", s.tags(t), shipped+" commit\trefs/tags/v1.3")
+	writesText(t, s.state, "refusal", "GraphQL: Resource not accessible by integration")
+	t.Run("0043.3.1 the released version gets its tag", func(t *testing.T) {
+		out, _ := s.runs(t, "only_tag:true")
+		sees(t, out, 0, 0, "Done: tag v1.3 at "+shipped[:7], "No tag yet: iOS 1.4 is "+inReview)
+		is(t, "the tags", s.tags(t), shipped+" commit\trefs/tags/v1.3")
+	})
+	t.Run("0043.3.2 GitHub refuses its pull request", func(t *testing.T) {
+		out, code := s.runs(t, "only_tag:true")
+		sees(t, out, code, 1, "Resource not accessible by integration", "No tag yet: iOS 1.4 is "+inReview)
+	})
 }
 
 func Test0043_4(t *testing.T) {

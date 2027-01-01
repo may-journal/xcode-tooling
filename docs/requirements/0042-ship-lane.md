@@ -26,25 +26,33 @@ releases submitted to App Review
 2. Prints each step in a dry run
    1. GIVEN Owner has a release that no run has shipped
       1. WHEN Owner runs `ship` with `dry_run:true`
-         1. THEN it prints each step it would take
+         1. THEN it prints each step
          2. THEN it sends nothing
 3. Waits for the build of the commit
-   1. GIVEN Owner has a release whose Xcode Cloud run may still fail
+   1. GIVEN Owner has a release with an unfinished build
       1. WHEN the run is not over in time
          1. THEN it stops before review
       2. WHEN the run failed
          1. THEN it names the run
       3. WHEN the build arrives before a new run of the lane
-         1. THEN that run submits it without the pictures going up again
+         1. THEN that run submits it without sending pictures again
 4. Stops in Apple's own words
    1. GIVEN Owner has a release that Apple does not take
       1. WHEN Apple refuses the submission
-         1. THEN it fails with Apple's reason plus the step only the owner can do
-      2. WHEN Owner runs it again after that step
+         1. THEN it fails with Apple's reason plus the owner's step
+      2. WHEN Owner runs it again
          1. THEN it goes on with the submission it left
       3. WHEN App Review rejected the version
          1. THEN it changes nothing
 5. Checks the app's version first
    1. GIVEN Owner has an app that still builds as an earlier version
       1. WHEN Owner runs `ship`
+         1. THEN it fails before it sends anything
+6. Sends the words that changed
+   1. GIVEN Owner has a release whose words differ from App Store Connect
+      1. WHEN only a subcategory differs
+         1. THEN it sends the new one
+      2. WHEN another platform is in review with the shared words
+         1. THEN it sends the version's own words alone
+      3. WHEN the release has no words folder
          1. THEN it fails before it sends anything

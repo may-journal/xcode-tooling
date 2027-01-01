@@ -34,3 +34,13 @@ func Test0044_2(t *testing.T) {
 	is(t, "the tags", s.tags(t), "")
 	is(t, "what GitHub was asked", s.asked(t), "")
 }
+
+func Test0044_3(t *testing.T) {
+	t.Parallel()
+	s := submitted(t)
+	old := s.head(t)[:7]
+	s.changes(t)
+	out, code := s.runs(t, "only_submit:true")
+	sees(t, out, code, 1, "iOS 1.3 is in review with the build of "+old, "the release is now "+s.head(t)[:7])
+	hasOnly(t, s.store.sent())
+}

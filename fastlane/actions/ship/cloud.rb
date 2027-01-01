@@ -1,4 +1,7 @@
 module Ship
+  # Nothing tells which commit made a version's build.
+  Unknown = Class.new(FastlaneCore::Interface::FastlaneError)
+
   # What Xcode Cloud built. It is the only uploader, and a build has the number of its run.
   class Cloud
     def initialize(connect, workflow)
@@ -20,13 +23,14 @@ module Ship
     # The number and the commit of the run that made a version's build.
     def source(version)
       build = @connect.get("Build", "v1/appStoreVersions/#{version['id']}/build")
-      Store::UI.user_error!("#{Store::Listing.label(version)} has no build in App Store Connect, so its commit is unknown") unless build
+      raise Unknown.new, "#{Store::Listing.label(version)} has no build in App Store Connect, so its commit is unknown" unless build
+
       number = build.dig("attributes", "version").to_i
       # Runs come newest first, so an older number ends the search.
       run = @connect.all("Cloud runs", @runs, { limit: 200, sort: "-number" }) { |one| one.dig("attributes", "number") <= number }
       return [number, commit(run)] if run && run.dig("attributes", "number") == number && made?(run, build)
 
-      Store::UI.user_error!("No Xcode Cloud run made build #{number} of #{Store::Listing.label(version)}, so its commit is unknown; tag it by hand")
+      raise Unknown.new, "No Xcode Cloud run made build #{number} of #{Store::Listing.label(version)}, so its commit is unknown; tag it by hand"
     end
 
     private

@@ -9,6 +9,10 @@ module Ship
                       "promotional_text" => "promotionalText" }.freeze
     INFO_WORDS = { "subtitle" => "subtitle", "privacy_url" => "privacyPolicyUrl" }.freeze
     CATEGORIES = { "primary_category" => "primaryCategory", "secondary_category" => "secondaryCategory" }.freeze
+    SUBCATEGORIES = { "primary_first_sub_category" => "primarySubcategoryOne",
+                      "primary_second_sub_category" => "primarySubcategoryTwo",
+                      "secondary_first_sub_category" => "secondarySubcategoryOne",
+                      "secondary_second_sub_category" => "secondarySubcategoryTwo" }.freeze
 
     # words is a folder as fastlane keeps the listing's text. pictures are its files, by platform and size.
     def initialize(connect, steps, key:, words:, pictures:)
@@ -27,7 +31,7 @@ module Ship
       @info = @connect.edited_info
       # fastlane's upload stops at a version with no review details, so these go first.
       @texts.review_notes_on(version.record) if file("review_information/notes.txt")
-      @steps.take(what, done: words_held?(version)) { @upload.words(@words, version.platform) }
+      @steps.take(what, done: words_held?(version)) { @info ? @upload.words(@words, version.platform) : send_own_words(version) }
       # The upload adds a language, and its name can follow only then.
       @texts.name if @info && Dir.exist?(@words) && !Dir.glob("*/name.txt", base: @words).empty?
     end
@@ -49,11 +53,35 @@ module Ship
     end
 
     def words_held?(version)
-      version_words = version.first? ? VERSION_WORDS.reject { |name, _| name == "release_notes" } : VERSION_WORDS
       copyright = file("copyright.txt")
       (copyright.nil? || version.record.dig("attributes", "copyright") == copyright) &&
-        languages_held?("v1/appStoreVersions/#{version.record['id']}/appStoreVersionLocalizations", version_words) &&
-        info_held?
+        languages_held?(words_path(version), own_words(version)) && info_held?
+    end
+
+    # fastlane's upload always writes to the App Info, so while that is locked the version's own words go without it.
+    def send_own_words(version)
+      Store::UI.important("The subtitle, the privacy URL and the categories stay, since another platform is in review with them")
+      copyright = file("copyright.txt")
+      @connect.change("Copyright", version.record, { copyright: copyright }) if copyright
+      held = @connect.all("Words", words_path(version)).to_h { |local| [local.dig("attributes", "locale"), local] }
+      languages.each do |language|
+        texts = texts(language, own_words(version))
+        next @connect.change("Words", held[language], texts) if held[language]
+
+        @connect.write("Words", :post, "v1/appStoreVersionLocalizations", {
+          type: "appStoreVersionLocalizations", attributes: texts.merge("locale" => language),
+          relationships: { appStoreVersion: { data: { type: "appStoreVersions", id: version.record["id"] } } }
+        })
+      end
+    end
+
+    # A first version has nothing new to tell, so Apple takes no release notes on it.
+    def own_words(version)
+      version.first? ? VERSION_WORDS.reject { |name, _| name == "release_notes" } : VERSION_WORDS
+    end
+
+    def words_path(version)
+      "v1/appStoreVersions/#{version.record['id']}/appStoreVersionLocalizations"
     end
 
     # All platforms share the App Info, which is locked once one of them is in review.
@@ -63,27 +91,36 @@ module Ship
 
     def languages_held?(path, words)
       held = @connect.all("Words", path).to_h { |local| [local.dig("attributes", "locale"), local["attributes"]] }
-      languages = Dir.children(@words).select { |name| Dir.exist?(File.join(@words, name)) } - ["review_information"]
-      languages.all? do |language|
-        words.all? do |name, attribute|
-          text = file("#{language}/#{name}.txt")
-          text.nil? || held.dig(language, attribute) == text
-        end
-      end
+      languages.all? { |language| texts(language, words).all? { |attribute, text| held.dig(language, attribute) == text } }
+    end
+
+    def languages
+      Dir.children(@words).select { |name| Dir.exist?(File.join(@words, name)) } - ["review_information"]
+    end
+
+    # What the release says in a language, by Apple's names.
+    def texts(language, words)
+      words.to_h { |name, attribute| [attribute, file("#{language}/#{name}.txt")] }.compact
     end
 
     def categories_held?
-      CATEGORIES.all? do |name, relation|
+      apple = Spaceship::ConnectAPI::AppCategory
+      holds?(CATEGORIES) { |name| apple.map_category_from_itc(name) } &&
+        holds?(SUBCATEGORIES) { |name| apple.map_subcategory_from_itc(name) }
+    end
+
+    # Whether the App Info has the category that each file names. The block gives Apple's ID for a name.
+    def holds?(categories)
+      categories.all? do |name, relation|
         wanted = file("#{name}.txt")
         held = wanted && @connect.find("Category", "v1/appInfos/#{@info['id']}/#{relation}")
-        wanted.nil? || (held && held["id"] == Spaceship::ConnectAPI::AppCategory.map_category_from_itc(wanted))
+        wanted.nil? || (held && held["id"] == yield(wanted))
       end
     end
 
     # The checksums of the English pictures that a version holds, a list for each size.
     def pictures_held(version)
-      path = "v1/appStoreVersions/#{version.record['id']}/appStoreVersionLocalizations"
-      local = @connect.all("Pictures", path) { |one| one.dig("attributes", "locale") == "en-US" } || (return [])
+      local = @connect.all("Pictures", words_path(version)) { |one| one.dig("attributes", "locale") == "en-US" } || (return [])
       sets = @connect.all("Pictures", "v1/appStoreVersionLocalizations/#{local['id']}/appScreenshotSets")
       sets.map do |set|
         @connect.all("Pictures", "v1/appScreenshotSets/#{set['id']}/appScreenshots").map do |picture|

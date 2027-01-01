@@ -8,8 +8,12 @@ module Store
   PLATFORMS = { "IOS" => "iOS", "MAC_OS" => "macOS" }.freeze
 
   REFUSALS = [Spaceship::UnexpectedResponse, Spaceship::AccessForbiddenError, Spaceship::UnauthorizedAccessError,
-              Spaceship::ProgramLicenseAgreementUpdated, Spaceship::InternalServerError, Spaceship::BadGatewayError,
-              Spaceship::GatewayTimeoutError, Spaceship::TooManyRequestsError, Faraday::Error].freeze
+              Spaceship::ProgramLicenseAgreementUpdated].freeze
+
+  # What passes by itself, and the error that it ends a lane with.
+  OUTAGES = [Spaceship::InternalServerError, Spaceship::BadGatewayError, Spaceship::GatewayTimeoutError,
+             Spaceship::TooManyRequestsError, Faraday::Error].freeze
+  Away = Class.new(FastlaneCore::Interface::FastlaneError)
 
   # The steps no API can do, by what Apple says when one is missing.
   OWNER_STEPS = {
@@ -60,6 +64,8 @@ module Store
   # Makes a call to Apple. A refusal stops the lane in Apple's own words, with the step that only the owner can do.
   def self.heard(what)
     yield
+  rescue *OUTAGES => e
+    raise Away.new, "#{what}: App Store Connect is not answering (#{e.message.strip}); run the lane again later"
   rescue *REFUSALS => e
     said = e.message.strip.gsub(/\s*\n\s*/, "; ")
     step = OWNER_STEPS.find { |words, _| said =~ words }

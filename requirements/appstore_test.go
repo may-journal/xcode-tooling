@@ -48,6 +48,10 @@ type appStore struct {
 	records []*record
 	// refuses holds Apple's words for a write, such as "POST /v1/reviewSubmissionItems".
 	refuses map[string]string
+	// away is how many reads of a list fail as in an outage, by the list's name.
+	away map[string]int
+	// late is the ID of a new version that the next list of versions leaves out.
+	late string
 	// after runs once a write is kept, as Apple changes other records by itself.
 	after  func(write string, kept *record)
 	writes []string
@@ -60,13 +64,13 @@ var kinds = map[string]string{
 	"build": "builds", "buildRuns": "ciBuildRuns", "ciProduct": "ciProducts", "workflows": "ciWorkflows",
 	"items": "reviewSubmissionItems", "ageRatingDeclaration": "ageRatingDeclarations", "appStoreVersion": "appStoreVersions",
 	"appStoreReviewDetail": "appStoreReviewDetails", "preReleaseVersion": "preReleaseVersions",
-	"primaryCategory": "appCategories", "secondaryCategory": "appCategories",
+	"primaryCategory": "appCategories", "secondaryCategory": "appCategories", "primarySubcategoryOne": "appCategories",
 }
 
 // openAppStore starts a stand-in behind a proxy that lets nothing else through, so no test can reach Apple.
 func openAppStore(t *testing.T) *appStore {
 	t.Helper()
-	store := &appStore{refuses: map[string]string{}}
+	store := &appStore{refuses: map[string]string{}, away: map[string]int{}}
 	api := httptest.NewTLSServer(store)
 	t.Cleanup(api.Close)
 	proxy := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -130,6 +134,11 @@ func (s *appStore) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	path := strings.Split(strings.Trim(r.URL.Path, "/"), "/")
 	if r.Method == http.MethodGet {
+		if s.isAway(path[len(path)-1]) {
+			w.WriteHeader(http.StatusServiceUnavailable)
+			fmt.Fprint(w, "{}")
+			return
+		}
 		s.read(w, r, path[1:])
 		return
 	}
@@ -177,6 +186,7 @@ func (s *appStore) change(one *record, data json.RawMessage) *record {
 	change := &record{}
 	json.Unmarshal(data, change)
 	maps.Copy(one.Attributes, change.Attributes)
+	maps.Copy(one.Links, change.Links)
 	return one
 }
 

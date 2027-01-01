@@ -70,14 +70,15 @@ module Fastlane
         files = Ship::Release.files(@repo)
         since = @repo.newest_tag
         files = files.select { |file| Ship::Release.number(file) >= since } + [files.last] if since
+        failed = []
         files.uniq.each do |file|
           take_up(file)
           follow
         rescue FastlaneCore::Interface::FastlaneError => e
-          raise if file == files.last
-
           Store::UI.important(e.message)
+          failed << e.message unless e.is_a?(Ship::Unknown) && file != files.last
         end
+        Store::UI.user_error!(failed.join("; ")) unless failed.empty?
       end
 
       # What comes after Apple's release: the tag, then the pull request for the next version.
@@ -93,13 +94,13 @@ module Fastlane
 
       def send_to_review
         @versions.each(&:check)
-        @versions.each { |version| check_joined(version) }
+        @versions.each { |version| check_sent(version) }
         @release.check_project if @versions.any?(&:open?)
-        @versions.each(&:open)
         Dir.mktmpdir("release") do |folder|
           @repo.unpack(@release.commit, folder)
           listing = Ship::Listing.new(@connect, @steps, key: @params[:key], words: @release.in_words(folder),
                                                        pictures: @release.pictures(folder))
+          @versions.each(&:open)
           @versions.each { |version| listing.send_words(version) }
           @versions.each { |version| listing.send_pictures(version) }
         end
@@ -107,15 +108,19 @@ module Fastlane
         @versions.each(&:submit)
       end
 
-      # A version in a submission that nobody sent is locked. It may go on only with what this release's commit built.
-      def check_joined(version)
-        return unless version.joined?
+      # A version in a submission is locked. It may go on only with what this release's commit built.
+      def check_sent(version)
+        return if version.open? || version.released?
 
         built = @cloud.source(version.record).last
         return if built == @release.commit
 
-        Store::UI.user_error!("#{version.label} waits in a submission with the build of #{built[0, 7]}, and the release is now " \
-                              "#{@release.short}. Remove it from the submission in App Store Connect, then run ship again")
+        where, step = if version.joined?
+                        ["waits in a submission", "Remove it from the submission in App Store Connect, then run ship again"]
+                      else
+                        ["is in review", "It goes out as it is, unless the owner takes it out of review in App Store Connect"]
+                      end
+        Store::UI.user_error!("#{version.label} #{where} with the build of #{built[0, 7]}, and the release is now #{@release.short}. #{step}")
       end
 
       def attach
@@ -136,7 +141,7 @@ module Fastlane
       def wait_for_builds(platforms)
         ends = Time.now + (@params[:wait] || 120).to_f * 60
         loop do
-          found = @cloud.builds(@release, platforms)
+          found = look(platforms)
           return found unless found.is_a?(String)
 
           Store::UI.message(found)
@@ -145,6 +150,13 @@ module Fastlane
           Store::UI.user_error!("#{found}, and the wait is over; run ship again") if Time.now > ends
           sleep((@params[:every] || 60).to_f)
         end
+      end
+
+      # An outage at Apple says nothing about the build, so the wait goes on.
+      def look(platforms)
+        @cloud.builds(@release, platforms)
+      rescue Store::Away => e
+        e.message
       end
 
       # The tag names the commit that Apple released, whatever the file's last commit is. Two platforms can differ after
