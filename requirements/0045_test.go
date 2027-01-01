@@ -3,10 +3,21 @@ package requirements
 import (
 	"fmt"
 	"image"
+	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
 )
+
+// oneFetch is a git that reads main once, as when a workflow's GitHub token ends during the wait.
+const oneFetch = `#!/bin/sh
+if [ "$1 $2" = "fetch --quiet" ]; then
+  if [ -f "$GH_STATE/fetched" ]; then echo no token >&2; exit 1; fi
+  touch "$GH_STATE/fetched"
+fi
+exec %s "$@"
+`
 
 func Test0045_1(t *testing.T) {
 	t.Parallel()
@@ -15,7 +26,7 @@ func Test0045_1(t *testing.T) {
 		s.store.turns("RUN", "COMPLETE", "CANCELED")
 		s.store.find("ciBuildRuns", "RUN").Attributes["cancelReason"] = "AUTOMATICALLY_BY_NEWER_BUILD"
 		out, code := s.runs(t)
-		sees(t, out, code, 1, "Xcode Cloud run 7 of "+s.head(t)[:7]+" is CANCELED", "run ship again")
+		sees(t, out, code, 1, "Xcode Cloud run 7 of "+s.head(t)[:7]+" ended CANCELED", "run ship again")
 		writesText(t, s.app, "later.txt", "later")
 		s.merges(t, "later")
 		s.builds(t, 8)
@@ -30,6 +41,10 @@ func Test0045_1(t *testing.T) {
 		s.builds(t, 8)
 		out, code := s.runs(t, "commit:main~1", "wait:5")
 		sees(t, out, code, 1, "Xcode Cloud run 7", "ended CANCELED")
+		// Xcode Cloud can also skip a commit that a newer one overtook.
+		s.store.records = s.store.kept(func(one *record) bool { return one.ID != "RUN" })
+		out, code = s.runs(t, "commit:main~1", "wait:5")
+		sees(t, out, code, 1, "has no run of", "main holds a newer release")
 		hasOnly(t, s.store.sent())
 	})
 	t.Run("0045.1.3 a merge of words alone", func(t *testing.T) {
@@ -45,13 +60,28 @@ func Test0045_1(t *testing.T) {
 	})
 	t.Run("0045.1.4 TestFlight still waits", func(t *testing.T) {
 		s := newShipping(t)
-		for _, id := range []string{"RUN TestFlight External Testing - iOS", "RUN"} {
-			for _, one := range s.store.kept(func(one *record) bool { return one.ID == id }) {
-				one.Attributes["executionProgress"], one.Attributes["completionStatus"] = "RUNNING", nil
-			}
-		}
+		s.store.find("ciBuildRuns", "RUN").Attributes["executionProgress"] = "RUNNING"
+		s.store.find("ciBuildRuns", "RUN").Attributes["completionStatus"] = nil
+		s.store.find("ciBuildActions", "RUN TestFlight External Testing - iOS").Attributes["completionStatus"] = nil
+		s.store.add("ciBuildActions", "LINT", map[string]any{"name": "Analyze", "isRequiredToPass": false, "completionStatus": "FAILED"}).
+			link("buildRun", "ciBuildRuns", "RUN")
 		out, code := s.runs(t)
 		sees(t, out, code, 0, "Done: iOS 1.3 build 7", "Done: iOS 1.3 submitted for review")
+	})
+	t.Run("0045.1.5 a second run after an unusable build", func(t *testing.T) {
+		s := newShipping(t)
+		s.store.find("builds", "IOS-build-7").Attributes["buildAudienceType"] = "INTERNAL_ONLY"
+		s.builds(t, 8)
+		out, code := s.runs(t)
+		sees(t, out, code, 0, "Done: iOS 1.3 build 8")
+	})
+	t.Run("0045.1.6 GitHub stops answering", func(t *testing.T) {
+		s := newShipping(t)
+		git, err := exec.LookPath("git")
+		mustDo(t, err)
+		mustDo(t, os.WriteFile(filepath.Join(s.state, "git"), []byte(fmt.Sprintf(oneFetch, git)), 0o755))
+		out, code := s.runs(t)
+		sees(t, out, code, 0, "main could not be read again: no token", "Done: iOS 1.3 build 7")
 	})
 }
 
@@ -74,6 +104,9 @@ func Test0045_2(t *testing.T) {
 		s.store.find("appStoreVersions", "MAC_OS-1.3").Attributes["appVersionState"] = "IN_REVIEW"
 		out, code := s.runs(t)
 		sees(t, out, code, 1, "macOS 1.3 cannot open while macOS 1.2 is IN_REVIEW")
+		s.store.find("appStoreVersions", "MAC_OS-1.3").Attributes["appVersionState"] = "REJECTED"
+		out, code = s.runs(t)
+		sees(t, out, code, 1, "while macOS 1.2 is REJECTED; only the owner can settle that one")
 		hasOnly(t, s.store.sent())
 	})
 }

@@ -24,6 +24,10 @@ release files merged
          1. THEN those words ship with their own build
       4. WHEN TestFlight still waits for Apple's testers' review
          1. THEN the finished build ships
+      5. WHEN Apple cannot take the build of an earlier run
+         1. THEN a later run's build ships
+      6. WHEN GitHub stops answering during the wait
+         1. THEN the finished build ships too
 2. Stops before it sends anything
    1. GIVEN Owner has a release that Apple cannot take
       1. WHEN its build is for internal testing alone

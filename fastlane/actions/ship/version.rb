@@ -97,8 +97,9 @@ module Ship
     # Apple opens no version of a platform while an earlier one is on its way to the store.
     def check_earlier
       held = @all.find { |one| ![OPEN, *RELEASED].include?(one.dig("attributes", "appVersionState")) } || return
-      Store::UI.user_error!("#{label} cannot open while #{Store::Listing.label(held)} is #{held.dig('attributes', 'appVersionState')}; " \
-                            "run ship again once Apple has released that one")
+      state = held.dig("attributes", "appVersionState")
+      step = RETURNED.include?(state) ? "only the owner can settle that one in App Store Connect" : "run ship again once Apple has released that one"
+      Store::UI.user_error!("#{label} cannot open while #{Store::Listing.label(held)} is #{state}; #{step}")
     end
 
     def read

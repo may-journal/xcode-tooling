@@ -10,8 +10,11 @@ module Ship
     # Apple's other name for a platform, in a workflow.
     PLATFORMS = { "MAC_OS" => "MACOS" }.freeze
 
-    # How a run ends. Every other state is on its way.
-    ENDED = %w[SUCCEEDED FAILED ERRORED CANCELED SKIPPED].freeze
+    # How a run or a step of it ends without a build. Every other state but SUCCEEDED is on its way.
+    FAILED = %w[FAILED ERRORED CANCELED].freeze
+
+    # Why a run has no build to ship, and whether a newer run may still bring one.
+    Useless = Struct.new(:why, :can_wait)
 
     def initialize(connect, workflow)
       @connect = connect
@@ -20,20 +23,22 @@ module Ship
     end
 
     # The builds of a release by platform, or why they are not there yet. A newer merge cancels a run, so any run of
-    # the release counts, and the oldest one that succeeded wins. A run that failed stops the lane.
+    # the release counts, and the oldest one with builds that Apple takes wins. If no run can have one, the lane stops.
     def builds(release, platforms)
       ends = runs_of(release).map do |run|
-        ended = state(run)
-        return sort(run, release.version, platforms) if ended == "SUCCEEDED"
+        found = outcome(run, release.version, platforms)
+        return found if found.is_a?(Hash)
 
-        [run, ended]
+        found
       end
-      run, ended = ends.find { |_, one| !ENDED.include?(one) } || ends.last
-      return "Xcode Cloud has no run of #{release.short} yet" unless run
-      return "#{name(run)} is #{ended}" unless ENDED.include?(ended)
-      return "#{name(run)} is CANCELED, and the newer run that took its place is not there yet" if replaced?(run) && !release.changed?
+      waits = ends.find { |one| one.is_a?(String) }
+      return waits if waits
 
-      Store::UI.user_error!("#{name(run)} ended #{ended}; run it again in Xcode Cloud, or merge a fix and run ship again")
+      last = ends.last || Useless.new("Xcode Cloud has no run of #{release.short} yet", true)
+      return last.why if last.can_wait && !release.changed?
+
+      Store::UI.user_error!("#{last.why}#{', and main holds a newer release' if last.can_wait}; run it again in Xcode Cloud, " \
+                            "or merge a fix and run ship again")
     end
 
     # Stops when the workflow makes builds that App Review never takes.
@@ -70,26 +75,33 @@ module Ship
       runs.select { |run| commits.include?(commit(run)) }
     end
 
+    # A run's builds by platform, a text while they are on their way, or why it is useless.
+    def outcome(run, version, platforms)
+      ended = state(run)
+      return sort(run, version, platforms) if ended == "SUCCEEDED"
+      return "#{name(run)} is #{ended}" unless FAILED.include?(ended)
+
+      is_replaced = run.dig("attributes", "cancelReason") == "AUTOMATICALLY_BY_NEWER_BUILD"
+      Useless.new("#{name(run)} ended #{ended}", is_replaced)
+    end
+
     # How far a run is. Its TestFlight steps can wait days for Beta App Review, and the builds are there before them.
     def state(run)
       progress, ended = run["attributes"].values_at("executionProgress", "completionStatus")
       return ended || progress if ended == "SUCCEEDED" || progress == "PENDING"
 
       steps = steps_of(run)
-      bad = steps.compact - ["SUCCEEDED"]
+      bad = steps & FAILED
       return ended || bad.first unless bad.empty?
 
-      steps.empty? || steps.include?(nil) ? ended || progress : "SUCCEEDED"
+      steps.include?("SUCCEEDED") && !steps.include?(nil) ? "SUCCEEDED" : ended || progress
     end
 
-    # How each step ended that is not a TestFlight one, with nil for one that has not.
+    # How each step ended that a build needs, with nil for one that has not. A run passes without an optional step.
     def steps_of(run)
       steps = @connect.all("Cloud steps", "v1/ciBuildRuns/#{run['id']}/actions").map { |step| step["attributes"] }
-      steps.reject { |step| step["name"].start_with?("TestFlight") }.map { |step| step["completionStatus"] }
-    end
-
-    def replaced?(run)
-      run.dig("attributes", "cancelReason") == "AUTOMATICALLY_BY_NEWER_BUILD"
+      needed = steps.reject { |step| step["name"].start_with?("TestFlight") || step["isRequiredToPass"] == false }
+      needed.map { |step| step["completionStatus"] }
     end
 
     def name(run)
@@ -113,20 +125,21 @@ module Ship
       platforms.each do |platform|
         words = "#{name(run)}: the #{Store::PLATFORMS[platform]} build"
         build = found[platform] || (return "#{words} is not in App Store Connect yet")
-        check(words, build, version)
+        bad = fault(build, version)
+        return Useless.new("#{words} #{bad}", false) if bad
         return "#{words} is PROCESSING" if build.dig("attributes", "processingState") == "PROCESSING"
       end
       found
     end
 
-    def check(words, build, version)
+    # Why Apple would not take a build to the App Store as this version, or nil.
+    def fault(build, version)
       state, audience = build["attributes"].values_at("processingState", "buildAudienceType")
-      Store::UI.user_error!("#{words} is #{state}") unless %w[PROCESSING VALID].include?(state)
-      Store::UI.user_error!("#{words} is for internal testing only, which Apple never takes to the App Store") if audience == INTERNAL
       train = build["train"]["version"]
-      return if Gem::Version.new(train) == Gem::Version.new(version)
+      return "is #{state}" unless %w[PROCESSING VALID].include?(state)
+      return "is for internal testing only, which Apple never takes to the App Store" if audience == INTERNAL
 
-      Store::UI.user_error!("#{words} is version #{train}, and the release is #{version}")
+      "is version #{train}, and the release is #{version}" unless Repo.same?(train, version)
     end
   end
 end

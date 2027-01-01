@@ -37,9 +37,11 @@ module Ship
       git("log", "-1", "--first-parent", "--format=%H", MAIN, "--", *paths)
     end
 
-    # The commits that main has pointed at since one, as main is now.
+    # The commits that main has pointed at since one. The wait for a build asks again and again, and can outlast a
+    # workflow's GitHub token, so a fetch that fails leaves main as the last one saw it.
     def later(commit)
-      git("fetch", "--quiet", "origin", "main")
+      said, status = Open3.capture2e("git", "fetch", "--quiet", "origin", "main", chdir: @root)
+      Store::UI.important("main could not be read again: #{said.strip}") unless status.success?
       git("rev-list", "--first-parent", "--ancestry-path", "#{commit}..#{MAIN}").lines(chomp: true)
     end
 
