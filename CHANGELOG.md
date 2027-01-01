@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.18.0](https://github.com/may-journal/xcode-tooling/compare/v1.17.0...v1.18.0) (2027-01-01)
+
+
+### Features
+
+* **fastlane:** ship a release from its file with one lane ([#143](https://github.com/may-journal/xcode-tooling/issues/143)) ([0eb2219](https://github.com/may-journal/xcode-tooling/commit/0eb2219a0c9a938fbf1b1014eae5e2e05d849b75))
+
 ## [1.17.0](https://github.com/may-journal/xcode-tooling/compare/v1.16.0...v1.17.0) (2027-01-01)
 
 
