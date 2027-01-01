@@ -6,8 +6,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"os"
-	"regexp"
 	"slices"
 	"strings"
 
@@ -219,19 +217,4 @@ func (a *App) groups() []config.Group {
 		all[at] = config.Group{Name: one.number, Words: config.Words{Title: one.title, Says: one.why}}
 	}
 	return all
-}
-
-var displayName = regexp.MustCompile(`(?m)^\s*(?:INFOPLIST_KEY_)?CFBundleDisplayName:\s*["']?([^"'\n#]+)`)
-
-// name is what stands under the app's icon, as XcodeGen's project has it, or else the scheme the captures use.
-func (a *App) name() string {
-	// An app without XcodeGen has no such file.
-	body, _ := os.ReadFile(projectFile)
-	if found := displayName.FindSubmatch(body); found != nil {
-		return strings.TrimSpace(string(found[1]))
-	}
-	if a.store.Scheme == "" {
-		a.faults.add("no CFBundleDisplayName in %s and no scheme in %s, which name the app", projectFile, storeFile)
-	}
-	return a.store.Scheme
 }

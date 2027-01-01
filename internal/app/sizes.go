@@ -15,10 +15,11 @@ import (
 
 // store is what the map reads of the app's capture config.
 type store struct {
-	Scheme string
-	Sizes  []size
-	Tokens string
-	Brand  struct{ Keyword *tint }
+	// Project is the Xcode project, and Bundle the ID of the app in it.
+	Scheme, Project, Bundle string
+	Sizes                   []size
+	Tokens                  string
+	Brand                   struct{ Keyword *tint }
 }
 
 // size is one device of the capture config. Capture is the whole picture, and Screen the window cut from it.

@@ -1,6 +1,8 @@
 package requirements
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -179,4 +181,41 @@ func Test0035_4(t *testing.T) {
 		changesText(t, app, journeyDiagram, "notes --> find\n", "")
 		inOrder(t, builds(t, app), note, `<section class="part part--alone" id="phone/parts/2"`, find, `<section class="part" id="phone/parts/3"`, mine)
 	})
+}
+
+func Test0035_5(t *testing.T) {
+	t.Parallel()
+	const (
+		plist = "				INFOPLIST_FILE = \"$(SRCROOT)/Info.plist\";\n"
+		typed = "				INFOPLIST_KEY_CFBundleDisplayName = \"Pebbles & Co\";\n"
+		named = "<plist><dict>\n<key>CFBundleDisplayName</key>\n<string>Pebbles &amp; Co</string>\n</dict></plist>\n"
+	)
+	for name, test := range map[string]struct{ bundle, settings, plist, want string }{
+		"0035.5.1 its settings":             {"org.example.pebbles", plist + typed, "", "Pebbles &amp; Co"},
+		"0035.5.1 its Info.plist":           {"org.example.pebbles", plist, named, "Pebbles &amp; Co"},
+		"0035.5.2 a name Xcode fills in":    {"org.example.pebbles", plist, strings.Replace(named, "Pebbles &amp; Co", "$(PRODUCT_NAME)", 1), "PebblesApp"},
+		"0035.5.2 no name":                  {"org.example.pebbles", "", "", "PebblesApp"},
+		"0035.5.2 a target with another ID": {"org.example.stones", typed, "", "PebblesApp"},
+		"0035.5.2 a config with no bundle":  {"", typed, "", "PebblesApp"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			app := pebbles(t)
+			mustDo(t, os.Remove(filepath.Join(app, "project.yml")))
+			changesText(t, app, "fastlane/screenshots.json", `"scheme": "PebblesApp",`,
+				`"scheme": "PebblesApp", "project": "Pebbles.xcodeproj", "bundle": "`+test.bundle+`",`)
+			writesText(t, app, "Pebbles.xcodeproj/project.pbxproj", xcodeTarget("org.example.pebblesTests", "				INFOPLIST_KEY_CFBundleDisplayName = Tests;\n")+
+				xcodeTarget("org.example.pebbles", test.settings))
+			if test.plist != "" {
+				writesText(t, app, "Info.plist", test.plist)
+			}
+			holds(t, "the page", builds(t, app), "<title>The "+test.want+" journey</title>", `href="#phone">`+test.want+"</a>")
+		})
+	}
+}
+
+// xcodeTarget is how an Xcode project writes the settings of one target.
+func xcodeTarget(bundle, settings string) string {
+	return "		AB12 /* Debug */ = {\n			isa = XCBuildConfiguration;\n			buildSettings = {\n				PATHS = (\n					\"$(inherited)\",\n				);\n" +
+		settings + "				PRODUCT_BUNDLE_IDENTIFIER = " + bundle + ";\n			};\n			name = Debug;\n		};\n"
 }
