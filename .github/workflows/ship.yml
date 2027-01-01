@@ -1,0 +1,77 @@
+# Ships an app's release, and is safe to rerun, since the lane skips each step that is done. The README holds the two
+# workflows that call it.
+name: Ship
+on:
+  workflow_call:
+    inputs:
+      release:
+        description: The release file. Empty means the newest one on main.
+        type: string
+        default: ""
+      commit:
+        description: The commit to ship. Empty means the last one that changed the release, its words or its pictures.
+        type: string
+        default: ""
+      dry-run:
+        description: Print each step and send nothing.
+        type: boolean
+        default: false
+      only-tag:
+        description: Do only what follows Apple's release, which is the tag and the next version's pull request.
+        type: boolean
+        default: false
+    secrets:
+      ASC_KEY_ID:
+        required: true
+      ASC_ISSUER_ID:
+        required: true
+      ASC_PRIVATE_KEY:
+        required: true
+      AUTOMATION_APP_ID:
+        required: true
+      AUTOMATION_APP_KEY:
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  ship:
+    # Two runs at once could both open a version or a tag, so one waits for the other.
+    concurrency:
+      group: ship-${{ inputs.only-tag }}-${{ inputs.dry-run }}
+      cancel-in-progress: false
+    runs-on: ${{ github.event.repository.private && fromJSON('{"group":"fitness","labels":"fitness"}') || 'macos-latest' }}
+    timeout-minutes: 180
+    steps:
+      # The tag and the pull request come from the App, since GitHub starts no workflow for what its own token does.
+      - name: Mint the automation App token
+        id: app-token
+        uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2.2.2
+        with:
+          app-id: ${{ secrets.AUTOMATION_APP_ID }}
+          private-key: ${{ secrets.AUTOMATION_APP_KEY }}
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          token: ${{ steps.app-token.outputs.token }}
+      - name: Ship the release
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          RELEASE: ${{ inputs.release }}
+          COMMIT: ${{ inputs.commit }}
+          DRY_RUN: ${{ inputs.dry-run }}
+          # The run for the release file leaves the tag to the other one, so the two never tag at once.
+          PART: ${{ inputs.only-tag && 'only_tag' || 'only_submit' }}
+          LC_ALL: en_US.UTF-8
+          FASTLANE_SKIP_UPDATE_CHECK: "1"
+          FASTLANE_OPT_OUT_USAGE: "1"
+          # A crash makes fastlane search GitHub for its error, which could name a private app.
+          FASTLANE_HIDE_GITHUB_ISSUES: "1"
+        run: fastlane ship release:"$RELEASE" commit:"$COMMIT" dry_run:"$DRY_RUN" "$PART:true"
+      - name: Report the ship outcome
+        if: ${{ always() }}
+        run: echo "ship finished with status ${{ job.status }}." >> "$GITHUB_STEP_SUMMARY"

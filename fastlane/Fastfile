@@ -61,19 +61,22 @@ end
 
 # Every item of a list, following each page's next link.
 def all_pages(client, path, params)
-  items = []
-  while path
-    body = client.get(path, params).body
-    items.concat(body["data"])
-    path = body.dig("links", "next")
-    params = {}
-  end
-  items
+  Store.pages(client, path, params)
 end
 
 # The repository root, the folder holding fastlane/.
 def repo_root
   File.expand_path("..", FastlaneCore::FastlaneFolder.path)
+end
+
+# A lane that an app's own Fastfile may still define. fastlane stops at a name defined twice, so the app's one stays
+# until the app removes it. One that the Fastfile imports from elsewhere is not seen.
+def shared_lane(name, &block)
+  own = Store.read(FastlaneCore::FastlaneFolder.fastfile_path)
+  return lane(name, &block) unless own.match?(/^\s*(private_)?lane[\s(]+:#{name}\b/)
+
+  # Else fastlane gives this description to the next lane.
+  @desc_collection = nil
 end
 
 platform :ios do
@@ -136,6 +139,48 @@ platform :ios do
   desc "Capture from the release commit; a release lane calls this before any upload"
   lane :capture_for_release do
     Dir.chdir(repo_root) { sh("sh", "ci_scripts/xcode-tooling.sh", "screenshots-release.sh") }
+  end
+
+  desc "Print what App Store Connect holds for the listing (read-only)"
+  shared_lane(:store_status) { store(job: :status, app: store_app) }
+
+  desc "Set the store name from name.txt in each language of fastlane/metadata"
+  shared_lane(:store_name) { store(job: :name, app: store_app) }
+
+  desc "Answer the age rating questions from fastlane/age_rating.json, in Apple's field names"
+  shared_lane(:store_age_rating) { store(job: :age_rating, app: store_app) }
+
+  desc "Write the App Review notes and contact from fastlane/metadata/review_information; no sign-in"
+  shared_lane(:store_review_notes) { store(job: :review_notes, app: store_app) }
+
+  desc "Attach the newest valid build, or build:<number>, to the open version of platform:IOS or platform:MAC_OS"
+  shared_lane(:store_attach_build) do |options|
+    store(job: :attach, app: store_app, platform: options[:platform], build: options[:build])
+  end
+
+  desc "Upload the listing text in fastlane/metadata but the name; never submits"
+  shared_lane(:upload_metadata) { store(job: :words, app: store_app) }
+
+  desc "Upload the pictures the screenshots lane saved, for each size in fastlane/screenshots.json; never submits"
+  shared_lane(:screenshots_upload) { store(job: :pictures, app: store_app, key: asc_api_key) }
+
+  desc "Take the newest release file on main to the App Store: words, pictures, build, review, then the tag once Apple " \
+       "releases it. A new run skips what is done. dry_run:true prints each step and sends nothing"
+  shared_lane(:ship) do |options|
+    is_on = ->(name) { options[name].to_s == "true" }
+    # A workflow passes an input that nobody filled in as an empty text.
+    given = ->(name) { options[name].to_s.empty? ? nil : options[name].to_s }
+    # The workflows set one of these on a push, and an app can have both workflows before its first release file.
+    is_workflow = is_on.call(:only_tag) || is_on.call(:only_submit)
+    if is_workflow && !given.call(:release) && Fastlane::Actions::ShipReleaseAction.idle?(repo_root)
+      next UI.success("Nothing to ship: main has no release file yet")
+    end
+
+    app = store_app
+    workflow = managed_workflow(Spaceship::ConnectAPI.test_flight_request_client, app)
+    ship_release(app: app, key: asc_api_key, workflow: workflow, release: given.call(:release), commit: given.call(:commit),
+                 wait: options[:wait], every: options[:every], dry_run: is_on.call(:dry_run), only_tag: is_on.call(:only_tag),
+                 only_submit: is_on.call(:only_submit))
   end
 
   desc "Archive Release on this Mac to prove it builds; nothing uploads. sign:false skips signing"
