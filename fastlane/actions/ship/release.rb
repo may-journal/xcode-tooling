@@ -34,6 +34,13 @@ module Ship
       commit[0, 7]
     end
 
+    # Whether a build of this commit is this release. A later one counts if the release reads the same there, since a
+    # failed build can ship again with commit:.
+    def made?(built)
+      paths = ["#{FOLDER}/#{version}.json", "#{FOLDER}/#{version}", "fastlane/metadata", "fastlane/screenshots.json"]
+      built == commit || @repo.unchanged?(commit, built, *paths)
+    end
+
     # The app must build as this version, or no build could ever join it.
     def check_project
       built = @repo.projects(commit).values.flat_map { |text| text.scan(Repo::VERSION).map { |found| found[2] } }.uniq

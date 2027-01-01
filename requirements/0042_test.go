@@ -130,6 +130,12 @@ func Test0042_6(t *testing.T) {
 		// No build of this commit exists, so the lane stops after the words.
 		sees(t, out, code, 1, "Done: iOS 1.3 words", "Already done: macOS 1.3 words")
 		is(t, "the subcategory", s.store.find("appInfos", "INFO").linked("primarySubcategoryOne"), "GAMES_PUZZLE")
+		writesText(t, s.app, "fastlane/metadata/fr-FR/name.txt", "Example FR")
+		s.changes(t)
+		s.store.sent()
+		out, code = s.runs(t, "dry_run:true")
+		sees(t, out, code, 0, "Would do: iOS 1.3 words", "Would do: name Example FR (fr-FR)", "Would do: iOS 1.3 submitted for review")
+		hasOnly(t, s.store.sent())
 	})
 	t.Run("0042.6.2 a platform whose shared words are in review", func(t *testing.T) {
 		s := newShipping(t)

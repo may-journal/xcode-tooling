@@ -159,14 +159,14 @@ platform :ios do
   end
 
   desc "Upload the listing text in fastlane/metadata but the name; never submits"
-  shared_lane(:upload_metadata) { store(job: :words, app: store_app, key: asc_api_key) }
+  shared_lane(:upload_metadata) { store(job: :words, app: store_app) }
 
   desc "Upload the pictures the screenshots lane saved, for each size in fastlane/screenshots.json; never submits"
   shared_lane(:screenshots_upload) { store(job: :pictures, app: store_app, key: asc_api_key) }
 
   desc "Take the newest release file on main to the App Store: words, pictures, build, review, then the tag once Apple " \
        "releases it. A new run skips what is done. dry_run:true prints each step and sends nothing"
-  lane :ship do |options|
+  shared_lane(:ship) do |options|
     app = store_app
     workflow = managed_workflow(Spaceship::ConnectAPI.test_flight_request_client, app)
     is_on = ->(name) { options[name].to_s == "true" }

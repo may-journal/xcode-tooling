@@ -24,7 +24,12 @@ module Ship
     end
 
     def on_main?(commit)
-      Open3.capture2e("git", "merge-base", "--is-ancestor", commit, MAIN, chdir: @root).last.success?
+      within?(commit, MAIN)
+    end
+
+    # Whether a commit comes after another one, with no change at these paths between the two.
+    def unchanged?(commit, later, *paths)
+      within?(commit, later) && git("diff", "--name-only", commit, later, "--", *paths).empty?
     end
 
     # The files that set the app's version, with their text.
@@ -97,6 +102,10 @@ module Ship
     end
 
     private
+
+    def within?(commit, later)
+      Open3.capture2e("git", "merge-base", "--is-ancestor", commit, later, chdir: @root).last.success?
+    end
 
     # Each release tag's commit by its version. A signed tag has a second line that ends in ^{}, and that is the commit.
     def tags

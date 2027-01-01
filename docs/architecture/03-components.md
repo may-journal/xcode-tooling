@@ -19,7 +19,7 @@ C4Component
     }
 
     Container_Boundary(lanes, "5 Shared lanes (fastlane)") {
-        Component(fastfile, "6 Lanes", "fastlane", "fastlane/Fastfile fastlane/actions/store.rb fastlane/actions/store/connect.rb fastlane/actions/store/listing.rb fastlane/actions/store/status.rb fastlane/actions/store/upload.rb fastlane/actions/ship_release.rb fastlane/actions/ship/cloud.rb fastlane/actions/ship/listing.rb fastlane/actions/ship/release.rb fastlane/actions/ship/repo.rb fastlane/actions/ship/version.rb")
+        Component(fastfile, "6 Lanes", "fastlane", "fastlane/Fastfile fastlane/actions/store.rb fastlane/actions/store/connect.rb fastlane/actions/store/listing.rb fastlane/actions/store/status.rb fastlane/actions/store/upload.rb fastlane/actions/store/words.rb fastlane/actions/ship_release.rb fastlane/actions/ship/cloud.rb fastlane/actions/ship/listing.rb fastlane/actions/ship/release.rb fastlane/actions/ship/repo.rb fastlane/actions/ship/version.rb")
     }
 
     Container_Boundary(checks, "12 Repo checks (fitness)") {

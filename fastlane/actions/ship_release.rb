@@ -113,7 +113,7 @@ module Fastlane
         return if version.open? || version.released?
 
         built = @cloud.source(version.record).last
-        return if built == @release.commit
+        return if @release.made?(built)
 
         where, step = if version.joined?
                         ["waits in a submission", "Remove it from the submission in App Store Connect, then run ship again"]

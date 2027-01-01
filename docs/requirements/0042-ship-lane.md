@@ -34,7 +34,7 @@ releases submitted to App Review
          1. THEN it stops before review
       2. WHEN the run failed
          1. THEN it names the run
-      3. WHEN the build arrives before a new run of the lane
+      3. WHEN the build arrives before a new run
          1. THEN that run submits it without sending pictures again
 4. Stops in Apple's own words
    1. GIVEN Owner has a release that Apple does not take
@@ -49,10 +49,11 @@ releases submitted to App Review
       1. WHEN Owner runs `ship`
          1. THEN it fails before it sends anything
 6. Sends the words that changed
-   1. GIVEN Owner has a release whose words differ from App Store Connect
+   1. GIVEN Owner has a release whose words changed
       1. WHEN only a subcategory differs
          1. THEN it sends the new one
+         2. THEN a dry run prints a new language
       2. WHEN another platform is in review with the shared words
-         1. THEN it sends the version's own words alone
+         1. THEN it sends the version's own words
       3. WHEN the release has no words folder
          1. THEN it fails before it sends anything

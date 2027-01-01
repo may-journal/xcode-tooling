@@ -3,7 +3,7 @@ require "json"
 require "tmpdir"
 
 module Store
-  # Sends the listing's words and pictures with fastlane's own upload, which here never sends a build or submits.
+  # Sends the listing's pictures with fastlane's own upload, which here never sends a build or submits.
   class Upload
     NEVER = { skip_binary_upload: true, submit_for_review: false, run_precheck_before_submit: false, force: true,
               skip_app_version_update: true }.freeze
@@ -29,15 +29,6 @@ module Store
 
     def initialize(key)
       @key = key
-    end
-
-    # The name and the review notes have lanes of their own, so they stay out.
-    def words(metadata, platform)
-      Dir.mktmpdir("listing") do |folder|
-        FileUtils.cp_r(File.join(metadata, "."), folder)
-        FileUtils.rm_rf(Dir[File.join(folder, "*", "name.txt")] << File.join(folder, "review_information"))
-        send_up(platform, metadata_path: folder, skip_screenshots: true)
-      end
     end
 
     # Replaces the English pictures of a platform. fastlane sorts a set by file name, so each is named for its size.

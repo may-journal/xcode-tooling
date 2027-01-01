@@ -28,9 +28,9 @@ module Store
       held = @connect.all("Name", "v1/appInfos/#{@connect.open_info['id']}/appInfoLocalizations")
       files.each do |file|
         language, wanted = File.dirname(file), text(file)
-        local = held.find { |one| one.dig("attributes", "locale") == language } ||
-                UI.user_error!("App Store Connect has no #{language} listing yet; upload_metadata adds it")
-        @steps.take("name #{wanted} (#{language})", done: local.dig("attributes", "name") == wanted) do
+        local = held.find { |one| one.dig("attributes", "locale") == language }
+        @steps.take("name #{wanted} (#{language})", done: local && local.dig("attributes", "name") == wanted) do
+          UI.user_error!("App Store Connect has no #{language} listing yet; upload_metadata adds it") unless local
           @connect.change("Name", local, { name: wanted })
         end
       end

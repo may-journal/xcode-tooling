@@ -43,3 +43,10 @@ parts of a listing the repo states
       1. WHEN Owner runs a store lane
          1. THEN it fails with Apple's reason
          2. THEN it names a step only the owner can do
+6. Sends the words that Apple lets change
+   1. GIVEN Owner has a version with a file attached for App Review
+      1. WHEN Owner uploads the text in a new language
+         1. THEN the shared words have that language
+         2. THEN the attached file stays
+      2. WHEN Owner uploads text while another platform is in review
+         1. THEN the version's own words change alone

@@ -27,5 +27,7 @@ reruns of the lane
          2. THEN it leaves the tag to the workflow's other run
 3. Stops when a release changed in review
    1. GIVEN Owner has a release in review
-      1. WHEN Owner merges a change of its file
+      1. WHEN its build has a later commit of the same release
+         1. THEN each step says already done
+      2. WHEN Owner merges a change of its file
          1. THEN the run fails with the commit that is in review

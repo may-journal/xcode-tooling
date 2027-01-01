@@ -2,6 +2,7 @@ require_relative "store/connect"
 require_relative "store/listing"
 require_relative "store/status"
 require_relative "store/upload"
+require_relative "store/words"
 
 module Fastlane
   module Actions
@@ -16,8 +17,10 @@ module Fastlane
         when :attach then listing.attach_newest(params[:platform], params[:build])
         when :name, :age_rating, :review_notes then listing.public_send(params[:job])
         when :words
-          upload = Store::Upload.new(params[:key])
-          listing.open_versions.each_key { |platform| upload.words(Store.file("metadata"), platform) }
+          words = Store::Words.new(connect, Store::Steps.new, Store.file("metadata"))
+          listing.open_versions.each do |platform, version|
+            words.send_to(version, first: connect.versions(platform).length == 1)
+          end
         when :pictures
           by_platform = Store::Upload.pictures_in_config
           closed = by_platform.keys - listing.open_versions.keys

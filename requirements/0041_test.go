@@ -17,7 +17,7 @@ func Test0041_1(t *testing.T) {
 	}
 	// An app in the store has a second App Info, and Apple may list it first.
 	store.add("appInfos", "LIVE", map[string]any{"state": "READY_FOR_DISTRIBUTION"}).link("app", "apps", "APP")
-	app := laneApp(t, map[string]string{"fastlane/Fastfile": "# Café\nplatform :ios do\n  lane :store_name do\n    UI.message(\"the app's own\")\n  end\nend\n"})
+	app := laneApp(t, map[string]string{"fastlane/Fastfile": "# Café\nplatform :ios do\n  lane :store_name do\n    UI.message(\"the app's own\")\n  end\n  lane :ship do\n  end\nend\n"})
 	t.Run("0041.1.1 the app's lane stays", func(t *testing.T) {
 		// A launchd job has no locale.
 		out, code := runKeyed(t, app, store, []string{"LC_ALL=C"}, "fastlane", "store_name")
@@ -95,6 +95,37 @@ func Test0041_4(t *testing.T) {
 	out, code := runLane(t, app, store, "screenshots_upload")
 	sees(t, out, code, 1, "No macOS version is open to edit")
 	hasOnly(t, store.sent())
+}
+
+func Test0041_6(t *testing.T) {
+	t.Parallel()
+	store := example(t, ready)
+	store.add("appStoreReviewDetails", "IOS-review", map[string]any{}).link("appStoreVersion", "appStoreVersions", "IOS-1.3")
+	store.add("appStoreReviewAttachments", "VIDEO", map[string]any{"fileName": "demo.mov"}).
+		link("appStoreReviewDetail", "appStoreReviewDetails", "IOS-review")
+	app := laneApp(t, map[string]string{"fastlane/metadata/fr-FR/name.txt": "Example FR\n", "fastlane/metadata/fr-FR/subtitle.txt": "More\n"})
+	// The English words are there, so only French is new.
+	store.find("appInfoLocalizations", "INFO-EN").Attributes["subtitle"] = "Shows things"
+	t.Run("0041.6.1 a new language", func(t *testing.T) {
+		out, code := runLane(t, app, store, "upload_metadata")
+		sees(t, out, code, 0, "Done: iOS 1.3 words", "Done: macOS 1.3 words")
+		made := store.kept(func(one *record) bool { return one.Type == "appInfoLocalizations" && one.says("locale") == "fr-FR" })
+		if len(made) != 1 {
+			t.Fatalf("the App Info has %d French listings, want 1", len(made))
+		}
+		store.holds(t, "appInfoLocalizations", made[0].ID, "name", "Example FR")
+		store.holds(t, "appInfoLocalizations", made[0].ID, "subtitle", "More")
+		hasCount(t, store.sent(), map[string]int{"DELETE": 0})
+	})
+	t.Run("0041.6.2 locked shared words", func(t *testing.T) {
+		store.find("appInfos", "INFO").Attributes["state"] = inReview
+		store.find("appStoreVersions", "MAC_OS-1.3").Attributes["appVersionState"] = inReview
+		writesText(t, app, "fastlane/metadata/en-US/subtitle.txt", "Newer")
+		writesText(t, app, "fastlane/metadata/en-US/keywords.txt", "newer")
+		out, code := runLane(t, app, store, "upload_metadata")
+		sees(t, out, code, 0, "the categories stay")
+		hasOnly(t, store.sent(), "PATCH /v1/appStoreVersionLocalizations/IOS-1.3-EN")
+	})
 }
 
 func Test0041_5(t *testing.T) {
