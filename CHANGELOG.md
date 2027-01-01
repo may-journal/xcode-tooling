@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.17.0](https://github.com/may-journal/xcode-tooling/compare/v1.16.0...v1.17.0) (2027-01-01)
+
+
+### Features
+
+* **capture:** take a past release's pictures from its tag ([#140](https://github.com/may-journal/xcode-tooling/issues/140)) ([8d69ad7](https://github.com/may-journal/xcode-tooling/commit/8d69ad796928f34edc3691c4a568b92b83aa222f))
+
 ## [1.16.0](https://github.com/may-journal/xcode-tooling/compare/v1.15.0...v1.16.0) (2026-12-31)
 
 
