@@ -9,7 +9,7 @@ on:
         type: string
         default: ""
       commit:
-        description: The commit to ship. Empty means the last one that changed the release, its words or its pictures.
+        description: The commit to ship. Empty means the last one that changed what the App Store shows of the release.
         type: string
         default: ""
       dry-run:
@@ -41,6 +41,8 @@ jobs:
     concurrency:
       group: ship-${{ inputs.only-tag }}-${{ inputs.dry-run }}
       cancel-in-progress: false
+      # Without this, a newer push cancels the one that waits, and that one can hold the release.
+      queue: max
     runs-on: ${{ github.event.repository.private && fromJSON('{"group":"fitness","labels":"fitness"}') || 'macos-latest' }}
     timeout-minutes: 180
     steps:
@@ -63,6 +65,8 @@ jobs:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
           RELEASE: ${{ inputs.release }}
           COMMIT: ${{ inputs.commit }}
+          # Where main was before the push. A hand start has none, so it sends whatever is left to send.
+          SINCE: ${{ github.event.before }}
           DRY_RUN: ${{ inputs.dry-run }}
           # The run for the release file leaves the tag to the other one, so the two never tag at once.
           PART: ${{ inputs.only-tag && 'only_tag' || 'only_submit' }}
@@ -71,7 +75,7 @@ jobs:
           FASTLANE_OPT_OUT_USAGE: "1"
           # A crash makes fastlane search GitHub for its error, which could name a private app.
           FASTLANE_HIDE_GITHUB_ISSUES: "1"
-        run: fastlane ship release:"$RELEASE" commit:"$COMMIT" dry_run:"$DRY_RUN" "$PART:true"
+        run: fastlane ship release:"$RELEASE" commit:"$COMMIT" since:"$SINCE" dry_run:"$DRY_RUN" "$PART:true"
       - name: Report the ship outcome
         if: ${{ always() }}
         run: echo "ship finished with status ${{ job.status }}." >> "$GITHUB_STEP_SUMMARY"

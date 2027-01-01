@@ -34,6 +34,8 @@ release files merged
          1. THEN the run names that build or the workflow
       2. WHEN an earlier version is in review on one platform
          1. THEN the run names that version
+      3. WHEN its file is no JSON
+         1. THEN the run names that file
 3. Counts the pictures of a set
    1. GIVEN Owner has two sizes that Apple keeps in one set
       1. WHEN the set has ten pictures or fewer

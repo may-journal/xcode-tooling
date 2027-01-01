@@ -83,6 +83,19 @@ func Test0045_1(t *testing.T) {
 		out, code := s.runs(t)
 		sees(t, out, code, 0, "main could not be read again: no token", "Done: iOS 1.3 build 7")
 	})
+	t.Run("0045.1.1 a merge of website words cancels the run", func(t *testing.T) {
+		s := newShipping(t)
+		release := s.head(t)[:7]
+		s.store.turns("RUN", "COMPLETE", "CANCELED")
+		s.store.find("ciBuildRuns", "RUN").Attributes["cancelReason"] = "AUTOMATICALLY_BY_NEWER_BUILD"
+		s.rewords(t, newestFile, "Newer words")
+		s.merges(t, "website words")
+		s.builds(t, 8)
+		out, code := s.runs(t, "only_submit:true")
+		sees(t, out, code, 0, "Release 1.3 from "+release, "Done: iOS 1.3 build 8", "Done: macOS 1.3 submitted for review")
+		out, code = s.runs(t, "only_submit:true")
+		sees(t, out, code, 0, "Already done: iOS 1.3 submitted for review")
+	})
 }
 
 func Test0045_2(t *testing.T) {
@@ -108,6 +121,18 @@ func Test0045_2(t *testing.T) {
 		out, code = s.runs(t)
 		sees(t, out, code, 1, "while macOS 1.2 is REJECTED; only the owner can settle that one")
 		hasOnly(t, s.store.sent())
+	})
+	t.Run("0045.2.3 a file that is no JSON", func(t *testing.T) {
+		s := newShipping(t)
+		file := readsText(t, s.app, newestFile)
+		writesText(t, s.app, newestFile, strings.TrimSuffix(file, "}"))
+		out, code := s.pushes(t)
+		sees(t, out, code, 1, newestFile+" is no JSON object at "+s.head(t)[:7])
+		hasOnly(t, s.store.sent())
+		writesText(t, s.app, newestFile, file)
+		s.merges(t, "the file again")
+		out, code = s.runs(t, "dry_run:true", "only_submit:true")
+		sees(t, out, code, 0, "Release 1.3 from "+s.head(t)[:7], "Would do: iOS 1.3 open")
 	})
 }
 

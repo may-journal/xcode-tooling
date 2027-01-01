@@ -41,7 +41,7 @@ func Test0043_2(t *testing.T) {
 		is(t, "what GitHub was asked", s.asked(t), "")
 	})
 	t.Run("0043.2.2 the shared workflow tags the released commit", func(t *testing.T) {
-		out, code := s.runsWorkflow(t)
+		out, code := s.runsWorkflow(t, "SINCE="+shipped)
 		sees(t, out, code, 0, "Done: tag v1.3 at "+shipped[:7], "Done: pull request for version 1.3.1")
 		is(t, "the tags", s.tags(t), shipped+" commit\trefs/tags/v1.3")
 		s.raised(t)
@@ -133,8 +133,9 @@ func submitted(t *testing.T) shipping {
 	return s
 }
 
-// runsWorkflow runs the shared workflow's own command, as a push to main does.
-func (s shipping) runsWorkflow(t *testing.T) (string, int) {
+// runsWorkflow runs the shared workflow's own command and looks for a build only once. Without more of an environment, it
+// is the run that follows an Apple release.
+func (s shipping) runsWorkflow(t *testing.T, more ...string) (string, int) {
 	t.Helper()
 	file, err := os.ReadFile(filepath.Join("..", ".github", "workflows", "ship.yml"))
 	mustDo(t, err)
@@ -143,8 +144,9 @@ func (s shipping) runsWorkflow(t *testing.T) (string, int) {
 		t.Fatal("ship.yml runs no lane")
 	}
 	script := filepath.Join(s.state, "fastlane-step")
-	mustDo(t, os.WriteFile(script, command[1], 0o644))
-	return s.calls(t, []string{"RELEASE=", "COMMIT=", "DRY_RUN=false", "PART=only_tag"}, "sh", script)
+	mustDo(t, os.WriteFile(script, append(command[1], " wait:0 every:0"...), 0o644))
+	env := []string{"RELEASE=", "COMMIT=", "SINCE=", "DRY_RUN=false", "PART=only_tag"}
+	return s.calls(t, append(env, more...), "sh", script)
 }
 
 // raised fails the test unless the pull request's commit changes the version alone, with an entry for it.

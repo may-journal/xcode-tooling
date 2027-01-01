@@ -24,7 +24,7 @@ release tags
       1. WHEN Owner runs `ship` with `dry_run:true`
          1. THEN it prints the tag plus the pull request
          2. THEN it makes neither
-      2. WHEN the next push to main starts the shared workflow
+      2. WHEN a push that leaves the release as it is starts the shared workflow
          1. THEN the tag names the commit of the released build
          2. THEN a pull request raises the app to the next version
       3. WHEN Owner runs it again

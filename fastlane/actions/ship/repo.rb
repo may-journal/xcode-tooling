@@ -31,10 +31,10 @@ module Ship
       !git("ls-tree", "--name-only", commit, "--", path).empty?
     end
 
-    # The last commit on main that changed any of these paths. Xcode Cloud builds what main pointed at, so a merge
-    # counts and the commits inside it do not.
-    def last_change(*paths)
-      git("log", "-1", "--first-parent", "--format=%H", MAIN, "--", *paths)
+    # The commits on main that changed any of these paths, with the newest first. Xcode Cloud builds what main pointed
+    # at, so a merge counts and the commits inside it do not.
+    def changes(*paths)
+      git("log", "--first-parent", "--format=%H", MAIN, "--", *paths).lines(chomp: true)
     end
 
     # The commits that main has pointed at since one. The wait for a build asks again and again, and can outlast a

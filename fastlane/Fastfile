@@ -179,8 +179,8 @@ platform :ios do
     app = store_app
     workflow = managed_workflow(Spaceship::ConnectAPI.test_flight_request_client, app)
     ship_release(app: app, key: asc_api_key, workflow: workflow, release: given.call(:release), commit: given.call(:commit),
-                 wait: options[:wait], every: options[:every], dry_run: is_on.call(:dry_run), only_tag: is_on.call(:only_tag),
-                 only_submit: is_on.call(:only_submit))
+                 since: given.call(:since), wait: options[:wait], every: options[:every], dry_run: is_on.call(:dry_run),
+                 only_tag: is_on.call(:only_tag), only_submit: is_on.call(:only_submit))
   end
 
   desc "Archive Release on this Mac to prove it builds; nothing uploads. sign:false skips signing"
