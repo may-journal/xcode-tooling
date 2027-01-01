@@ -1,6 +1,8 @@
 package requirements
 
 import (
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -76,30 +78,52 @@ func Test0027_6(t *testing.T) {
 	t.Parallel()
 	needsBrowser(t)
 	const long = "600000"
+	crash := func(_ *exec.Cmd, temporary string) error {
+		return exec.Command("pkill", "-KILL", "-f", "--", "--headless.*"+temporary).Run()
+	}
 	t.Run("0027.6.1 out of time", func(t *testing.T) {
-		endsBrowser(t, "6000", func(*exec.Cmd, string) error { return nil })
+		endsBrowser(t, "6000", browserRuns, func(*exec.Cmd, string) error { return nil })
 	})
 	t.Run("0027.6.1 stopped", func(t *testing.T) {
-		endsBrowser(t, long, func(check *exec.Cmd, _ string) error { return check.Process.Signal(syscall.SIGTERM) })
+		endsBrowser(t, long, pageIsOpen, func(check *exec.Cmd, _ string) error { return check.Process.Signal(syscall.SIGTERM) })
 	})
-	t.Run("0027.6.2 crashed", func(t *testing.T) {
-		endsBrowser(t, long, func(_ *exec.Cmd, temporary string) error {
-			return exec.Command("pkill", "-KILL", "-f", "--", "--headless.*"+temporary).Run()
-		})
-	})
+	t.Run("0027.6.2 crashed", func(t *testing.T) { endsBrowser(t, long, pageIsOpen, crash) })
+	t.Run("0027.6.2 crashed as it started", func(t *testing.T) { endsBrowser(t, long, browserRuns, crash) })
+	t.Run("0027.6.2 crashed before its socket was open", func(t *testing.T) { crashes(t, neverOpens) })
+	t.Run("0027.6.2 crashed between two calls", func(t *testing.T) { crashes(t, endsInAPause) })
 }
 
-// endsBrowser fails the test unless the check soon ends with its browser on a map that never answers.
+// browserRuns returns once a browser runs with its profile in the folder.
+func browserRuns(t *testing.T, temporary string, _ <-chan bool) {
+	t.Helper()
+	waitsFor(t, "--headless.*"+temporary)
+}
+
+// pageIsOpen returns once the browser has asked for what the page needs.
+func pageIsOpen(t *testing.T, _ string, asked <-chan bool) {
+	t.Helper()
+	select {
+	case <-asked:
+	case <-time.After(time.Minute):
+		t.Fatal("the browser never opened the page")
+	}
+}
+
+// endsBrowser fails the test unless the check soon ends with its browser on a map that never answers, once it is ready.
 // The limit is in milliseconds, and stop gets the folder where the browser keeps what it writes.
-func endsBrowser(t *testing.T, limit string, stop func(*exec.Cmd, string) error) {
+func endsBrowser(t *testing.T, limit string, ready func(*testing.T, string, <-chan bool), stop func(*exec.Cmd, string) error) {
 	t.Helper()
 	t.Parallel()
 	site, temporary := t.TempDir(), t.TempDir()
-	writesText(t, site, "index.html", neverAnswers)
+	opened := make(chan bool, 1)
+	beside := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { opened <- true }))
+	defer beside.Close()
+	writesText(t, site, "index.html", `<script src="`+beside.URL+`"></script>`+neverAnswers)
 	check := exec.Command("node", "../internal/site/check/main.ts", "--sizes", "390x844", "--limit", limit, site)
 	check.Env = append(os.Environ(), "TMPDIR="+temporary)
 	mustDo(t, check.Start())
-	time.Sleep(3 * time.Second)
+	t.Cleanup(func() { _ = check.Process.Kill() })
+	ready(t, temporary, opened)
 	mustDo(t, stop(check, temporary))
 	asked := time.Now()
 	if err := check.Wait(); err == nil {

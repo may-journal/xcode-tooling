@@ -8,6 +8,8 @@ import { join } from 'node:path';
 const CHROMIUM = 'Library/Caches/ms-playwright/chromium-*/*/*.app/Contents/MacOS/*';
 /** Chromium has this many milliseconds to start. */
 const START = 30_000;
+/** What a run says when Chromium is gone before its work is done. */
+const EARLY = 'Chromium ended early';
 
 type Fields = Record<string, unknown>;
 
@@ -110,15 +112,20 @@ export class Browser {
   readonly #socket: WebSocket;
   readonly #end: () => Promise<void>;
   #asked = 0;
+  #gone = false;
 
-  constructor(socket: WebSocket, end: () => Promise<void>) {
+  /** Takes a socket that is open, and a promise that fails once Chromium is gone. */
+  constructor(socket: WebSocket, gone: Promise<never>, end: () => Promise<void>) {
     this.#socket = socket;
     this.#end = end;
     socket.addEventListener('message', ({ data }) => this.#hear(JSON.parse(String(data))));
-    socket.addEventListener('close', () => this.#fail());
+    gone.catch(() => this.#fail());
   }
 
   send(method: string, params: Fields = {}, sessionId?: string): Promise<unknown> {
+    // A socket that is closed drops what it is given, so nothing would ever answer.
+    if (this.#gone || this.#socket.readyState !== WebSocket.OPEN)
+      return Promise.reject(new Error(EARLY));
     this.#asked += 1;
     const id = this.#asked;
     this.#socket.send(JSON.stringify({ id, method, params, sessionId }));
@@ -127,8 +134,9 @@ export class Browser {
 
   /** Ends every call and every page that Chromium will not answer any more. */
   #fail(): void {
+    this.#gone = true;
     for (const { fails } of [...this.#waiting.values(), ...this.#loads.values()])
-      fails(new Error('Chromium ended early'));
+      fails(new Error(EARLY));
     this.#waiting.clear();
   }
 
@@ -196,13 +204,20 @@ function listening(chromium: ChildProcess): Promise<string> {
   return new Promise((done, fails) => {
     let told = '';
     setTimeout(() => fails(new Error('Chromium never started')), START).unref();
-    chromium.on('exit', () => fails(new Error(`Chromium ended early. ${told}`)));
+    chromium.on('exit', () => fails(new Error(`${EARLY}. ${told}`)));
     chromium.stderr?.on('data', (more: Buffer) => {
       told += more.toString();
       const found = told.match(/ws:\/\/\S+/);
       if (found) done(found[0]);
     });
   });
+}
+
+/** Fails once Chromium ends or its socket closes, even before the socket was ever open. */
+async function goes(ended: Promise<unknown>, socket: WebSocket): Promise<never> {
+  const closed = new Promise((done) => socket.addEventListener('close', done, { once: true }));
+  await Promise.race([ended, closed]);
+  throw new Error(EARLY);
 }
 
 /** Where Playwright keeps its newest Chromium, or nothing. */
@@ -248,8 +263,9 @@ export async function start(chromium: string, stopped: Promise<never>): Promise<
   try {
     const socket = new WebSocket(await Promise.race([listening(run), stopped]));
     const open = new Promise((done) => socket.addEventListener('open', done, { once: true }));
-    await Promise.race([open, stopped]);
-    return new Browser(socket, end);
+    const gone = goes(ended, socket);
+    await Promise.race([open, gone, stopped]);
+    return new Browser(socket, gone, end);
   } catch (error) {
     await end();
     throw error;
