@@ -102,6 +102,12 @@ light/phone/2.png`
 			t.Errorf("the list starts with %v, want %v", first, want)
 		}
 	})
+	t.Run("0039.2.1 with a test that was off", func(t *testing.T) {
+		config := strings.Replace(momentConfig, "MacTests/Shots", `MacTests/Shots\nMacTests/Later`, 1)
+		app := shippedApp(t, "1.0.0", map[string]string{"fastlane/screenshots.json": config})
+		run := tagged(t, app, shippedTable+"MacTests/Later|is off\n", "1.0.0")
+		sees(t, run.out, run.code, 0, "mac: 2 in light, 2 in dark")
+	})
 	t.Run("0039.2.2 another frame in a second run", func(t *testing.T) {
 		run := tagged(t, app, strings.ReplaceAll(shippedTable, "|2", "|3"), "v1.0.0")
 		sees(t, run.out, run.code, 0)
@@ -132,4 +138,8 @@ func Test0039_4(t *testing.T) {
 	is(t, "the devices with a picture", strings.Join(devicesIn(t, app, ".build/tags/1.0.0"), " "), "mac phone")
 	none := tagged(t, app, "AppTests/Shots|1\n", "1.0.0")
 	sees(t, none.out, none.code, 1, "no picture of any on mac")
+	filed := shippedApp(t, "1.3", map[string]string{"marketing/releases/1.3.json": releaseFile})
+	part := tagged(t, filed, momentTable, "1.3")
+	sees(t, part.out, part.code, 1, "0101.2 has no picture of open on mac, in light", "0101.2 has no picture of open on mac, in dark")
+	is(t, "the devices with a picture of a release with a file", strings.Join(devicesIn(t, filed, ".build/tags/1.3"), " "), "mac phone")
 }

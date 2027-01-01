@@ -41,18 +41,22 @@ func takeAsShipped(ctx context.Context, ask asked) error {
 	if err != nil {
 		return err
 	}
-	list, err := takeFeatures(ctx, run, shows)
-	if list != nil {
-		tells(list.Absent, run.Config)
+	// The raw pictures go with the checkout, so what arrived is saved before anything fails.
+	wanted := shows.Wanted(run.Config, run.Looks)
+	list, failed := run.Take(ctx, wanted)
+	if list == nil {
+		return failed
 	}
-	return err
+	defer tells(list.Absent, run.Config)
+	list.Only(wanted)
+	return errors.Join(saves(run, list), lost(list), failed)
 }
 
 // takeOwnTest runs the capture test that the release's config names.
 func takeOwnTest(ctx context.Context, ask asked) error {
 	config, err := capture.LoadConfig(ask.config)
 	if err != nil {
-		return err
+		return fmt.Errorf("%s, at its tag: %w", ask.release, err)
 	}
 	return takeEach(ctx, &capture.Run{Config: config.ForStore(), Looks: bothLooks, Out: ask.out, ByLook: true})
 }

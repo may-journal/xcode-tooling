@@ -35,7 +35,7 @@ tagged releases
          1. THEN it exits 66 naming the version
          2. THEN it makes no simulator
 4. Names what an old release could not take
-   1. GIVEN Owner has a tagged release whose capture test fails on one device
+   1. GIVEN Owner has a tagged release whose tests leave a picture out on one device
       1. WHEN Owner runs `capture tag` with its version
          1. THEN the run fails naming each picture that device lacks
          2. THEN every picture that arrived is kept

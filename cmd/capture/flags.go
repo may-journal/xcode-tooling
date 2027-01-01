@@ -139,7 +139,8 @@ and go prints the number.
 		{"release", " <file>", "runs the tests a release file names, light and dark, and frames its App Store pictures"},
 		{"tag", " <version>", `takes a past release's pictures again, light and dark, from a checkout of its tag that is gone after the run.
 Its file in marketing/releases names the tests. A release with no such file runs the capture test it shipped with, which
-its config names. A picture that test gave a number keeps it, such as light/phone/1.png`},
+its config names. A picture that test gave a number keeps it, such as light/phone/1.png. The config is the one at the tag,
+unless -config is a full path`},
 	} {
 		fmt.Fprintf(out, "\ncapture %s [flags]%s:\n%s\n", one.word, one.with, one.does)
 		set := new(asked).flags(one.word)
