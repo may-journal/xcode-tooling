@@ -1,6 +1,7 @@
 package capture
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -16,7 +17,8 @@ import (
 // Run takes the pictures of some tests, on every device the config names.
 type Run struct {
 	Config *Config
-	Tests  []Test
+	// Tests are nil for the capture test that the config names, which can leave numbered pictures.
+	Tests []Test
 	// Looks are light or dark, or both.
 	Looks []string
 	// Out is the folder for the pictures and their list.
@@ -27,7 +29,7 @@ type Run struct {
 	Made string
 }
 
-// Shot is one moment on one device in one look.
+// Shot is one moment on one device in one look. A numbered picture has its number for a moment, and no requirement.
 type Shot struct {
 	Requirement string `json:"requirement"`
 	Moment      string `json:"moment"`
@@ -36,10 +38,10 @@ type Shot struct {
 }
 
 // Name is what the shot's files are called.
-func (s Shot) Name() string { return s.Requirement + "-" + s.Moment }
+func (s Shot) Name() string { return strings.TrimPrefix(s.Requirement+"-"+s.Moment, "-") }
 
 func (s Shot) String() string {
-	return fmt.Sprintf("%s has no picture of %s on %s, in %s", s.Requirement, s.Moment, s.Device, s.Look)
+	return fmt.Sprintf("%s has no picture of %s on %s, in %s", cmp.Or(s.Requirement, "the release"), s.Moment, s.Device, s.Look)
 }
 
 // Picture is a shot that was taken.
@@ -157,8 +159,20 @@ func gitSays(ctx context.Context, args ...string) (string, error) {
 	return strings.TrimSpace(string(out)), err
 }
 
-// named is a picture's file, by its requirement and its moment. A numbered frame has neither.
-var named = regexp.MustCompile(`^(\d{4}\.\d+)-(.+)\.png$`)
+var (
+	// named is a picture's file, by its requirement and its moment.
+	named = regexp.MustCompile(`^(\d{4}\.\d+)-(.+)\.png$`)
+	// numbered is one with a number alone, where nothing stands for the requirement.
+	numbered = regexp.MustCompile(`^()(\d+)\.png$`)
+)
+
+// partsOf are the requirement and the moment in a picture's name, or nothing. A number counts in the config's own test.
+func (r *Run) partsOf(name string) []string {
+	if found := named.FindStringSubmatch(name); found != nil || r.Tests != nil {
+		return found
+	}
+	return numbered.FindStringSubmatch(name)
+}
 
 func (r *Run) arrived(commit string) (*List, error) {
 	list := &List{Captures: []Picture{}, Missing: []Shot{}, Absent: []Shot{}, NeverMatched: []string{}}
@@ -168,7 +182,7 @@ func (r *Run) arrived(commit string) (*List, error) {
 			return nil, err
 		}
 		for _, file := range files {
-			if found := named.FindStringSubmatch(filepath.Base(file)); found != nil {
+			if found := r.partsOf(filepath.Base(file)); found != nil {
 				at.Requirement, at.Moment = found[1], found[2]
 				list.Captures = append(list.Captures, r.pictureOf(at, file, commit))
 			}

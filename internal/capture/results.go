@@ -56,8 +56,16 @@ func (n node) cancelled() bool {
 	})
 }
 
+// turnedOff is whether a test never ran, and did not cancel itself.
+func (n node) turnedOff() bool { return n.Result == "Skipped" && !n.cancelled() }
+
 // results are a run's tests on one device in one look, each by its path.
 type results map[string]node
+
+// turnedOn is the result of every test but the ones that were turned off.
+func (r results) turnedOn() []node {
+	return slices.DeleteFunc(slices.Collect(maps.Values(r)), node.turnedOff)
+}
 
 // keyOf is a test's path without empty brackets, which Xcode's results give an XCTest and its command does not.
 func keyOf(path string) string { return strings.TrimSuffix(path, "()") }
@@ -132,8 +140,12 @@ func (l *List) isElsewhere(shot Shot) bool {
 	return slices.ContainsFunc(l.Captures, func(one Picture) bool { return one.Name() == shot.Name() && one.Device != shot.Device })
 }
 
-// resultsOf are the results of each test here that is one of these.
+// resultsOf are the results of each test here that is one of these. With no tests they are all that were turned on, since
+// nothing says which one leaves a number.
 func (r *Run) resultsOf(read results, isOne func(Test) bool) []node {
+	if r.Tests == nil {
+		return read.turnedOn()
+	}
 	var found []node
 	for _, test := range r.Tests {
 		if one, ran := read[keyOf(test.Path)]; ran && isOne(test) {
@@ -152,7 +164,7 @@ func (r *Run) passed(requirement string, read results) bool {
 // off names a test for a missing shot that was turned off, or nothing.
 func (r *Run) off(shot Shot, read results) error {
 	found := r.resultsOf(read, func(test Test) bool { return test.Requirement == shot.Requirement && test.Names(shot.Moment) })
-	at := slices.IndexFunc(found, func(one node) bool { return one.Result == "Skipped" && !one.cancelled() })
+	at := slices.IndexFunc(found, node.turnedOff)
 	if at < 0 {
 		return nil
 	}

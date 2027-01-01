@@ -15,7 +15,7 @@ XCODE_TOOLING_VERSION = $(shell cat ci_scripts/xcode-tooling.version)
 JOURNEY = go run github.com/may-journal/xcode-tooling/cmd/journey@$(XCODE_TOOLING_VERSION)
 CAPTURE = go run github.com/may-journal/xcode-tooling/cmd/capture@$(XCODE_TOOLING_VERSION)
 
-.PHONY: captures release-captures journey journey-check
+.PHONY: captures release-captures tag-captures journey journey-check
 
 # Runs every requirement test that names a moment, and saves each picture in .build/captures.
 captures:
@@ -24,6 +24,10 @@ captures:
 # Takes and frames what one release shows, as in make release-captures RELEASE=1.3.
 release-captures:
 	$(CAPTURE) release marketing/releases/$(RELEASE).json
+
+# Takes a past release's pictures again from its tag, as in make tag-captures RELEASE=1.0.0, and saves them in .build/tags.
+tag-captures:
+	$(CAPTURE) tag $(RELEASE)
 
 # Writes one map of every screen in .build/journey, from the requirement docs, the journey diagram, the sizes in
 # fastlane/screenshots.json and what the tests captured, and opens it. Nobody keeps a config for it. It needs Go and
