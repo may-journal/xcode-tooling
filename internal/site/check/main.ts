@@ -13,6 +13,7 @@ import { checkKeys, checkPartAddress } from './keys.ts';
 import { checkPlain } from './plain.ts';
 import { readFound, readTexts } from './reads.ts';
 import { serve } from './server.ts';
+import { checkScreenAddress, checkTop } from './top.ts';
 
 /** What cmd/journey asks for. Its flags say what each one is. */
 const { values: asked, positionals } = parseArgs({
@@ -43,13 +44,15 @@ const devicesIn = (names: Names): string[] =>
 async function checkSize(browser: Browser, address: string, size: Size): Promise<Found> {
   const total: Found = { faults: [], screens: 0, pictures: 0 };
   const calm = await browser.open(address, { size, motion: false, script: true });
-  for (const device of await calm.run(devicesIn, NAMES, readTexts)) {
+  const devices = await calm.run(devicesIn, NAMES, readTexts);
+  for (const device of devices) {
     const found = await calm.run(readScreens, { device, names: NAMES }, readFound);
     total.faults.push(...found.faults);
     total.screens += found.screens;
     total.pictures += found.pictures;
   }
   total.faults.push(...(await calm.run(readList, NAMES, readTexts)));
+  total.faults.push(...(await checkTop(calm, devices, size)));
   await shoot(calm, size);
   await calm.close();
 
@@ -82,6 +85,7 @@ async function tryPaths(browser: Browser, address: string, size: Size): Promise<
     faults.push(...(await checkKeys(tab, script, [device, screen])));
     await tab.close();
     faults.push(...(await checkPartAddress(browser, address, look, device)));
+    faults.push(...(await checkScreenAddress(browser, address, look, device)));
   }
   return faults;
 }
