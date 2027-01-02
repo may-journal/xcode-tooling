@@ -30,9 +30,14 @@
     opacity: 1;
   }
 
+  /* A name keeps to one line. Only one that is longer than its room is cut short. */
   .bar__name {
+    flex-shrink: 0;
+    overflow: hidden;
     font-size: 1.1875rem;
     font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   /* An app can have more parts than the bar has room for, so they scroll under it. */
@@ -72,6 +77,10 @@
   }
 
   @media (width <= 77.5rem) {
+    .bar__name {
+      flex-shrink: 1;
+    }
+
     .bar__parts {
       display: none;
     }
