@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.19.3](https://github.com/may-journal/xcode-tooling/compare/v1.19.2...v1.19.3) (2027-01-02)
+
+
+### Bug Fixes
+
+* **journey:** keep the app's name on one line in the map's bar ([#169](https://github.com/may-journal/xcode-tooling/issues/169)) ([7ae33c5](https://github.com/may-journal/xcode-tooling/commit/7ae33c531af354fe9329df5863e988c5c0c2ff66))
+
 ## [1.19.2](https://github.com/may-journal/xcode-tooling/compare/v1.19.1...v1.19.2) (2027-01-01)
 
 
